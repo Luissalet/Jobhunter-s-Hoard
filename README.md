@@ -30,7 +30,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - **Review before sending** or **advance automatically** modes. Automatic checks cover work mode, relocation, comparable annual salary minimum, excluded companies, basic data, draft and a daily limit; free-text criteria need the assistant's judgement. A pending or uncertain attempt blocks another submission, even after a restart. A confirmation is evidence declared by the assistant, not independent verification of the portal.
 
 **Import and export**
-- **Importar hoja**: paste a Google Sheet range or load CSV/TSV (link, company, role, type, status, location, notes, date). A preview shows duplicates and unrecognised states; missing historical dates stay unknown. Up to 2,000 rows per import; no continuous sync.
+- **Importar hoja**: paste a Google Sheet range or load CSV/TSV (link, company, role, type, status, location, notes, date). A preview shows duplicates and unrecognised states. Import keeps the first row of each duplicate and skips jobs already tracked. Missing historical dates stay unknown. Up to 2,000 rows per import; no continuous sync.
 - CSV export (with work mode and context; formulas from imported text are neutralised) and a JSON backup with the full record, settings, profile and contexts, excluding linked source files and the MCP credential.
 
 ## How to run it

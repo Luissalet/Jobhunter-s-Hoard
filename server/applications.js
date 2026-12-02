@@ -431,15 +431,18 @@ export function previewSheet(raw, contextId) {
       const mode = norm(get("mode")),
         status = norm(get("status"));
       let url = get("url"),
-        company = get("company"),
-        title = get("title");
+        company = get("company");
+      const title = get("title");
       if (url && !/^https?:\/\//i.test(url)) {
         company ||= url;
         url = "";
       }
-      const key = store.canonicalUrl(url) || norm(company) + "|" + norm(title);
+      const candidate = { url, company, title: title || company || "Sin título" };
+      const key = store.canonicalUrl(url) || norm(store.jobNameKey(candidate));
       const duplicate =
-        !!store.findDuplicate({ url, company, title }) || seen.has(key);
+        seen.has(key) ||
+        store.jobExists(candidate) ||
+        (!url && !title && store.jobExists({ url, company, title }));
       seen.add(key);
       const warnings = [];
       if (status && !statuses[status])
@@ -456,9 +459,7 @@ export function previewSheet(raw, contextId) {
         warnings,
         item: {
           contextId,
-          title: title || company || "Sin título",
-          company,
-          url,
+          ...candidate,
           applyUrl: url,
           source: "hoja",
           location: get("location"),

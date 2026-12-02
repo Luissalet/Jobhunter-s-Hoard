@@ -154,10 +154,14 @@ export function canonicalUrl(value) {
   return normalizeUrl(value, { stripRef: true }) || normKey(value);
 }
 
+export function jobNameKey({ company, title }) {
+  return normKey(company) + "|" + normKey(title);
+}
+
 export function findDuplicate(candidate) {
   ensureLoaded();
   const url = canonicalUrl(candidate.url);
-  const key = normKey(candidate.company) + "|" + normKey(candidate.title);
+  const key = jobNameKey(candidate);
   return (
     db.jobs.find(
       (j) =>
@@ -165,7 +169,7 @@ export function findDuplicate(candidate) {
         (!url &&
           !j.url &&
           key !== "|" &&
-          normKey(j.company) + "|" + normKey(j.title) === key),
+          jobNameKey(j) === key),
     ) || null
   );
 }

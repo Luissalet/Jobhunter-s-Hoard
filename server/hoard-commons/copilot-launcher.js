@@ -240,11 +240,15 @@
   }
 
   async function mount(body, title) {
-    const response = await fetch('/api/copilot/info', { headers: APP_HEADERS, credentials: 'same-origin' });
+    const fetchInfo = () => fetch('/api/copilot/info', { headers: APP_HEADERS, credentials: 'same-origin' });
+    const response = await fetchInfo();
     if (!response.ok) throw new Error((await response.text()) || ('HTTP ' + response.status));
     info = await response.json();
     title.textContent = 'Faustus · ' + (info.app_name || info.app_id);
     await import(info.panel_url);
+    // The panel relay may have discovered a different Faustus since the initial metadata request.
+    const currentInfo = await fetchInfo().then((reply) => reply.ok ? reply.json() : null).catch(() => null);
+    if (currentInfo?.settings_url) info.settings_url = currentInfo.settings_url;
     // One conversation per app data space (and per project when the app names one): the route of every turn travels
     // in the context, so moving around the app keeps the thread instead of scattering it over one chat per page.
     currentKey = keyFor(await appContext());

@@ -20,7 +20,7 @@ The compiled client mounts the common HoardLink relay and launcher:
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/copilot/info` | Resolve the configured Faustus service and stable origin. |
+| `GET /api/copilot/info` | Return the app and stable origin without contacting upstream services. The settings URL uses the last working endpoint or the configured default. |
 | `GET /api/copilot/panel.js` | Serve the shared assistant component. |
 | `GET /api/copilot/launcher.js` | Serve the common Faustus icon and launcher. |
 | `POST /api/copilot/proxy` | Relay assistant requests and streaming responses. |

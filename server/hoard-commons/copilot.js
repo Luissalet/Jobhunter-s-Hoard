@@ -201,12 +201,10 @@ export function buildCopilot({ appId, appName = "", dataDir, faustusUrls = null,
   };
 
   const handlers = {};
-  handlers.info = async (req, res) => {
-    try {
-      const base = await locate();
-      res.json({ app_id: appId, app_name: appName || appId, data_space_id: space, panel_url: "/api/copilot/panel.js",
-        server: "/", tool_server_id: appId, settings_url: base + "/studio/settings" });
-    } catch (error) { fail(res, error); }
+  handlers.info = (req, res) => {
+    const base = selected || faustus.urls.find(Boolean);
+    res.json({ app_id: appId, app_name: appName || appId, data_space_id: space, panel_url: "/api/copilot/panel.js",
+      server: "/", tool_server_id: appId, settings_url: base ? base + "/studio/settings" : null });
   };
   handlers.panel = async (req, res) => {
     try { await relay(res, req, "/api/hoard-copilot/panel.js"); } catch (error) { fail(res, error); }

@@ -30,7 +30,7 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - Modos **Revisar antes de enviar** y **Avanzar automáticamente**. Los controles automáticos comprueban modalidad, traslado, mínimo salarial anual comparable, empresas excluidas, datos básicos, borrador y límite diario; los criterios de texto libre requieren el juicio del asistente. Un intento en curso o incierto bloquea otro envío, incluso tras reiniciar. Una confirmación es evidencia declarada por el asistente, no una verificación independiente del portal.
 
 **Importar y exportar**
-- **Importar hoja**: pega un rango de Google Sheets o carga CSV/TSV (enlace, empresa, puesto, tipo, estado, ubicación, notas, fecha). La vista previa muestra duplicados y estados no reconocidos; las fechas históricas ausentes quedan desconocidas. Hasta 2.000 filas por importación; sin sincronización continua.
+- **Importar hoja**: pega un rango de Google Sheets o carga CSV/TSV (enlace, empresa, puesto, tipo, estado, ubicación, notas, fecha). La vista previa muestra duplicados y estados no reconocidos. La importación conserva la primera fila de cada duplicado y omite las candidaturas ya registradas. Las fechas históricas ausentes quedan desconocidas. Hasta 2.000 filas por importación; sin sincronización continua.
 - Exportación CSV (con modalidad y contexto; se neutralizan las fórmulas del texto importado) y copia JSON con el registro completo, ajustes, perfil y contextos, sin los archivos fuente enlazados ni la credencial MCP.
 
 ## Cómo arrancarlo
