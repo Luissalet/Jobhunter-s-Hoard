@@ -1,10 +1,10 @@
 # API and assistant integration
 
-The application serves its compiled client and native API from the same origin. `GET /api/health` reports service availability without personal data. The default port is 5178; `PORT` changes it. `JOBHUNT_DATA_DIR` selects the data folder. Stopping the application also stops its HTTP API; the stdio bridge still exposes its catalogue but domain calls require the running application.
+The application serves its compiled client and native API from the same origin. `GET /api/health` reports service availability without personal data. The server binds to `127.0.0.1`. `PORT` sets the preferred port (default `5178`) and `PORT_STRICT=1` makes `npm start` use that port exactly. `JOBHUNT_DATA_DIR` selects the data folder. `JOBHUNT_ALLOWED_HOSTS` adds allowed Host names as a comma-separated list. The request guard also checks browser origins. For development, `VITE_PORT` sets the preferred Vite port (default `5173`). If running Vite directly, `JOBHUNT_API_PORT` selects its API proxy target port, falling back to `PORT` and then `5178`.
 
 ## Native tools
 
-`GET /api/agent/tools` returns the native catalogue and instructions. `POST /api/agent/call` accepts `{name, arguments, caller}` with `Authorization: Bearer <data/mcp-token>`. The stdio entry point is `node server/mcp.js`, configured with `JOBHUNT_URL` and `JOBHUNT_TOKEN_FILE` or `JOBHUNT_TOKEN`.
+`GET /api/agent/tools` returns the native catalogue and instructions. `POST /api/agent/call` accepts `{name, arguments, caller}` with `Authorization: Bearer <data/mcp-token>`. `GET /api/agent/config` returns the stdio configuration shown in **Conectar IA**, with the selected URL and token file path. For manual setup, `node server/mcp.js` uses `JOBHUNT_URL` (loopback HTTP only) or `http://127.0.0.1:<PORT>`, defaulting to port `5178`. `JOBHUNT_TOKEN` takes precedence over `JOBHUNT_TOKEN_FILE`. If neither is set, the bridge uses `mcp-token` in `JOBHUNT_DATA_DIR` or the default data folder. The bridge can expose its catalogue while the app is closed. Calls about applications and other app data require the running server.
 
 The 20 tools are `export_job_calendar`, `compare_jobs`, `score_job_fit`, `get_job_fit`, `rank_jobs_by_fit`, `remember_answer`, `list_contexts`, `get_context`, `list_sources`, `list_source_files`, `read_source`, `search_context`, `list_jobs`, `capture_job`, `update_job_facts`, `get_application`, `save_application_draft`, `start_application`, `record_application_result` and `record_employer_response`. Their current schemas are available from the native catalogue. Saving a draft does not send an application; recording a submitted result requires observed confirmation.
 
@@ -12,7 +12,13 @@ The 20 tools are `export_job_calendar`, `compare_jobs`, `score_job_fit`, `get_jo
 
 `export_job_calendar {jobIds, kind}` (`kind: interview|review`) and `POST /api/jobs/calendar` share a read-only handler. Each distinct requested ID contributes its current `interviewAt` or `nextActionAt`; absent/invalid dates or missing jobs are returned in `skipped` with a reason. `events`, `generatedAt` and `ics` form one snapshot for preview/download. The UI submits only the IDs in its current Follow-up list. The API does not discover or add other candidates. Offset/Z values become UTC, no-zone times remain floating, and date-only values are all-day. UID is stable per job/type, with UTF-8 folding/escaping/CRLF per [RFC5545](https://www.rfc-editor.org/rfc/rfc5545.html). No duration, alarm, attendees, calendar invitation or remote synchronization is created; original fractional seconds remain in `original`, while ICS uses whole seconds. No job or setting is written.
 
-Calendar export uses the agent router's documented uncapped-result path so a large ICS and its events remain complete. This export's wrapper marks only its own result; the internal marker is not serialized in UI/API/MCP responses. Other tool response limits remain unchanged.
+The native tool router targets a 500,000-byte JSON limit and can report truncated results. Calendar export bypasses that limit so its snapshot and ICS stay complete. The separate `read_source` page limit is 20,000 characters, with a default of 12,000.
+
+## Source reading and backup
+
+`GET /api/contexts/:id/search?query=…` uses the same bounded search as `search_context`. `GET /api/contexts/:id/sources/:sourceId/files` lists readable files inside a linked folder. `GET /api/contexts/:id/sources/:sourceId/read` uses `read_source` with optional `file`, `offset` and `limit` query parameters. For a folder, `file` is the relative path. Offsets count UTF-16 code units. Use the returned `nextOffset` for the next fragment, or stop when it is `null`.
+
+`GET /api/backup` returns the JSON backup, including provider settings and any credentials stored in them. `POST /api/restore` accepts that backup and replaces the current application list. `GET /api/export.csv` downloads the application list as CSV.
 
 ## Shared Faustus assistant
 
@@ -25,7 +31,7 @@ The compiled client mounts the common HoardLink relay and launcher:
 | `GET /api/copilot/launcher.js` | Serve the common Faustus icon and launcher. |
 | `POST /api/copilot/proxy` | Relay assistant requests and streaming responses. |
 
-Faustus owns conversations, drafts and model turns. The backend keeps its credentials; they are not included in the browser context. `HOARD_FAUSTUS_URL` selects Faustus (default `http://127.0.0.1:7000`); `HOARD_COPILOT=0` disables the launcher. If Faustus is unavailable, the native application remains usable.
+Faustus owns conversations, drafts and model turns. The backend keeps its credentials out of the browser. `JOBHUNTER_FAUSTUS_URL` takes precedence over `HOARD_FAUSTUS_URL`. With neither set, the relay tries `http://127.0.0.1:7000` and `http://127.0.0.1:7001`. `HOARD_FAUSTUS_TOKEN` supplies the relay credential when the upstream requires it. `HOARD_COPILOT=0` disables the relay and launcher. If Faustus is unavailable, the launcher reports it and the compiled interface remains usable.
 
 `window.hoardCopilot.context()` reads the current native state. `project` identifies the active search; `active_objects` identifies real jobs, contexts and answers. The view includes selection, filters, open detail and pending editor fields. Creation forms and missing or `new` identifiers produce no corresponding object. Stored descriptions and notes use concise previews; pending context fields may also use display limits. Provider keys are represented as changed or cleared rather than copied into context.
 

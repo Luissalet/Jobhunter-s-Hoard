@@ -233,7 +233,6 @@ recibo no es aceptación ni entrevista.»
 
 ### En la interfaz
 
-La pestaña **Actividad** de una candidatura lista `job.responses` en solo
-lectura: tipo, fecha y evidencia recortada a 280 caracteres, más la fecha de
-entrevista cuando la trae. No hay edición manual de respuestas de empresa
-desde la UI: se registran por MCP o por el endpoint REST.
+La pestaña **Actividad** permite registrar un mensaje recibido con el formulario **Registrar respuesta recibida**. El formulario envía la respuesta a `POST /api/jobs/:id/responses`. La fecha y hora se interpretan en la zona del ordenador y la referencia propuesta se conserva al reintentar.
+
+El historial muestra el tipo, la fecha, la fecha de entrevista cuando consta y una vista previa de la evidencia de hasta 280 caracteres. La opción **Leer respuesta completa** despliega la evidencia que supera esa longitud.
