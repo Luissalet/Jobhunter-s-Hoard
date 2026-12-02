@@ -438,7 +438,7 @@ export function previewSheet(raw, contextId) {
         url = "";
       }
       const candidate = { url, company, title: title || company || "Sin título" };
-      const key = store.canonicalUrl(url) || norm(store.jobNameKey(candidate));
+      const key = store.canonicalUrl(url) || store.jobNameKey(candidate);
       const duplicate =
         seen.has(key) ||
         store.jobExists(candidate) ||

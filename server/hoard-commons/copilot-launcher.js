@@ -85,7 +85,6 @@
 .hoard-copilot .hoard-copilot-unavailable{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:inherit;line-height:1.45}
 .hoard-copilot .hoard-copilot-unavailable p{margin:0}
 .hoard-copilot .hoard-copilot-unavailable button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
-.hoard-copilot .hoard-copilot-unavailable small{opacity:.65;overflow-wrap:anywhere}
     @media (max-width:600px){.hoard-copilot{top:var(--hoard-copilot-top,6px);right:6px;bottom:60px;width:calc(100vw - 12px)}}`;
 
   let info = null;
@@ -239,13 +238,23 @@
     return element;
   }
 
+  let panelImportRetries = 0;
+
   async function mount(body, title) {
     const fetchInfo = () => fetch('/api/copilot/info', { headers: APP_HEADERS, credentials: 'same-origin' });
     const response = await fetchInfo();
     if (!response.ok) throw new Error((await response.text()) || ('HTTP ' + response.status));
     info = await response.json();
     title.textContent = 'Faustus · ' + (info.app_name || info.app_id);
-    await import(info.panel_url);
+    const panelUrl = new URL(info.panel_url, import.meta.url);
+    // Browsers remember failed imports for a URL for the lifetime of the page.
+    if (panelImportRetries) panelUrl.searchParams.set('retry', String(panelImportRetries));
+    try {
+      await import(panelUrl.href);
+    } catch (error) {
+      panelImportRetries += 1;
+      throw error;
+    }
     // The panel relay may have discovered a different Faustus since the initial metadata request.
     const currentInfo = await fetchInfo().then((reply) => reply.ok ? reply.json() : null).catch(() => null);
     if (currentInfo?.settings_url) info.settings_url = currentInfo.settings_url;
@@ -330,7 +339,7 @@
 
   // Faustus down or unreachable: the app keeps working; the panel says so in plain words and offers to try again
   // (the draft lives in Faustus and comes back with the conversation).
-  function unavailable(body, title, error) {
+  function unavailable(body, title) {
     const es = lang() === 'es';
     const box = document.createElement('div');
     box.setAttribute('role', 'alert');
@@ -343,14 +352,13 @@
     retry.type = 'button';
     retry.textContent = es ? 'Reintentar' : 'Try again';
     retry.addEventListener('click', () => { attach(body, title); });
-    const detail = document.createElement('small');
-    detail.textContent = String(error && error.message || error || '');
-    box.append(text, retry, detail);
+    box.append(text, retry);
     body.replaceChildren(box);
   }
 
   function attach(body, title) {
-    mounting = mount(body, title).catch((error) => { panel = null; unavailable(body, title, error); }).finally(() => { mounting = null; });
+    if (mounting) return mounting;
+    mounting = mount(body, title).catch(() => { panel = null; unavailable(body, title); }).finally(() => { mounting = null; });
     return mounting;
   }
 
