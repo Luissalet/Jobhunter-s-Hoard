@@ -12,7 +12,7 @@ The 20 tools are `export_job_calendar`, `compare_jobs`, `score_job_fit`, `get_jo
 
 `export_job_calendar {jobIds, kind}` (`kind: interview|review`) and `POST /api/jobs/calendar` share a read-only handler. Each distinct requested ID contributes its current `interviewAt` or `nextActionAt`; absent/invalid dates or missing jobs are returned in `skipped` with a reason. `events`, `generatedAt` and `ics` form one snapshot for preview/download. The UI submits only the IDs in its current Follow-up list. The API does not discover or add other candidates. Offset/Z values become UTC, no-zone times remain floating, and date-only values are all-day. UID is stable per job/type, with UTF-8 folding/escaping/CRLF per [RFC5545](https://www.rfc-editor.org/rfc/rfc5545.html). No duration, alarm, attendees, calendar invitation or remote synchronization is created; original fractional seconds remain in `original`, while ICS uses whole seconds. No job or setting is written.
 
-The native tool router targets a 500,000-byte JSON limit and can report truncated results. Calendar export bypasses that limit so its snapshot and ICS stay complete. The separate `read_source` page limit is 20,000 characters, with a default of 12,000.
+The native tool router targets a 500,000-byte JSON limit and can report truncated results. Calendar export bypasses that limit so its snapshot and ICS stay complete; the exception applies only to its own result, and its internal marker is never included in UI, API or MCP responses. The separate `read_source` page limit is 20,000 characters, with a default of 12,000.
 
 ## Source reading and backup
 
