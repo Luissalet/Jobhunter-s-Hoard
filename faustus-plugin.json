@@ -43,5 +43,9 @@
       "context": ["job", "context", "answer", "project", "view.page", "view.job_id", "view.detail_tab", "view.filters", "view.section", "view.editor"]
     }
   },
-  "skills": {"slugs": ["job-application-tracking", "pretask-interview"], "limit": 2}
+  "skills": {"slugs": ["job-application-tracking", "pretask-interview"], "limit": 2},
+  "x-knowledge": {
+    "writes": [],
+    "events": []
+  }
 }
