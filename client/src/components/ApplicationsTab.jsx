@@ -5,7 +5,9 @@ import { wasSubmitted, validDate } from "../job-insights.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
-import PlanJobReviews from './PlanJobReviews.jsx';
+import PlanJobReviews from "./PlanJobReviews.jsx";
+import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
+import { familyLanguage } from "../family.js";
 export const modeLabel = (m) =>
   ({
     remote: "Remoto",
@@ -33,6 +35,7 @@ export default function ApplicationsTab({
   const [filter, setFilter] = useState("all"),
     [comparing, setComparing] = useState(false),
     [planning, setPlanning] = useState(false),
+    [memoryOpen, setMemoryOpen] = useState(false),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
     [selected, setSelected] = useState([]),
@@ -78,6 +81,7 @@ export default function ApplicationsTab({
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
   useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
+  const language = familyLanguage();
   const selectedJobs = visible.filter((j) => selected.includes(j.id));
   // What the Faustus copilot sees: the filters in use, the rows ticked, and the sheet being pasted.
   useCopilotContext(() => ({
@@ -150,6 +154,10 @@ export default function ApplicationsTab({
           <p>Todo lo que exploras, preparas y envías, en un solo lugar.</p>
         </div>
         <div className="heading-actions">
+          <button type="button" className="btn-ghost min-h-11" aria-expanded={memoryOpen} onClick={() => setMemoryOpen(!memoryOpen)}>
+            <Icon name="search" />
+            {memoryMessages[language].title}
+          </button>
           <button
             className="btn-ghost"
             onClick={() => setImporting(!importing)}
@@ -163,6 +171,7 @@ export default function ApplicationsTab({
           </button>
         </div>
       </div>
+      {memoryOpen && <FamilyMemorySearch language={language} />}
       {importing && (
         <section className="inline-panel">
           <div className="section-heading">

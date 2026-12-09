@@ -1,6 +1,7 @@
 import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
+import { searchFamilyMemory } from "./family-memory.js";
 import { userError } from "./errors.js";
 import { rememberAnswer, answerSchema } from "./answer-library.js";
 import * as store from "./store.js";
@@ -52,6 +53,7 @@ const tool = (name, description, schema, readOnly, run, idempotent = readOnly) =
 });
 export const TOOLS = [
   scheduleJobReviewsTool,
+  searchFamilyMemory,
   tool('export_job_calendar', 'Exportar a ICS las fechas guardadas de candidaturas elegidas: interview para entrevista o review para próxima revisión. Devuelve el mismo snapshot de eventos, omisiones e ICS. Offset/Z como instante UTC, sin zona como hora flotante, fecha sola como día completo. Sin duración, alarmas, invitaciones ni escritura de datos.',
     z.object({ jobIds: z.array(id).min(1), kind: z.enum(['interview', 'review']) }), true,
     ({ jobIds, kind }) => Object.defineProperty(exportJobCalendar(jobIds, kind), '__uncapped', { value: true })),

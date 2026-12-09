@@ -1,0 +1,42 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { OWNERS } from "../server/hoard-commons/fam-services.js";
+import { post, root, startServer } from "./helpers.js";
+import { startFakeHub } from "./fake-hub.js";
+
+test("central memory search keeps clickable references and reports empty and unavailable replies", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const tool = OWNERS.know + ".mopple_recall";
+  const uri = "hoard://kafka/document/example";
+  hub.state.tools[tool] = ({ query }) => query === "example topic"
+    ? { hits: [{ uri, locator: "page:3", title: "Test document" }, { uri, locator: "page:3" }, { uri: "unaddressed" }] }
+    : { hits: [] };
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const url = app.base + "/api/family/memory/search";
+  const args = { query: "example topic" };
+  const result = await post(url, args);
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.body, { state: "ready", cached: false,
+    items: [{ uri, locator: "page:3", title: "Test document", app: "kafka" }] });
+  assert.deepEqual(hub.state.calls[0].arguments.scope, { sphere: "personal" });
+  assert.equal(hub.state.calls[0].arguments.match, "all");
+
+  const client = new Client({ name: "memory-search-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const mcp = await client.callTool({ name: "search_family_memory", arguments: args });
+  assert.equal(mcp.isError, undefined);
+  assert.deepEqual(JSON.parse(mcp.content[0].text), result.body);
+  assert.deepEqual((await post(url, { query: "empty" })).body, { state: "ready", cached: false, items: [] });
+
+  hub.state.tools[tool] = () => ({ __error: { status: 503, error: "memory restarting" } });
+  assert.match((await post(url, { query: "offline" })).body.state, /^(unavailable|error)$/);
+});

@@ -268,6 +268,7 @@ export function installWorkspaceRoutes(app, port) {
     "/api/jobs/:id/application",
     route((req) => prepareApplication(req.params.id)),
   );
+  app.post("/api/family/memory/search", route((req) => callTool("search_family_memory", req.body)));
   app.post('/api/jobs/compare', route(req => callTool('compare_jobs', req.body)));
   app.get("/api/jobs", route((req) => callTool("list_jobs", {
     contextId: req.query.contextId, status: req.query.status, query: req.query.query ?? "",
