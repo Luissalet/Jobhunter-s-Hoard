@@ -283,6 +283,33 @@ export function updateJob(id, patch) {
   return job;
 }
 
+export function scheduleJobReviews(jobIds, nextActionAt) {
+  ensureLoaded();
+  const remaining = new Set(jobIds);
+  const updated = [], unchanged = [];
+  const original = db.jobs;
+  const updatedAt = new Date().toISOString();
+  const jobs = original.map((job) => {
+    if (!remaining.delete(job.id)) return job;
+    if (job.nextActionAt === nextActionAt) {
+      unchanged.push(job.id);
+      return job;
+    }
+    updated.push(job.id);
+    return { ...job, nextActionAt, updatedAt };
+  });
+  if (updated.length) {
+    db.jobs = jobs;
+    try {
+      save();
+    } catch (error) {
+      db.jobs = original;
+      throw error;
+    }
+  }
+  return { updated, unchanged, missing: [...remaining], nextActionAt };
+}
+
 export function exportAll() {
   ensureLoaded();
   return {

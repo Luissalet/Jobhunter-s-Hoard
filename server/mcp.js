@@ -8,6 +8,7 @@ import { createRequire } from "node:module";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { TOOLS, AGENT_INSTRUCTIONS } from "./agent-tools.js";
+import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { createBridge } from "./hoard-commons/express.js";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -19,7 +20,7 @@ const tokenFile = process.env.JOBHUNT_TOKEN_FILE
 
 const bridge = createBridge({
   app: "jobhunter", service: "jubhunters-hoard", version, McpServer, StdioServerTransport,
-  tools: TOOLS, instructions: AGENT_INSTRUCTIONS, baseUrl: base, token: process.env.JOBHUNT_TOKEN || "", tokenFile,
+  tools: [...TOOLS, scheduleJobReviewsTool], instructions: AGENT_INSTRUCTIONS, baseUrl: base, token: process.env.JOBHUNT_TOKEN || "", tokenFile,
   messages: {
     title: "Jubhunter's Hoard",
     offline: "Abre Jubhunter's Hoard (npm start) para acceder a tus datos.",

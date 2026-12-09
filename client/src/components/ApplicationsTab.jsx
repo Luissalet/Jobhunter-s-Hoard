@@ -5,6 +5,7 @@ import { wasSubmitted, validDate } from "../job-insights.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
+import PlanJobReviews from './PlanJobReviews.jsx';
 export const modeLabel = (m) =>
   ({
     remote: "Remoto",
@@ -31,6 +32,7 @@ export default function ApplicationsTab({
 }) {
   const [filter, setFilter] = useState("all"),
     [comparing, setComparing] = useState(false),
+    [planning, setPlanning] = useState(false),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
     [selected, setSelected] = useState([]),
@@ -75,6 +77,7 @@ export default function ApplicationsTab({
   });
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
+  useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
   const selectedJobs = visible.filter((j) => selected.includes(j.id));
   // What the Faustus copilot sees: the filters in use, the rows ticked, and the sheet being pasted.
   useCopilotContext(() => ({
@@ -312,6 +315,7 @@ export default function ApplicationsTab({
         {selectedJobs.length > 0 && <>
           <strong>{selectedJobs.length} seleccionadas</strong>
           <button className="btn-ghost" disabled={selectedJobs.length < 2} aria-expanded={comparing} onClick={() => setComparing(!comparing)}>Comparar ofertas</button>
+          <button type="button" className="btn-ghost min-h-11" aria-expanded={planning} onClick={() => setPlanning(!planning)}>Programar revisiones</button>
           <select aria-label="Estado para las seleccionadas" value={bulkStatus} disabled={bulkBusy} onChange={(e) => setBulkStatus(e.target.value)}>
             <option value="">Cambiar estado a…</option>
             {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
@@ -320,6 +324,9 @@ export default function ApplicationsTab({
           <button className="text-action" disabled={bulkBusy} onClick={() => setSelected([])}>Cancelar selección</button>
         </>}
       </div>}
+      {planning && selectedJobs.length > 0 && <PlanJobReviews
+        key={JSON.stringify(selectedJobs.map(job => job.id).sort())}
+        jobs={selectedJobs} refresh={refresh} openAgenda={() => navigate("agenda")} />}
       {comparing && selectedJobs.length >= 2 && <JobComparison jobs={selectedJobs} onClose={() => setComparing(false)} onOpen={openDetail} notify={notify} />}
       {!jobs.length && !importing ? (
         <div className="empty-workspace">
