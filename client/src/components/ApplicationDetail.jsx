@@ -12,6 +12,7 @@ import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../cop
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
+import { jobAddress } from "../family-address.js";
 import FamilyMemorySearch from "./FamilyMemorySearch.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, familyLanguage, useFamilyArrival, useRelatedCount } from "../family.js";
@@ -52,6 +53,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
     [tab, setTab] = useState(arrival?.section || "offer"),
     [busy, setBusy] = useState(""),
     [linkMemory, setLinkMemory] = useState(false),
+    [share, setShare] = useState(null),
     [notes, setNotes] = useState(job.notes || ""),
     [offerEdit, setOfferEdit] = useState(null),
     [draft, setDraft] = useState(() => draftOf(job)),
@@ -78,6 +80,15 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
     return () => onDirty?.(false);
   }, [onDirty, pending]);
   useEffect(() => { if (arrival) setTab(arrival.section); }, [arrival]);
+  const shareAddress = async () => {
+    const address = jobAddress(job.id, tab);
+    try {
+      await navigator.clipboard.writeText(address);
+      setShare({ tab, address, copied: true });
+    } catch {
+      setShare({ tab, address, copied: false });
+    }
+  };
   const arrived = useFamilyArrival(arrival?.section === tab ? arrival : null, job.title);
   const relatedCount = useRelatedCount(relatedSection, tab === "offer" && !offerEdit);
   useEffect(() => {
@@ -210,7 +221,18 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
               </option>
             ))}
           </select>
+          <button type="button" className="btn-ghost min-h-11" onClick={shareAddress}>
+            {familyCopy("Copiar dirección de familia", "Copy family address")}
+          </button>
         </div>
+        {share?.tab === tab && (share.copied ? (
+          <span role="status">{familyCopy("Dirección de esta pestaña copiada.", "Address of this tab copied.")}</span>
+        ) : (
+          <label className="field">
+            <span>{familyCopy("Dirección de esta pestaña", "Address of this tab")}</span>
+            <input readOnly value={share.address} onFocus={(event) => event.target.select()} />
+          </label>
+        ))}
       </div>
       <div className="section-tabs">
         {[

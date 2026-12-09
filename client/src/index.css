@@ -1249,6 +1249,7 @@ time {
 }
 .detail-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 15px;
   margin-top: 22px;

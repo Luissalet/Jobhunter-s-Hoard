@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { root } from "./helpers.js";
-import { jobHash, jobUri, targetFromHash } from "../client/src/family-address.js";
+import { jobAddress, jobHash, jobUri, targetFromHash } from "../client/src/family-address.js";
 
 const HUB = process.env.HOARD_HUB_DIR || path.resolve(root, "..", "Hoard Hub");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "faustus-plugin.json"), "utf8"));
@@ -53,7 +53,8 @@ test("the declared pattern is valid for the Hub", (t) => {
 
 test("declared addresses open the application, workspace records and supported locators", (t) => {
   const cases = [...CASES.map(([uri]) => [uri, null]), ["hoard://jobhunter/context/c1", null],
-    ["hoard://jobhunter/job/j_1a2b", "section:activity"], ["hoard://jobhunter/source/c1/s1", "offset:30"],
+    [jobAddress("j_1a2b", "activity"), null], [jobAddress("a b", "draft"), null],
+    ["hoard://jobhunter/source/c1/s1", "offset:30"],
     ["hoard://jobhunter/answer/c1/a1", null], ["hoard://jobhunter/letter/c1/l1", null]];
   const answer = hubResolve(t, cases);
   if (!answer) return;
@@ -66,6 +67,7 @@ test("declared addresses open the application, workspace records and supported l
   assert.deepEqual(targets, [
     { kind: "context", contextId: "c1", id: "c1" },
     { kind: "job", id: "j_1a2b", section: "activity" },
+    { kind: "job", id: "a b", section: "draft" },
     { kind: "source", contextId: "c1", id: "s1", offset: 30 },
     { kind: "answer", contextId: "c1", id: "a1" },
     { kind: "letter", contextId: "c1", id: "l1" },
