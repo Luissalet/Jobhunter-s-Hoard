@@ -22,7 +22,10 @@ export const searchFamilyMemory = {
       const locator = hit.locator || target.locator || null;
       const key = JSON.stringify([target.uri, locator]);
       if (!items.has(key)) {
-        items.set(key, { uri: target.uri, locator, title: hit.title || null, app: target.app });
+        const revision = hit.revision ?? hit.recorded_from;
+        items.set(key, { uri: target.uri, locator, title: hit.title || null, app: target.app,
+          ...(revision != null && { revision: String(revision) }),
+        });
       }
     }
     return { state: "ready", cached: Boolean(reply.cached), items: [...items.values()] };

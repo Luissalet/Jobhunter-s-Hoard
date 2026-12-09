@@ -65,3 +65,26 @@ test("agenda corrections move the same milestone and open its original applicati
   assert.equal(items[0].start, args.payload.start);
   assert.equal(items[0].end, args.payload.end);
 });
+
+test("a memory result links to the application with its fragment and revision", async (t) => {
+  const app = await startServer({ env: { HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role" })).body;
+  const document = { uri: "hoard://kafka/document/sample", locator: "page:3", revision: "sample-r2" };
+  const args = { jobId: job.id, document, purpose: "Work sample" };
+  const linked = await post(app.base + "/api/jobs/" + job.id + "/references", args);
+  assert.equal(linked.status, 200);
+  assert.deepEqual(linked.body.document, document);
+
+  const client = new Client({ name: "reference-link-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const again = await client.callTool({ name: "link_application_reference", arguments: args });
+  assert.equal(again.isError, undefined);
+  assert.deepEqual(JSON.parse(again.content[0].text), linked.body);
+  const { body: { jobs } } = await json(app.base + "/api/state");
+  assert.deepEqual(jobs[0].familyRecords, [{ document, purpose: args.purpose }]);
+});

@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api.js";
 import { loadFamilyLinks } from "../family.js";
 
@@ -21,11 +21,13 @@ const messages = {
 
 export { messages as memoryMessages };
 
-export default function FamilyMemorySearch({ language }) {
+export default function FamilyMemorySearch({ language, application, onLinked }) {
   const text = messages[language];
+  const heading = useId();
   const [query, setQuery] = useState("");
   const [state, setState] = useState(null);
   const [linksReady, setLinksReady] = useState(null);
+  const [delivery, setDelivery] = useState(null);
   const results = useRef(null);
   const request = useRef(0);
 
@@ -55,9 +57,24 @@ export default function FamilyMemorySearch({ language }) {
     return () => { active = false; handle?.disconnect(); };
   }, [items, language]);
 
+  const attach = async (item, address) => {
+    setDelivery({ address, status: "loading" });
+    try {
+      const { uri, locator, revision, title } = item;
+      await api.workspace("/api/jobs/" + encodeURIComponent(application.id) + "/references", "POST", {
+        document: { uri, ...(locator && { locator }), ...(revision && { revision }) },
+        purpose: title || undefined,
+      });
+      setDelivery({ address, status: "linked" });
+      void onLinked().catch(() => {});
+    } catch {
+      setDelivery({ address, status: "error" });
+    }
+  };
+
   const failure = state?.status === "unavailable" || state?.status === "error";
-  return <section className="inline-panel" aria-labelledby="family-memory-heading">
-    <h2 id="family-memory-heading">{text.title}</h2>
+  return <section className="inline-panel" aria-labelledby={heading}>
+    <h2 id={heading}>{text.title}</h2>
     <form onSubmit={(event) => { event.preventDefault(); void search(query.trim()); }}>
       <label className="field">
         <span>{text.field}</span>
@@ -74,11 +91,26 @@ export default function FamilyMemorySearch({ language }) {
       {state.reply.cached && <p role="status">{text.cached}</p>}
       {items.length === 0 && <p role="status">{text.empty}</p>}
       {linksReady === false && <p role="alert">{text.linkError}</p>}
-      {items.length > 0 && <ul className="grid gap-2 mt-4" ref={results}>{items.map(({ uri, locator, title, app }) => {
+      {items.length > 0 && <ul className="grid gap-2 mt-4" ref={results}>{items.map((item) => {
+        const { uri, locator, title, app } = item;
         const address = locator ? uri + "#" + encodeURIComponent(locator) : uri;
         return <li key={address} className="break-words">
           <a className="inline-flex min-h-11 items-center" href={address} onClick={linksReady ? undefined : (event) => event.preventDefault()}>{title || text.unnamed}</a>
           <span className="text-sm ml-2">{app}</span>
+          {application && <div>
+            {application.familyRecords?.some(({ document }) => document.uri === uri
+              && (document.locator || null) === locator) || (delivery?.address === address && delivery.status === "linked") ? (
+              <span role="status">{language === "en" ? "Linked" : "Vinculado"}</span>
+            ) : <button type="button" className="btn-ghost min-h-11" disabled={delivery?.status === "loading"}
+              onClick={() => void attach(item, address)}>
+              {delivery?.address === address && delivery.status === "loading"
+                ? language === "en" ? "Linking…" : "Vinculando…"
+                : language === "en" ? "Link to application" : "Vincular a la candidatura"}
+            </button>}
+            {delivery?.address === address && delivery.status === "error" && (
+              <p role="alert">{language === "en" ? "Could not link the item. Try again." : "No se pudo vincular. Vuelve a intentarlo."}</p>
+            )}
+          </div>}
         </li>;
       })}</ul>}
     </>}

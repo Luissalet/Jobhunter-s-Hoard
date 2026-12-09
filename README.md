@@ -25,7 +25,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - Each offer has editable data, including the actual submission date and a **saved salary range** with minimum, maximum, currency and period. Unknown amounts can stay blank. The offer keeps notes, a draft with CV, letter, answers with their sources and missing information, and an **Activity** history of attempts and responses.
 - **Record employer response** under **Activity**: log an acknowledgment, information request, rejection, interview, offer or unclassified message with evidence, reception date and time, optional interview date and message reference. Reusing the reference avoids a duplicate. An acknowledgment leaves the status unchanged. Expand the saved entry to read long evidence.
 - Family addresses open a specific application, context, source, answer or letter. An application can open on a specific tab, and a text source can open at a fragment.
-- **Documentos vinculados** (Linked documents) displays references received from other apps and opens each document at its source.
+- **Documentos vinculados** (Linked documents) displays references received from other apps. Search memory and link a result from the application itself. Each reference opens at its source.
 - **Guardar oferta en la memoria central** (Save job to central memory) publishes the selected job title and company with a link back to its application.
 - **Buscar en la memoria central** (Search central memory) finds companies or topics from the applications list and opens results in their original app.
 - Application search matches words in the role and company in any order, with or without accents. **Limpiar filtros** (Clear filters) restores the full list.

@@ -45,6 +45,35 @@ export function receiveHandoff(tool, args, target, makeChange) {
   return reply;
 }
 
+function linkedRecords(job, record) {
+  const records = (job.familyRecords || []).slice();
+  const index = records.findIndex(({ document }) => document.uri === record.document.uri
+    && (document.locator || null) === (record.document.locator || null));
+  records[index < 0 ? records.length : index] = {
+    ...records[index], ...record, document: { ...records[index]?.document, ...record.document },
+  };
+  return records;
+}
+
+export const linkApplicationReference = {
+  name: "link_application_reference",
+  description: "Vincular una referencia de familia a una candidatura desde su ficha. Link a result to the current application.",
+  schema: z.object({ jobId: z.string(), document: ref.partial({ revision: true }), purpose: text.optional() }),
+  annotations: writeAnnotations,
+  run({ jobId, document, purpose }) {
+    const job = getJob(jobId);
+    if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
+    const parsed = parse(document.uri);
+    if (!parsed) throw new Error("Indica una dirección de familia.");
+    const target = { ...document, uri: parsed.uri, ...(parsed.locator && !document.locator && { locator: parsed.locator }) };
+    const records = linkedRecords(job, { document: target, ...(purpose && { purpose }) });
+    if (JSON.stringify(records) !== JSON.stringify(job.familyRecords)) {
+      updateJob(jobId, { familyRecords: records }, { rollbackOnFailure: true });
+    }
+    return { state: "linked", document: target, application: { uri: jobUri(jobId), locator: "section:offer" } };
+  },
+};
+
 export const attachApplicationRecord = {
   name: "application_attach_record",
   description: "Vincular un documento de otra aplicación a una candidatura. Attach a family document reference without copying contents.",
@@ -54,13 +83,8 @@ export const attachApplicationRecord = {
     const { application, document, purpose } = args.payload;
     return receiveHandoff(this.name, args, application, (job) => {
       if (!parse(document.uri)) return { error: "invalid_document_address" };
-      const records = job.familyRecords || [];
       const record = { document, purpose, origin: args.origin, project: args.project, scope: args.scope };
-      const matching = records.findIndex((previous) => previous.document.uri === document.uri
-        && previous.document.locator === document.locator);
-      const next = records.slice();
-      next[matching < 0 ? next.length : matching] = record;
-      return { patch: { familyRecords: next }, details: { document, purpose } };
+      return { patch: { familyRecords: linkedRecords(job, record) }, details: { document, purpose } };
     });
   },
 };

@@ -4,7 +4,7 @@ import SalaryRange from './SalaryRange.jsx';
 import { Field } from "./WorkspaceTab.jsx";
 import { modeLabel } from "./ApplicationsTab.jsx";
 import Icon from "./Icon.jsx";
-import { localDateValue, localDateTimeValue, validDate } from "../job-insights.js";
+import { localDateValue, localDateTimeValue } from "../job-insights.js";
 import { confirmDiscard, useUnsavedChanges } from "../useUnsavedChanges.js";
 import { useOpenDialog } from "../useDialog.js";
 import { useCopilotContext } from "../copilot-hooks.js";
@@ -12,8 +12,9 @@ import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../cop
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
+import FamilyMemorySearch from "./FamilyMemorySearch.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
-import { FamilyLinks, FamilyRelated, familyCopy, useFamilyArrival, useRelatedCount } from "../family.js";
+import { FamilyLinks, FamilyRelated, familyCopy, familyLanguage, useFamilyArrival, useRelatedCount } from "../family.js";
 
 const IMPORTANCE_LABELS = {
   critical: "Crítico",
@@ -50,6 +51,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
     relatedSection = useRef(null),
     [tab, setTab] = useState(arrival?.section || "offer"),
     [busy, setBusy] = useState(""),
+    [linkMemory, setLinkMemory] = useState(false),
     [notes, setNotes] = useState(job.notes || ""),
     [offerEdit, setOfferEdit] = useState(null),
     [draft, setDraft] = useState(() => draftOf(job)),
@@ -388,12 +390,18 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
             >
               Guardar notas
             </button>
-            {!!job.familyRecords?.length && <section>
-              <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
-              <ul>{job.familyRecords.map(({ document, purpose }) => {
+            {!offerEdit && <section>
+              <div className="section-heading">
+                <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
+                <button type="button" className="btn-ghost min-h-11" aria-expanded={linkMemory} onClick={() => setLinkMemory(!linkMemory)}>
+                  {familyCopy("Vincular desde memoria", "Link from memory")}
+                </button>
+              </div>
+              {!!job.familyRecords?.length && <ul>{job.familyRecords.map(({ document, purpose }) => {
                 const address = document.locator ? document.uri + "#" + encodeURIComponent(document.locator) : document.uri;
-                return <li key={address}><strong>{purpose}</strong><FamilyLinks as="p">{address}</FamilyLinks></li>;
-              })}</ul>
+                return <li key={address}>{purpose && <strong>{purpose}</strong>}<FamilyLinks as="p">{address}</FamilyLinks></li>;
+              })}</ul>}
+              {linkMemory && <FamilyMemorySearch language={familyLanguage()} application={job} onLinked={refresh} />}
             </section>}
             {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
