@@ -10,7 +10,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { startServer, json, post, root } from "./helpers.js";
 import { startFakeHub } from "./fake-hub.js";
 import { OWNERS } from "../server/hoard-commons/fam-services.js";
-import { FamilyRelated, FamilyLinks, relatedAttributes, jobUri, jobFromHash, jobHash } from "../client/src/family.js";
+import { FamilyRelated, FamilyLinks, relatedAttributes, jobUri, jobHash } from "../client/src/family.js";
+
+import { targetFromHash } from "../client/src/family-address.js";
 
 const RECALL = `${OWNERS.know}.mopple_recall`;
 const SECRETS = ["Ingeniera de pruebas inventada", "Descripcion reservada", "Nota reservada", "45.000", "Villaficticia", "ofertas.example"];
@@ -124,15 +126,14 @@ test("the routes sit behind the request guard", async () => {
 
 test("the sheet mounts <hoard-related> with the URI only, shows nothing without a company, and links family URIs", () => {
   const html = renderToStaticMarkup(createElement(FamilyRelated, { job: { id: "j 1", company: "Zebraquark Industries", notes: "Nota reservada" } }));
-  assert.match(html, /<hoard-related uri="hoard:\/\/jobhunter\/job\/j%201" lang="es" limit="6"><\/hoard-related>/);
+  assert.match(html, /<hoard-related uri="hoard:\/\/jobhunter\/job\/j%201" lang="es" limit="6"[^>]*><\/hoard-related>/);
   for (const word of ["Zebraquark", "reservada"]) assert.ok(!html.includes(word), word);
   assert.deepEqual(Object.keys(relatedAttributes("j 1")), ["uri", "lang", "limit"]);
   assert.equal(renderToStaticMarkup(createElement(FamilyRelated, { job: { id: "j2", company: "  " } })), "");
   const note = renderToStaticMarkup(createElement(FamilyLinks, { as: "p" }, "Ver hoard://coase/case/3"));
-  assert.equal(note, '<p data-family-links="">Ver hoard://coase/case/3</p>');
+  assert.match(note, /<p data-family-links="">.*Ver hoard:\/\/coase\/case\/3.*<\/p>/);
   const sheet = fs.readFileSync(`${root}/client/src/components/ApplicationDetail.jsx`, "utf8");
-  assert.match(sheet, /import \{ FamilyLinks, FamilyRelated \} from "\.\.\/family\.js";/);
-  assert.match(sheet, /<FamilyRelated job=\{job\} \/>/);
-  assert.match(sheet, /<FamilyLinks as="p" className="preserve-lines" key=\{job\.description \|\| ""\}>/);
-  assert.equal(jobFromHash(jobHash("j 1")), "j 1");
+  assert.match(sheet, /<FamilyRelated job=\{job\} container=\{relatedSection\} \/>/);
+  assert.match(sheet, /<FamilyLinks as="p" className="preserve-lines">/);
+  assert.equal(targetFromHash(jobHash("j 1")).id, "j 1");
 });

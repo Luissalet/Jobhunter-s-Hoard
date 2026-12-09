@@ -33,9 +33,11 @@ const BASE_CSS = `
 `;
 
 export function renderDocPage({ title, markdown, subtitle }) {
-  const body = sanitizeHtml(marked.parse(markdown || '_Sin contenido_'));
+  const body = sanitizeHtml(marked.parse(markdown || '_Sin contenido_'), {
+    allowedSchemesByTag: { a: [...sanitizeHtml.defaults.allowedSchemes, 'hoard'] },
+  });
   return `<!doctype html>
-<html>
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <title>${esc(title)}</title>
@@ -47,7 +49,8 @@ export function renderDocPage({ title, markdown, subtitle }) {
     <button onclick="window.print()">🖨 Imprimir / Guardar como PDF</button>
     <button onclick="navigator.clipboard.writeText(document.getElementById('md').textContent).then(()=>this.textContent='✓ Copiado')">📋 Copiar markdown</button>
   </div>
-  <div class="page">${body}</div>
+  <div class="page"><hoard-links>${body}</hoard-links></div>
+<script type="module" src="/api/family/uri-links.js"></script>
   <pre id="md" style="display:none">${esc(markdown || '')}</pre>
 </body>
 </html>`;

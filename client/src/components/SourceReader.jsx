@@ -1,12 +1,15 @@
+import { FamilyLinks, useFamilyArrival } from "../family.js";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import Icon from "./Icon.jsx";
 
-export default function SourceReader({ contextId, contextName, source, onClose }) {
+export default function SourceReader({ contextId, contextName, source, onClose, arrival }) {
   const request = useRef(0);
   const [file, setFile] = useState(source.kind === "folder" ? null : "");
   const [listing, setListing] = useState(null), [page, setPage] = useState(null);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState(null);
+  const arrived = useFamilyArrival(arrival?.offset === undefined || source.kind === "folder" ? arrival : null, source.label);
+  const fragment = useFamilyArrival(page && page.offset === arrival?.offset ? arrival : null, source.label);
   const base = `/api/contexts/${encodeURIComponent(contextId)}/sources/${encodeURIComponent(source.id)}`;
 
   async function load(target) {
@@ -25,7 +28,7 @@ export default function SourceReader({ contextId, contextName, source, onClose }
     }
   }
   useEffect(() => {
-    void load(source.kind === "folder" ? { kind: "files" } : { kind: "read", file: "", offset: 0, history: [] });
+    void load(source.kind === "folder" ? { kind: "files" } : { kind: "read", file: "", offset: arrival?.offset ?? 0, history: [] });
     return () => { request.current++; };
   }, [contextId, source.id]);
 
@@ -36,7 +39,8 @@ export default function SourceReader({ contextId, contextName, source, onClose }
   function backToFiles() {
     request.current++; setFile(null); setPage(null); setFailure(null); setBusy(false);
   }
-  return <section className="source-preview" aria-label="Lectura de fuente">
+  return <section className="source-preview" ref={arrived.ref} {...arrived.props} aria-label="Lectura de fuente">
+    <span className="sr-only" role="status">{arrived.message || fragment.message}</span>
     <div className="section-heading">
       <h3>{source.label}</h3>
       <button className="icon-button" aria-label="Cerrar vista previa" onClick={onClose}><Icon name="close" /></button>
@@ -61,7 +65,7 @@ export default function SourceReader({ contextId, contextName, source, onClose }
       {page.notice && <p className="supporting-copy">{page.notice}</p>}
       {page.extractedBy && <p className="supporting-copy">Extracción: {page.extractedBy}</p>}
       {!!page.extractionNotes?.length && <ul>{page.extractionNotes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
-      <pre>{page.content || "Este fragmento no contiene texto."}</pre>
+      <div ref={fragment.ref} {...fragment.props}><pre>{page.content?.includes("hoard://") ? <FamilyLinks as="span">{page.content}</FamilyLinks> : page.content || "Este fragmento no contiene texto."}</pre></div>
       <div className="form-actions">
         <button type="button" className="btn-ghost" disabled={busy || !page.history.length} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.history.at(-1), history: page.history.slice(0, -1) })}>Anterior</button>
         <button type="button" className="btn-primary" disabled={busy || page.nextOffset === null} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.nextOffset, history: [...page.history, page.offset] })}>Siguiente fragmento</button>

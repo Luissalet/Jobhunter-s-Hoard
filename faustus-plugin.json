@@ -34,7 +34,33 @@
     "open": [
       {
         "uri": "hoard://jobhunter/job/{id}",
+        "path": "/#/job/{id}?at={locator}",
+        "locator": "section:{section}"
+      },
+      {
+        "uri": "hoard://jobhunter/job/{id}",
         "path": "/#/job/{id}"
+      },
+      {
+        "uri": "hoard://jobhunter/context/{id}",
+        "path": "/#/context/{id}"
+      },
+      {
+        "uri": "hoard://jobhunter/source/{context}/{id}",
+        "path": "/#/source/{context}/{id}?at={locator}",
+        "locator": "offset:{offset}"
+      },
+      {
+        "uri": "hoard://jobhunter/source/{context}/{id}",
+        "path": "/#/source/{context}/{id}"
+      },
+      {
+        "uri": "hoard://jobhunter/answer/{context}/{id}",
+        "path": "/#/answer/{context}/{id}"
+      },
+      {
+        "uri": "hoard://jobhunter/letter/{context}/{id}",
+        "path": "/#/letter/{context}/{id}"
       }
     ],
     "isolated_instance": {

@@ -1,3 +1,4 @@
+import { FamilyLinks, useFamilyArrival } from "../family.js";
 import { useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../useUnsavedChanges.js";
 import { api } from "../api.js";
@@ -42,6 +43,7 @@ const emptySource = {
 };
 function AnswerRow({
   answer: a,
+  arrival,
   job,
   editing,
   edit,
@@ -54,10 +56,12 @@ function AnswerRow({
   onRemove,
   onCopy,
 }) {
+  const arrived = useFamilyArrival(arrival, a.question);
   const pending = a.needsReview || !a.answer?.trim();
   const when = a.updatedAt || a.learnedAt;
   return (
-    <div className="answer-row">
+    <div className="answer-row" ref={arrived.ref} {...arrived.props}>
+      <span className="sr-only" role="status">{arrived.message}</span>
       <div>
         <div className="answer-meta">
           <span className="status-badge">{a.scope === "profile" ? "Perfil" : "Candidatura"}</span>
@@ -119,7 +123,7 @@ function AnswerRow({
         ) : (
           <>
             <strong>{a.question}</strong>
-            <p>{a.answer || "Sin respuesta todavía."}</p>
+            <FamilyLinks as="p">{a.answer || "Sin respuesta todavía."}</FamilyLinks>
           </>
         )}
       </div>
@@ -158,13 +162,16 @@ const sections = [
 ];
 export default function WorkspaceTab({
   context,
+  address,
+  onClearAddress,
   state,
   refresh,
   notify,
   changeContext,
   onDirty,
 }) {
-  const [section, setSection] = useState("profile"),
+  const linkedSection = { source: "sources", answer: "answers", letter: "letters" }[address?.kind] || "profile";
+  const [section, setSection] = useState(linkedSection),
     // answers ya no viaja dentro de `draft`: cada respuesta se añade, edita
     // o borra con su propio endpoint (ver más abajo) para que un "Guardar
     // cambios" nunca reenvíe una copia obsoleta por encima de una edición
@@ -191,6 +198,17 @@ export default function WorkspaceTab({
     [question, setQuestion] = useState(""),
     [answerQuery, setAnswerQuery] = useState(""),
     [answer, setAnswer] = useState("");
+  const linkedSource = address?.kind === "source" && context.sources?.find((item) => item.id === address.id);
+  const previewSource = linkedSource?.enabled ? linkedSource : sourcePreview?.source;
+  const arrived = useFamilyArrival(address?.kind === "context" ? address : null, context.name);
+  const disabledSource = useFamilyArrival(linkedSource && !linkedSource.enabled ? address : null, linkedSource?.label);
+  useEffect(() => {
+    if (!address) return;
+    setSection(linkedSection);
+    setOnlyPending(false);
+    setAnswerQuery("");
+    setSourcePreview(null);
+  }, [address, linkedSection]);
   const pendingSource = !!(
     source.label ||
     source.path ||
@@ -493,7 +511,8 @@ export default function WorkspaceTab({
       <div className="context-intro">
         <div>
           <Icon name="folder" />
-          <strong>{context.name}</strong>
+          <strong ref={arrived.ref} {...arrived.props}>{context.name}</strong>
+          <span className="sr-only" role="status">{arrived.message}</span>
           <span>
             {context.sources?.filter((s) => s.enabled).length || 0} fuentes
             activas
@@ -514,7 +533,7 @@ export default function WorkspaceTab({
             role="tab"
             aria-selected={section === id}
             key={id}
-            onClick={() => setSection(id)}
+            onClick={() => { onClearAddress(); setSection(id); }}
             className={section === id ? "selected" : ""}
           >
             {label}
@@ -523,7 +542,7 @@ export default function WorkspaceTab({
         ))}
       </div>
       <div className="context-editor" role="tabpanel">
-        {section === "letters" && <LettersLibrary letters={draft.letters} onChange={(letters) => set("letters", letters)} notify={notify} />}
+        {section === "letters" && <LettersLibrary key={address?.kind === "letter" ? address.id : "library"} arrival={address?.kind === "letter" ? address : null} letters={draft.letters} onChange={(letters) => set("letters", letters)} notify={notify} />}
         {section === "profile" && (
           <>
             <div className="editor-heading">
@@ -812,6 +831,7 @@ export default function WorkspaceTab({
                 <AnswerRow
                   key={a.id}
                   answer={a}
+                  arrival={address?.kind === "answer" && address.id === a.id ? address : null}
                   job={a.jobId ? state.jobs.find((j) => j.id === a.jobId) : null}
                   editing={editingAnswerId === a.id}
                   edit={answerEdit}
@@ -837,7 +857,7 @@ export default function WorkspaceTab({
               ));
               if (group.length === 1) return rows[0];
               return (
-                <details className="answer-variants" key={group[0].id}>
+                <details className="answer-variants" key={group[0].id} open={address?.kind === "answer" && group.some((a) => a.id === address.id) ? true : undefined}>
                   <summary>{group.length} variantes de "{group[0].question}"</summary>
                   {rows}
                 </details>
@@ -895,7 +915,8 @@ export default function WorkspaceTab({
               </div>
             )}
             {context.sources?.map((s) => (
-              <div className="source-row" key={s.id}>
+              <div className="source-row" key={s.id} ref={linkedSource?.id === s.id && !s.enabled ? disabledSource.ref : null} {...disabledSource.props}>
+                {linkedSource?.id === s.id && <span className="sr-only" role="status">{disabledSource.message}</span>}
                 <Icon name={s.kind === "folder" ? "folder" : "file"} />
                 <div>
                   <strong>{s.label}</strong>
@@ -909,7 +930,7 @@ export default function WorkspaceTab({
                   <button
                     className="text-action"
                     disabled={!s.enabled}
-                    onClick={() => sourceAction(s, "read")}
+                    onClick={() => { onClearAddress(); sourceAction(s, "read"); }}
                   >
                     Ver
                   </button>
@@ -1051,8 +1072,11 @@ export default function WorkspaceTab({
                 </div>
               </form>
             )}
-            {sourcePreview && (
-              <SourceReader key={`${context.id}:${sourcePreview.source.id}:${sourcePreview.revision}`} contextId={context.id} contextName={context.name} source={sourcePreview.source} onClose={() => setSourcePreview(null)} />
+            {previewSource && (
+              <SourceReader key={previewSource.id + ":" + (linkedSource ? address.offset ?? "link" : sourcePreview.revision)}
+                contextId={context.id} contextName={context.name} source={previewSource}
+                arrival={linkedSource?.enabled ? address : null}
+                onClose={() => { onClearAddress(); setSourcePreview(null); }} />
             )}
           </>
         )}

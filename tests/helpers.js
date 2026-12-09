@@ -22,25 +22,34 @@ export async function startServer({ env = {}, port = null, data = null } = {}) {
   });
   let out = "";
   let err = "";
-  child.stdout.on("data", (b) => (out += b));
-  child.stderr.on("data", (b) => (err += b));
-  await new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(Error(err || out || "Startup timeout")), 15000);
-    child.once("error", reject);
-    // the "listening" line is the last one printed at start (a port that moved prints its own line first)
-    const onData = () => {
-      if (!/server en http/.test(out)) return;
-      child.stdout.off("data", onData);
-      clearTimeout(timer);
-      child.off("exit", onExit);
-      resolve();
-    };
-    const onExit = (code) => reject(Error(`exited ${code}: ${err || out}`));
-    child.once("exit", onExit);
-    child.stdout.on("data", onData);
+  const exited = new Promise((resolve) => {
+    child.once("close", (code, signal) => resolve({ code, signal }));
   });
-  const live = Number(/127\.0\.0\.1:(\d+)/.exec(out)?.[1]) || chosen;
-  const exited = new Promise((resolve) => child.once("exit", (code, signal) => resolve({ code, signal })));
+  const ready = new Promise((resolve, reject) => {
+    const onData = (chunk) => {
+      out += chunk;
+      const match = /server en http:\/\/[^:\s]+:(\d+)\r?\n/.exec(out);
+      if (match) resolve(Number(match[1]));
+    };
+    child.stdout.on("data", onData);
+    child.stderr.on("data", (chunk) => (err += chunk));
+    child.once("error", reject);
+    exited.then(({ code, signal }) => reject(Error(`Server exited (${code ?? signal}): ${err || out}`)));
+  });
+  let timer;
+  let live;
+  try {
+    live = await Promise.race([ready, new Promise((_, reject) => {
+      timer = setTimeout(() => reject(Error(`Server startup timed out: ${err || out || "no output"}`)), 60_000);
+    })]);
+  } catch (error) {
+    if (child.exitCode === null && child.signalCode === null) child.kill();
+    await exited;
+    if (!data) await fs.rm(dir, { recursive: true, force: true });
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
   return {
     base: `http://127.0.0.1:${live}`,
     port: live,
@@ -51,6 +60,7 @@ export async function startServer({ env = {}, port = null, data = null } = {}) {
     async stop() {
       if (child.exitCode === null && child.signalCode === null) child.kill();
       await exited;
+      if (!data) await fs.rm(dir, { recursive: true, force: true });
     },
   };
 }

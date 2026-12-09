@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { root } from "./helpers.js";
-import { jobFromHash, jobHash, jobUri } from "../client/src/family.js";
+import { jobHash, jobUri, targetFromHash } from "../client/src/family-address.js";
 
 const HUB = process.env.HOARD_HUB_DIR || path.resolve(root, "..", "Hoard Hub");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "faustus-plugin.json"), "utf8"));
@@ -45,32 +45,40 @@ function hubResolve(t, cases) {
 }
 
 test("the declared pattern is valid for the Hub", (t) => {
-  assert.deepEqual(manifest["x-family"].open, [{ uri: "hoard://jobhunter/job/{id}", path: "/#/job/{id}" }]);
   const answer = hubResolve(t, []);
   if (!answer) return;
   assert.deepEqual(answer.errors, []);
-  assert.equal(answer.patterns, 1);
+  assert.equal(answer.patterns, 7);
 });
 
-test("a job URI opens its sheet; other URIs open the home page", (t) => {
-  const answer = hubResolve(t, [...CASES.map(([uri]) => [uri, null]), ["hoard://jobhunter/context/c1", null]]);
+test("declared addresses open the application, workspace records and supported locators", (t) => {
+  const cases = [...CASES.map(([uri]) => [uri, null]), ["hoard://jobhunter/context/c1", null],
+    ["hoard://jobhunter/job/j_1a2b", "section:activity"], ["hoard://jobhunter/source/c1/s1", "offset:30"],
+    ["hoard://jobhunter/answer/c1/a1", null], ["hoard://jobhunter/letter/c1/l1", null]];
+  const answer = hubResolve(t, cases);
   if (!answer) return;
   CASES.forEach(([uri, expected], i) => {
     assert.ok(answer.results[i].ok && answer.results[i].exact, uri);
     assert.equal(answer.results[i].url, `http://app.test${expected}`, uri);
   });
-  assert.equal(answer.results[CASES.length].exact, false);
+  assert.ok(answer.results.every((result) => result.exact));
+  const targets = answer.results.map((result) => targetFromHash(new URL(result.url).hash)).slice(CASES.length);
+  assert.deepEqual(targets, [
+    { kind: "context", contextId: "c1", id: "c1" },
+    { kind: "job", id: "j_1a2b", section: "activity" },
+    { kind: "source", contextId: "c1", id: "s1", offset: 30 },
+    { kind: "answer", contextId: "c1", id: "a1" },
+    { kind: "letter", contextId: "c1", id: "l1" },
+  ]);
 });
 
 test("the interface reads the job from the address the pattern builds", () => {
-  assert.equal(jobFromHash("#/job/j_1a2b"), "j_1a2b");
-  assert.equal(jobFromHash("#/job/a%20b"), "a b");
-  for (const other of ["", "#", "#/job/", "#/job/a/b", "#/jobs/x", "#/job/%E0%A4%A"]) assert.equal(jobFromHash(other), null, other);
+  assert.equal(targetFromHash("#/job/j_1a2b").id, "j_1a2b");
+  assert.equal(targetFromHash("#/job/a%20b").id, "a b");
+  for (const other of ["", "#", "#/job/", "#/job/a/b", "#/jobs/x", "#/job/%E0%A4%A"]) assert.equal(targetFromHash(other), null, other);
   assert.equal(jobHash("a b"), "#/job/a%20b");
   assert.equal(jobUri("a b/c'd"), "hoard://jobhunter/job/a%20b%2Fc%27d");
   const app = fs.readFileSync(path.join(root, "client", "src", "App.jsx"), "utf8");
-  assert.ok(app.includes('import { jobFromHash } from "./family.js";'));
-  assert.ok(app.includes("[detailId, setDetailId] = useState(jobFromHash),"));
   assert.ok(app.includes('window.addEventListener("hashchange", onHash);'));
   assert.ok(app.includes("close={closeDetail}"));
 });

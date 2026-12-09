@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import SearchTab from "./components/SearchTab.jsx";
 import AgendaTab from "./components/AgendaTab.jsx";
@@ -12,7 +12,8 @@ import AddJob from "./components/AddJob.jsx";
 import Icon from "./components/Icon.jsx";
 import { confirmDiscard } from "./useUnsavedChanges.js";
 import { useCopilotContext, useCopilotRefresh } from "./copilot-hooks.js";
-import { jobFromHash } from "./family.js";
+import { FamilyMissing } from "./family.js";
+import { targetFromHash } from "./family-address.js";
 const NAV = [
   ["pipeline", "Candidaturas", "briefcase"],
   ["agenda", "Seguimiento", "calendar"],
@@ -23,9 +24,10 @@ const NAV = [
   ["settings", "Ajustes", "settings"],
 ];
 export default function App() {
+  const [address, setAddress] = useState(targetFromHash);
   const [state, setState] = useState(null),
-    [tab, setTab] = useState("pipeline"),
-    [detailId, setDetailId] = useState(jobFromHash),
+    [tab, setTab] = useState(() => address && address.kind !== "job" ? "context" : "pipeline"),
+    [detailId, setDetailId] = useState(() => address?.kind === "job" ? address.id : null),
     [adding, setAdding] = useState(false),
     [toast, setToast] = useState(null),
     [error, setError] = useState("");
@@ -34,10 +36,19 @@ export default function App() {
     [],
   );
   const [pending, setPending] = useState(false);
+  const [detailPending, setDetailPending] = useState(false);
+  const lastHash = useRef(window.location.hash);
+  const clearAddress = () => {
+    if (!lastHash.current) return;
+    history.replaceState(null, "", location.pathname + location.search);
+    lastHash.current = "";
+    setAddress(null);
+  };
   const navigate = (id) => {
     if (id === tab) return;
     if (confirmDiscard(pending)) {
       setPending(false);
+      clearAddress();
       setTab(id);
     }
   };
@@ -58,22 +69,32 @@ export default function App() {
   useEffect(() => {
     window.dispatchEvent(new Event("hoard:copilot-context-changed"));
   }, [activeContextId]);
-  // #/job/<id> opens that application (where hoard://jobhunter/job/<id> lands), also while the app is already open.
   useEffect(() => {
-    const onHash = () => { const id = jobFromHash(); if (id) setDetailId(id); };
+    const onHash = () => {
+      const hash = window.location.hash;
+      if (hash === lastHash.current) return;
+      if (!confirmDiscard(pending || detailPending)) {
+        history.replaceState(null, "", location.pathname + location.search + lastHash.current);
+        return;
+      }
+      lastHash.current = hash;
+      const target = targetFromHash(hash);
+      setAddress(target);
+      setDetailPending(false);
+      setDetailId(target?.kind === "job" ? target.id : null);
+      if (target) setTab(target.kind === "job" ? "pipeline" : "context");
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, []);
-  const linkedMissing = !!state && !!detailId && detailId === jobFromHash() && !state.jobs.some((j) => j.id === detailId);
-  useEffect(() => {
-    if (!linkedMissing) return;
-    notify("Esa candidatura ya no existe en este equipo.");
-    setDetailId(null);
-    history.replaceState(null, "", location.pathname + location.search);
-  }, [linkedMissing, notify]);
+  }, [pending, detailPending]);
   const closeDetail = () => {
     setDetailId(null);
-    if (jobFromHash()) history.replaceState(null, "", location.pathname + location.search);
+    setDetailPending(false);
+    if (address?.kind === "job") clearAddress();
+  };
+  const openDetail = (id) => {
+    clearAddress();
+    setDetailId(id);
   };
   useEffect(() => {
     if (toast) {
@@ -102,8 +123,13 @@ export default function App() {
         )}
       </div>
     );
+  const linkedContext = address?.contextId && state.contexts.find((c) => c.id === address.contextId);
+  const linkedItem = address?.kind === "job" ? state.jobs.find((job) => job.id === address.id)
+    : address?.kind === "context" ? linkedContext
+    : linkedContext?.[{ source: "sources", answer: "answers", letter: "letters" }[address?.kind]]?.find((item) => item.id === address.id);
+  const missing = address && !linkedItem;
   const context =
-      state.contexts.find((c) => c.id === state.activeContextId) ||
+      linkedContext || state.contexts.find((c) => c.id === state.activeContextId) ||
       state.contexts[0],
     jobs = state.jobs.filter((j) => j.contextId === context.id),
     page = NAV.find((x) => x[0] === tab);
@@ -113,7 +139,8 @@ export default function App() {
       await api.workspace(`/api/contexts/${id}/activate`, "POST", {});
       await refresh();
       setPending(false);
-      setDetailId(null);
+      closeDetail();
+      clearAddress();
     } catch (e) {
       notify(e.message);
     }
@@ -185,22 +212,25 @@ export default function App() {
           </span>
         </header>
         <main className="main-content" id="main-content">
-          {tab === "pipeline" && (
+          {missing && <FamilyMissing onBack={() => { closeDetail(); clearAddress(); setTab("pipeline"); }} />}
+          {!missing && tab === "pipeline" && (
             <ApplicationsTab
               key={context.id}
               jobs={jobs}
               context={context}
               add={() => setAdding(true)}
-              openDetail={setDetailId}
+              openDetail={openDetail}
               navigate={navigate}
               refresh={refresh}
               notify={notify}
             />
           )}
-          {tab === "context" && (
+          {!missing && tab === "context" && (
             <WorkspaceTab
               key={context.id}
               context={context}
+              address={address}
+              onClearAddress={clearAddress}
               state={state}
               refresh={refresh}
               notify={notify}
@@ -231,7 +261,7 @@ export default function App() {
                     key={context.id}
                     jobs={jobs}
                     replaceJob={replaceJob}
-                    openDetail={setDetailId}
+                    openDetail={openDetail}
                     notify={notify}
                   />
                 )}
@@ -269,7 +299,7 @@ export default function App() {
           onCreated={(j) => {
             refresh();
             setAdding(false);
-            setDetailId(j.id);
+            openDetail(j.id);
           }}
         />
       )}
@@ -278,6 +308,8 @@ export default function App() {
           key={detailId}
           job={state.jobs.find((j) => j.id === detailId)}
           close={closeDetail}
+          arrival={address?.kind === "job" ? address : null}
+          onDirty={setDetailPending}
           notify={notify}
           refresh={refresh}
         />

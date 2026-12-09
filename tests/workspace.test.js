@@ -3,10 +3,9 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { makePdf } from "./helpers.js";
+import { makePdf, startServer } from "./helpers.js";
 
 // Nothing here may reach a real family hub that happens to run on the machine.
 process.env.HOARD_HUB_URL = "http://127.0.0.1:9";
@@ -278,28 +277,9 @@ test("partial personal settings updates preserve existing fields", () => {
 });
 test("HTTP bridge and official SDK stdio client share the same persisted state", async () => {
   const data = path.join(temp, "integration");
-  const port = 19578;
-  const child = spawn(process.execPath, ["server/index.js"], {
-    cwd: root,
-    env: { ...process.env, JOBHUNT_DATA_DIR: data, PORT: String(port) },
-    stdio: ["ignore", "pipe", "pipe"],
-    windowsHide: true,
-  });
-  const base = `http://127.0.0.1:${port}`;
-  let stderr = "";
-  child.stderr.on("data", (b) => (stderr += b));
+  const app = await startServer({ data });
+  const base = app.base;
   try {
-    await new Promise((resolve, reject) => {
-      const t = setTimeout(
-        () => reject(Error(stderr || "Startup timeout")),
-        10000,
-      );
-      child.once("error", reject);
-      child.stdout.once("data", () => {
-        clearTimeout(t);
-        resolve();
-      });
-    });
     const health = await (await fetch(base + "/api/health")).json();
     assert.equal(health.service, "jubhunters-hoard");
     assert.equal(typeof health.version, "string");
@@ -347,7 +327,7 @@ test("HTTP bridge and official SDK stdio client share the same persisted state",
       body: JSON.stringify({ kind: "folder" }),
     });
     assert.equal(crossSitePicker.status, 403);
-    assert.equal(conf.toolCount, 20);
+    assert.equal(conf.toolCount, TOOLS.length);
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [path.join(root, "server/mcp.js")],
@@ -402,7 +382,6 @@ test("HTTP bridge and official SDK stdio client share the same persisted state",
       await client.close();
     }
   } finally {
-    child.kill();
-    await new Promise((resolve) => child.once("exit", resolve));
+    await app.stop();
   }
 });

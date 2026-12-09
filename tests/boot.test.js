@@ -132,7 +132,9 @@ test("SIGTERM closes the server and exits 0", { skip: process.platform === "win3
 });
 
 test("the MCP bridge defaults to the app's own port (PORT), not a made-up one", async (t) => {
-  const app = await startServer();
+  const data = await scratch();
+  t.after(() => fs.rm(data, { recursive: true, force: true }));
+  const app = await startServer({ data });
   t.after(() => app.stop());
   const env = { ...process.env, PORT: String(app.port), JOBHUNT_DATA_DIR: app.data };
   delete env.JOBHUNT_URL;

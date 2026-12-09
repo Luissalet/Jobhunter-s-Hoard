@@ -11,7 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
-import { FamilyLinks, FamilyRelated } from "../family.js";
+import { FamilyLinks, FamilyRelated, familyCopy, useFamilyArrival, useRelatedCount } from "../family.js";
 
 const IMPORTANCE_LABELS = {
   critical: "Crítico",
@@ -43,9 +43,10 @@ const draftOf = (job) =>
     lang: job.lang || "es",
   };
 const offerForm = (job) => ({ title: job.title, company: job.company || "", location: job.location || "", workMode: job.workMode || "unknown", salary: job.salary || "", url: job.url || "", description: job.description || "", appliedAt: localDateValue(job.appliedAt) });
-export default function ApplicationDetail({ job, close, notify, refresh }) {
+export default function ApplicationDetail({ job, close, notify, refresh, arrival, onDirty }) {
   const dialog = useRef(null),
-    [tab, setTab] = useState("offer"),
+    relatedSection = useRef(null),
+    [tab, setTab] = useState(arrival?.section || "offer"),
     [busy, setBusy] = useState(""),
     [notes, setNotes] = useState(job.notes || ""),
     [offerEdit, setOfferEdit] = useState(null),
@@ -68,6 +69,13 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
     if (confirmDiscard(pending)) close();
   };
   useOpenDialog(dialog, requestClose);
+  useEffect(() => {
+    onDirty?.(pending);
+    return () => onDirty?.(false);
+  }, [onDirty, pending]);
+  useEffect(() => { if (arrival) setTab(arrival.section); }, [arrival]);
+  const arrived = useFamilyArrival(arrival?.section === tab ? arrival : null, job.title);
+  const relatedCount = useRelatedCount(relatedSection, tab === "offer" && !offerEdit);
   useEffect(() => {
     const next = draftOf(job),
       prev = draftBase.current;
@@ -159,7 +167,14 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
             <Icon name="close" />
           </button>
         </div>
-        <h2 id="application-title">{job.title}</h2>
+        <h2 id="application-title" ref={arrival?.section === "offer" ? arrived.ref : null} {...arrived.props}>{job.title}</h2>
+        <span className="sr-only" role="status">{arrived.message}</span>
+        {tab === "offer" && relatedCount > 0 && (
+          <button type="button" className="text-action" onClick={() => {
+            relatedSection.current.scrollIntoView({ block: "center" });
+            relatedSection.current.focus({ preventScroll: true });
+          }}>{familyCopy("Relacionado", "Related")} ({relatedCount})</button>
+        )}
         <p>
           {job.company} · {job.location || modeLabel(job.workMode)}
         </p>
@@ -202,6 +217,8 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
           <button
             key={id}
             className={tab === id ? "selected" : ""}
+            ref={arrival?.section === id && id !== "offer" ? arrived.ref : null}
+            aria-pressed={tab === id}
             onClick={() => setTab(id)}
           >
             {label}
@@ -239,12 +256,11 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
             </div>
             <section>
               <h3>Descripción</h3>
-              <FamilyLinks as="p" className="preserve-lines" key={job.description || ""}>
+              <FamilyLinks as="p" className="preserve-lines">
                 {job.description ||
                   "Todavía no hay descripción. Tu asistente puede leer la oferta y añadir sus requisitos."}
               </FamilyLinks>
             </section>
-            <FamilyRelated job={job} />
             <section>
               <div className="section-heading">
                 <h3>Encaje con tu perfil</h3>
@@ -370,6 +386,7 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
             >
               Guardar notas
             </button>
+            {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>
         )}
         {tab === "draft" && (
@@ -534,7 +551,7 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
                     {a.evidence ||
                       "Pendiente de resultado. Si la sesión se interrumpió, comprueba el portal antes de reintentar."}
                   </p>
-                  {a.notes && <FamilyLinks as="p" key={a.notes}>{a.notes}</FamilyLinks>}
+                  {a.notes && <FamilyLinks as="p">{a.notes}</FamilyLinks>}
                 </div>
               ))
             )}

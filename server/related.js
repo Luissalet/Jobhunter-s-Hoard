@@ -9,6 +9,8 @@ import {
   related, openTarget, relatedScript, RELATED_PATH, OPEN_SUFFIX, SCRIPT_PATH, DEFAULT_LIMIT, MAX_LIMIT,
 } from "./hoard-commons/fam-related.js";
 import { getJob } from "./store.js";
+import { isPrivateJob, jobUri } from "../client/src/family-address.js";
+import { parse as parseFamilyUri } from "./hoard-commons/fam-open.js";
 
 export { RELATED_PATH, OPEN_SUFFIX, SCRIPT_PATH };
 export const RELATED_SCOPE = Object.freeze({ sphere: "personal" });
@@ -17,8 +19,7 @@ const PREFIX = "hoard://jobhunter/job/";
 const empty = (reason) => ({ ok: true, items: [], apps: [], terms: [], took_ms: 0, reason });
 const one = (v) => (Array.isArray(v) ? v[0] : v);
 
-/** The URI of a job (an offer and its application) in the family: hoard://jobhunter/job/<id>. */
-export const jobUri = (id) => PREFIX + encodeURIComponent(String(id)).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+export { jobUri };
 
 /** The job id of a hoard://jobhunter/job/<id> URI, else null. */
 export function jobIdOf(uri) {
@@ -45,22 +46,32 @@ export function jobOfRequest(query = {}) {
  * GET /api/family/related, /api/family/related/open and /api/family/related.js. Call it before installSpa.
  * `ask` / `open` default to the shared package's related() / openTarget() (tests pass fakes only when they must).
  */
-export function installJobRelated(app, { ask = related, open = openTarget, timeoutS = 1.5 } = {}) {
+export function installJobRelated(app, { ask = related, open = openTarget, timeoutS = 4 } = {}) {
+  const inflight = new Map();
   app.get(RELATED_PATH, async (req, res, next) => {
     try {
       res.set("Cache-Control", "no-store");
       const job = jobOfRequest(req.query || {});
       if (!job) return res.status(404).json({ ...empty("unknown_job"), ok: false });
+      if (isPrivateJob(job)) return res.json({ ...empty("declined"), ok: false });
       const question = relatedQuery(job);
       if (!question.title) return res.json(empty("no_company"));
       const wanted = Number(one(req.query.limit));
       const limit = Number.isFinite(wanted) && wanted > 0 ? Math.min(MAX_LIMIT, Math.trunc(wanted)) : DEFAULT_LIMIT;
-      return res.json(await ask({ ...question, excludeApp: "jobhunter", limit, timeoutS }));
+      const key = JSON.stringify([question.uri, question.title, limit]);
+      let pending = inflight.get(key);
+      if (!pending) {
+        pending = Promise.resolve(ask({ ...question, excludeApp: "jobhunter", limit, timeoutS })).finally(() => inflight.delete(key));
+        inflight.set(key, pending);
+      }
+      return res.json(await pending);
     } catch (error) { return next(error); }
   });
   app.get(RELATED_PATH + OPEN_SUFFIX, async (req, res) => {
     res.set("Cache-Control", "no-store");
-    res.json(await open(one(req.query.uri), one(req.query.locator) || null, { timeoutS }));
+    const uri = one(req.query.uri);
+    if (!parseFamilyUri(uri)) return res.json({ ok: false, reason: "invalid_uri" });
+    return res.json(await open(uri, one(req.query.locator) || null, { timeoutS }));
   });
   app.get(SCRIPT_PATH, (req, res) => {
     res.set("Cache-Control", "no-cache").type("application/javascript").send(relatedScript());

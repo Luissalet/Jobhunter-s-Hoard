@@ -2013,3 +2013,27 @@ h2, h3 { color: var(--hoard-text); }
 .job-comparison th small { display: block; font-weight: normal; color: var(--muted); margin-top: 5px; }
 .job-comparison td { font-variant-numeric: tabular-nums; }
 @media (max-width: 640px) { .job-comparison { padding: 14px; } .job-comparison th:first-child { min-width: 110px; max-width: 110px; } }
+
+[data-hoard-arrived] {
+  outline: 2px solid var(--accent, #28543a);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.family-related {
+  min-width: 0;
+  width: 100%;
+  margin: 24px 0 72px;
+  overflow-wrap: anywhere;
+}
+
+[data-family-links] {
+  overflow-wrap: anywhere;
+}
+
+.letter-preview pre {
+  padding: 12px;
+  min-height: 7rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

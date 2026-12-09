@@ -1,4 +1,6 @@
+import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
+import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { userError } from "./errors.js";
 import { rememberAnswer, answerSchema } from "./answer-library.js";
 import * as store from "./store.js";
@@ -49,6 +51,7 @@ const tool = (name, description, schema, readOnly, run, idempotent = readOnly) =
   run,
 });
 export const TOOLS = [
+  scheduleJobReviewsTool,
   tool('export_job_calendar', 'Exportar a ICS las fechas guardadas de candidaturas elegidas: interview para entrevista o review para próxima revisión. Devuelve el mismo snapshot de eventos, omisiones e ICS. Offset/Z como instante UTC, sin zona como hora flotante, fecha sola como día completo. Sin duración, alarmas, invitaciones ni escritura de datos.',
     z.object({ jobIds: z.array(id).min(1), kind: z.enum(['interview', 'review']) }), true,
     ({ jobIds, kind }) => Object.defineProperty(exportJobCalendar(jobIds, kind), '__uncapped', { value: true })),
@@ -72,7 +75,7 @@ export const TOOLS = [
       activeContextId: store.activeContextId(),
       contexts: store
         .listContexts()
-        .map((c) => ({ id: c.id, name: c.name, instructions: c.instructions })),
+        .map((c) => ({ id: c.id, uri: itemUri("context", c.id), name: c.name, instructions: c.instructions })),
     }),
   ),
   tool(
@@ -80,7 +83,12 @@ export const TOOLS = [
     "Leer perfil, preferencias, instrucciones, respuestas y referencias de una búsqueda. Get context.\nLeer perfil, preferencias, instrucciones, respuestas y referencias de una búsqueda. No incluye claves del proveedor.",
     z.object({ contextId: id }),
     true,
-    ({ contextId }) => buildContext(contextId),
+    async ({ contextId }) => {
+      const result = await buildContext(contextId);
+      const addresses = (kind, items) => items.map((item) => ({ ...item, uri: itemUri(kind, contextId, item.id) }));
+      return { ...result, context: { ...result.context, uri: itemUri("context", contextId),
+        answers: addresses("answer", result.context.answers || []), letters: addresses("letter", result.context.letters || []) } };
+    },
   ),
   tool(
     "list_sources",
@@ -88,7 +96,7 @@ export const TOOLS = [
     z.object({ contextId: id }),
     true,
     ({ contextId }) => ({
-      sources: contextFor(contextId).sources.map(({ content, ...s }) => s),
+      sources: contextFor(contextId).sources.map(({ content, ...s }) => ({ ...s, uri: itemUri("source", contextId, s.id) })),
     }),
   ),
   tool(
@@ -147,6 +155,7 @@ export const TOOLS = [
           .slice(a.offset, a.offset + a.limit)
           .map((j) => ({
             id: j.id,
+            uri: jobUri(j.id),
             contextId: j.contextId,
             title: j.title,
             company: j.company,
@@ -203,7 +212,7 @@ export const TOOLS = [
     "Obtener el dossier de una candidatura: oferta, contexto, documentos, borrador, historial. Get application.\nObtener dossier para preparar una candidatura: oferta, contexto, documentos, preferencias, borrador, pendientes e historial.",
     z.object({ jobId: id }),
     true,
-    (a) => prepareApplication(a.jobId),
+    async (a) => ({ ...await prepareApplication(a.jobId), uri: jobUri(a.jobId) }),
   ),
   tool(
     "save_application_draft",
