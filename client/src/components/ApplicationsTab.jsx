@@ -7,6 +7,7 @@ import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
 import PlanJobReviews from "./PlanJobReviews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
+import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyLanguage } from "../family.js";
 export const modeLabel = (m) =>
   ({
@@ -57,12 +58,13 @@ export default function ApplicationsTab({
     (f === "attention" &&
       ["unknown", "blocked"].includes(j.application?.state)) ||
     (f === "closed" && ["discarded", "rejected"].includes(j.status));
+  const terms = jobSearchTerms(query);
   const visible = jobs.filter(
     (j) =>
       match(j, filter) &&
       (statusFilter === "all" || j.status === statusFilter) &&
       (modeFilter === "all" || (j.workMode || "unknown") === modeFilter) &&
-      `${j.title} ${j.company}`.toLowerCase().includes(query.toLowerCase()),
+      matchesJobSearch(terms, j.title, j.company),
   ).sort((a, b) => {
     const recent = new Date(b.updatedAt) - new Date(a.updatedAt);
     if (sort === "recent") return recent;
@@ -78,6 +80,12 @@ export default function ApplicationsTab({
     const rank = (job) => order.includes(job[field]) ? order.indexOf(job[field]) : order.length;
     return (rank(a) - rank(b)) * (sort.endsWith("desc") ? -1 : 1) || recent;
   });
+  const clearFilters = () => {
+    setFilter("all");
+    setStatusFilter("all");
+    setModeFilter("all");
+    setQuery("");
+  };
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
   useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
@@ -317,6 +325,10 @@ export default function ApplicationsTab({
             <option value="status-desc">Estado: finales primero</option>
           </select>
         </label>
+        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || query) &&
+          <button type="button" className="btn-ghost min-h-11" onClick={clearFilters}>
+            {language === "en" ? "Clear filters" : "Limpiar filtros"}
+          </button>}
         <span className="list-result-count" role="status">{visible.length} de {jobs.length} candidaturas</span>
       </div>
       {visible.length > 0 && <div className="selection-toolbar">
@@ -444,15 +456,7 @@ export default function ApplicationsTab({
         <div className="empty-filter">
           <h2>No hay candidaturas en esta vista</h2>
           <p>Prueba otro estado o cambia los términos de búsqueda.</p>
-          <button
-            className="btn-ghost"
-            onClick={() => {
-              setFilter("all");
-              setStatusFilter("all");
-              setModeFilter("all");
-              setQuery("");
-            }}
-          >
+          <button className="btn-ghost" onClick={clearFilters}>
             Ver todas
           </button>
         </div>

@@ -1,3 +1,4 @@
+import { jobSearchTerms, matchesJobSearch } from "../client/src/job-search.js";
 import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
@@ -148,15 +149,14 @@ export const TOOLS = [
     }),
     true,
     (a) => {
+      const terms = jobSearchTerms(a.query);
       const jobs = store
         .listJobs()
         .filter(
           (j) =>
             (!a.contextId || j.contextId === a.contextId) &&
             (!a.status || j.status === a.status) &&
-            `${j.company} ${j.title} ${j.url}`
-              .toLowerCase()
-              .includes(a.query.toLowerCase()),
+            matchesJobSearch(terms, j.company, j.title, j.url),
         );
       return {
         total: jobs.length,
