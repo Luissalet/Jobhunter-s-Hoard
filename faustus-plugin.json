@@ -31,6 +31,7 @@
     "optional_env": []
   },
   "x-family": {
+    "agenda": true,
     "open": [
       {
         "uri": "hoard://jobhunter/job/{id}",
