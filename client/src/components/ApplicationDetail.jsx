@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
+import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, useFamilyArrival, useRelatedCount } from "../family.js";
 
 const IMPORTANCE_LABELS = {
@@ -386,6 +387,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
             >
               Guardar notas
             </button>
+            {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>
         )}

@@ -14,6 +14,8 @@ La copia completa de Node commons se sincroniza desde Hoard Hub. El puente MCP e
 
 search_family_memory permite consultar la memoria central personal y devuelve referencias de familia con el localizador, si lo hay. Se ejecuta por MCP o POST /api/family/memory/search.
 
+publish_job_to_memory escribe el puesto y la empresa de una oferta seleccionada en la memoria central personal. Usa la dirección de la candidatura y una clave de idempotencia por contenido. Su equivalente es POST /api/jobs/:id/publish.
+
 list_family_agenda lee revisiones y entrevistas de candidaturas abiertas. GET /api/family/agenda sirve la misma información al Hub, con identificador estable por candidatura y tipo de fecha y enlace a Actividad.
 
 Cada oferta tiene la dirección `hoard://jobhunter/job/<id>` y `x-family.open` la abre en `/#/job/<id>` (la ficha de la candidatura). Las herramientas de lectura devuelven direcciones para contextos, fuentes, respuestas y cartas. Una dirección puede llevar a una pestaña de candidatura o a un fragmento de una fuente de texto. La ficha muestra «Relacionado en la familia» con lo que otras apps guardan sobre la empresa: la consulta la construye el servidor y solo lleva el nombre de la empresa, en el ámbito personal; nada del contenido de la candidatura sale de la app. Las direcciones `hoard://` escritas en la descripción o en las notas de actividad se convierten en enlaces. Código: `server/related.js`, `client/src/family.js`; pruebas: `tests/related.test.js`, `tests/open-uri.test.js`.

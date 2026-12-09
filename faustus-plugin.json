@@ -78,7 +78,7 @@
   },
   "skills": {"slugs": ["job-application-tracking", "pretask-interview"], "limit": 2},
   "x-knowledge": {
-    "writes": [],
+    "writes": ["job"],
     "events": []
   }
 }

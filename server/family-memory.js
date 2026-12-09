@@ -1,6 +1,9 @@
-﻿import { z } from "zod";
+import { createHash } from "node:crypto";
+import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
-import { knowRecall } from "./hoard-commons/fam-services.js";
+import { knowRecall, knowRemember } from "./hoard-commons/fam-services.js";
+import { getJob } from "./store.js";
+import { isPrivateJob, jobUri } from "../client/src/family-address.js";
 
 export const searchFamilyMemory = {
   name: "search_family_memory",
@@ -23,5 +26,25 @@ export const searchFamilyMemory = {
       }
     }
     return { state: "ready", cached: Boolean(reply.cached), items: [...items.values()] };
+  },
+};
+
+export const publishJobToMemory = {
+  name: "publish_job_to_memory",
+  description: "Guardar en la memoria central el puesto y la empresa de una oferta elegida, con el enlace a su ficha. Publish a job's title and company to central memory.",
+  schema: z.object({ jobId: z.string() }),
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  async run({ jobId }) {
+    const job = getJob(jobId);
+    if (!job) return { state: "missing" };
+    if (isPrivateJob(job)) return { state: "private" };
+    const uri = jobUri(jobId);
+    const item = {
+      uri, kind: "job", title: [job.title, job.company].filter(Boolean).join(" · ") || "Oferta",
+      scope: { sphere: "personal" },
+    };
+    const idempotencyKey = createHash("sha256").update(JSON.stringify(item)).digest("hex");
+    const result = await knowRemember(item, { idempotencyKey, timeoutS: 5 });
+    return { state: result.ok ? "published" : result.queued ? "queued" : "error", uri };
   },
 };

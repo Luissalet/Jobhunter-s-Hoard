@@ -40,3 +40,32 @@ test("central memory search keeps clickable references and reports empty and una
   hub.state.tools[tool] = () => ({ __error: { status: 503, error: "memory restarting" } });
   assert.match((await post(url, { query: "offline" })).body.state, /^(unavailable|error)$/);
 });
+
+test("publishing an offer keeps its address and repeats the same memory write", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const tool = OWNERS.know + ".mopple_remember";
+  hub.state.tools[tool] = ({ item }) => ({ uri: item.uri });
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", {
+    title: "Test role", company: "Example North", description: "Fixture description", salary: "Fixture amount",
+  })).body;
+  const uri = "hoard://jobhunter/job/" + job.id;
+  const saved = await post(app.base + "/api/jobs/" + job.id + "/publish", {});
+  assert.deepEqual(saved.body, { state: "published", uri });
+
+  const client = new Client({ name: "memory-publish-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const again = await client.callTool({ name: "publish_job_to_memory", arguments: { jobId: job.id } });
+  assert.equal(again.isError, undefined);
+  assert.deepEqual(JSON.parse(again.content[0].text), saved.body);
+  const writes = hub.state.calls.filter(call => call.tool === "mopple_remember").map(call => call.arguments);
+  assert.equal(writes.length, 2);
+  assert.deepEqual(writes[1], writes[0]);
+  assert.deepEqual(writes[0].item, { uri, kind: "job", title: "Test role · Example North", scope: { sphere: "personal" } });
+});
