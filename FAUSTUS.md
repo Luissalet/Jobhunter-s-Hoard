@@ -14,6 +14,8 @@ La copia completa de Node commons se sincroniza desde Hoard Hub. El puente MCP e
 
 search_family_memory permite consultar la memoria central personal y devuelve referencias de familia con el localizador, si lo hay. Se ejecuta por MCP o POST /api/family/memory/search.
 
+application_attach_record vincula a una candidatura un documento recibido por referencia. family_delivery_get recupera el resultado por identificador de petición. HTTP ofrece POST /api/family/application/attach y GET /api/family/deliveries/:id.
+
 publish_job_to_memory escribe el puesto y la empresa de una oferta seleccionada en la memoria central personal. Usa la dirección de la candidatura y una clave de idempotencia por contenido. Su equivalente es POST /api/jobs/:id/publish.
 
 list_family_agenda lee revisiones y entrevistas de candidaturas abiertas. GET /api/family/agenda sirve la misma información al Hub, con identificador estable por candidatura y tipo de fecha y enlace a Actividad.

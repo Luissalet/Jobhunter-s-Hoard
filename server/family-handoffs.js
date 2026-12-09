@@ -1,0 +1,73 @@
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { parse } from "./hoard-commons/fam-open.js";
+import { getJob, listJobs, updateJob } from "./store.js";
+import { jobUri } from "../client/src/family-address.js";
+
+const text = z.string().trim().min(1);
+export const ref = z.object({ uri: text, locator: text.optional(), revision: text });
+export const handoff = {
+  v: z.literal(1), request_id: text, flow_id: text, origin: ref,
+  scope: z.object({ sphere: text, project: text.optional(), world: text.optional() }), project: ref,
+};
+const readAnnotations = { readOnlyHint: true, idempotentHint: true, openWorldHint: false };
+export const writeAnnotations = { ...readAnnotations, readOnlyHint: false };
+const fail = (request_id, code) => ({ status: "failed", request_id, code, retryable: false });
+
+function findReceipt(requestId) {
+  for (const job of listJobs()) {
+    const found = job.familyReceipts?.find((receipt) => receipt.requestId === requestId);
+    if (found) return found;
+  }
+  return null;
+}
+
+export function receiveHandoff(tool, args, target, makeChange) {
+  const { request_id } = args;
+  const fingerprint = JSON.stringify([tool, args]);
+  const existing = findReceipt(request_id);
+  if (existing) return existing.fingerprint === fingerprint ? existing.reply : fail(request_id, "request_mismatch");
+
+  const address = parse(target.uri);
+  if (address?.app !== "jobhunter" || address.kind !== "job") return fail(request_id, "application_not_found");
+  const job = getJob(address.id);
+  if (!job) return fail(request_id, "application_not_found");
+  const change = makeChange(job);
+  if (change.error) return fail(request_id, change.error);
+  const revision = randomUUID();
+  const result = { uri: jobUri(job.id), locator: change.locator || "section:offer", revision };
+  const reply = { status: "done", request_id, result, outputs: [result], details: change.details };
+  updateJob(job.id, {
+    ...change.patch, familyRevision: revision,
+    familyReceipts: [...(job.familyReceipts || []), { requestId: request_id, fingerprint, reply }],
+  }, { rollbackOnFailure: true });
+  return reply;
+}
+
+export const attachApplicationRecord = {
+  name: "application_attach_record",
+  description: "Vincular un documento de otra aplicación a una candidatura. Attach a family document reference without copying contents.",
+  schema: z.object({ ...handoff, payload: z.object({ application: ref, document: ref, purpose: text }) }),
+  annotations: writeAnnotations,
+  run(args) {
+    const { application, document, purpose } = args.payload;
+    return receiveHandoff(this.name, args, application, (job) => {
+      if (!parse(document.uri)) return { error: "invalid_document_address" };
+      const records = job.familyRecords || [];
+      const record = { document, purpose, origin: args.origin, project: args.project, scope: args.scope };
+      const matching = records.findIndex((previous) => previous.document.uri === document.uri
+        && previous.document.locator === document.locator);
+      const next = records.slice();
+      next[matching < 0 ? next.length : matching] = record;
+      return { patch: { familyRecords: next }, details: { document, purpose } };
+    });
+  },
+};
+
+export const familyDeliveryGet = {
+  name: "family_delivery_get",
+  description: "Recuperar una entrega por su identificador de petición. Recover a confirmed family delivery.",
+  schema: z.object({ request_id: text }),
+  annotations: readAnnotations,
+  run: ({ request_id }) => findReceipt(request_id)?.reply || { status: "missing", request_id },
+};

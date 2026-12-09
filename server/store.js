@@ -224,7 +224,7 @@ export function addJob(data) {
   return job;
 }
 
-export function updateJob(id, patch) {
+export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
   ensureLoaded();
   const job = getJob(id);
   if (!job) return null;
@@ -256,6 +256,7 @@ export function updateJob(id, patch) {
     ].includes(patch.status)
   )
     throw new Error("Estado desconocido.");
+  const before = rollbackOnFailure ? structuredClone(job) : null;
   const now = new Date().toISOString();
   if (patch.status && patch.status !== job.status) {
     job.history.push({ status: patch.status, at: now });
@@ -279,7 +280,12 @@ export function updateJob(id, patch) {
     }
   }
   Object.assign(job, patch, { updatedAt: now });
-  save();
+  try {
+    save();
+  } catch (error) {
+    if (before) db.jobs[db.jobs.indexOf(job)] = before;
+    throw error;
+  }
   return job;
 }
 

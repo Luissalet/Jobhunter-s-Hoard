@@ -268,6 +268,8 @@ export function installWorkspaceRoutes(app, port) {
     "/api/jobs/:id/application",
     route((req) => prepareApplication(req.params.id)),
   );
+  app.post("/api/family/application/attach", route((req) => callTool("application_attach_record", req.body)));
+  app.get("/api/family/deliveries/:id", route((req) => callTool("family_delivery_get", { request_id: req.params.id })));
   app.get(family.AGENDA_PATH, route((req) => callTool("list_family_agenda", req.query)));
   app.get("/api/agenda/open-family", (_req, res) => res.redirect(new URL("/#hub/today", family.status().hub).href));
   app.post("/api/jobs/:id/publish", route((req) => callTool("publish_job_to_memory", { jobId: req.params.id })));

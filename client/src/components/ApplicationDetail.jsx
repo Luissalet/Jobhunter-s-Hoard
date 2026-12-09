@@ -387,6 +387,13 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
             >
               Guardar notas
             </button>
+            {!!job.familyRecords?.length && <section>
+              <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
+              <ul>{job.familyRecords.map(({ document, purpose }) => {
+                const address = document.locator ? document.uri + "#" + encodeURIComponent(document.locator) : document.uri;
+                return <li key={address}><strong>{purpose}</strong><FamilyLinks as="p">{address}</FamilyLinks></li>;
+              })}</ul>
+            </section>}
             {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>

@@ -32,6 +32,9 @@
   },
   "x-family": {
     "agenda": true,
+    "handoffs": [
+      { "v": 1, "tool": "application_attach_record", "accepts": ["document", "deliverable"], "result_kind": "job" }
+    ],
     "open": [
       {
         "uri": "hoard://jobhunter/job/{id}",
