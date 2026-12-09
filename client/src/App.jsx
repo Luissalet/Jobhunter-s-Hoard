@@ -12,6 +12,7 @@ import AddJob from "./components/AddJob.jsx";
 import Icon from "./components/Icon.jsx";
 import { confirmDiscard } from "./useUnsavedChanges.js";
 import { useCopilotContext, useCopilotRefresh } from "./copilot-hooks.js";
+import { jobFromHash } from "./family.js";
 const NAV = [
   ["pipeline", "Candidaturas", "briefcase"],
   ["agenda", "Seguimiento", "calendar"],
@@ -24,7 +25,7 @@ const NAV = [
 export default function App() {
   const [state, setState] = useState(null),
     [tab, setTab] = useState("pipeline"),
-    [detailId, setDetailId] = useState(null),
+    [detailId, setDetailId] = useState(jobFromHash),
     [adding, setAdding] = useState(false),
     [toast, setToast] = useState(null),
     [error, setError] = useState("");
@@ -57,6 +58,23 @@ export default function App() {
   useEffect(() => {
     window.dispatchEvent(new Event("hoard:copilot-context-changed"));
   }, [activeContextId]);
+  // #/job/<id> opens that application (where hoard://jobhunter/job/<id> lands), also while the app is already open.
+  useEffect(() => {
+    const onHash = () => { const id = jobFromHash(); if (id) setDetailId(id); };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  const linkedMissing = !!state && !!detailId && detailId === jobFromHash() && !state.jobs.some((j) => j.id === detailId);
+  useEffect(() => {
+    if (!linkedMissing) return;
+    notify("Esa candidatura ya no existe en este equipo.");
+    setDetailId(null);
+    history.replaceState(null, "", location.pathname + location.search);
+  }, [linkedMissing, notify]);
+  const closeDetail = () => {
+    setDetailId(null);
+    if (jobFromHash()) history.replaceState(null, "", location.pathname + location.search);
+  };
   useEffect(() => {
     if (toast) {
       const t = setTimeout(() => setToast(null), 6000);
@@ -259,7 +277,7 @@ export default function App() {
         <ApplicationDetail
           key={detailId}
           job={state.jobs.find((j) => j.id === detailId)}
-          close={() => setDetailId(null)}
+          close={closeDetail}
           notify={notify}
           refresh={refresh}
         />

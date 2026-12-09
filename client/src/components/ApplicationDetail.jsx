@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
+import { FamilyLinks, FamilyRelated } from "../family.js";
 
 const IMPORTANCE_LABELS = {
   critical: "Crítico",
@@ -238,11 +239,12 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
             </div>
             <section>
               <h3>Descripción</h3>
-              <p className="preserve-lines">
+              <FamilyLinks as="p" className="preserve-lines" key={job.description || ""}>
                 {job.description ||
                   "Todavía no hay descripción. Tu asistente puede leer la oferta y añadir sus requisitos."}
-              </p>
+              </FamilyLinks>
             </section>
+            <FamilyRelated job={job} />
             <section>
               <div className="section-heading">
                 <h3>Encaje con tu perfil</h3>
@@ -532,7 +534,7 @@ export default function ApplicationDetail({ job, close, notify, refresh }) {
                     {a.evidence ||
                       "Pendiente de resultado. Si la sesión se interrumpió, comprueba el portal antes de reintentar."}
                   </p>
-                  {a.notes && <p>{a.notes}</p>}
+                  {a.notes && <FamilyLinks as="p" key={a.notes}>{a.notes}</FamilyLinks>}
                 </div>
               ))
             )}

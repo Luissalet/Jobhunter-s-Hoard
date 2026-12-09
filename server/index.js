@@ -23,6 +23,8 @@ import { captureJob } from "./applications.js";
 import { createGuard, installSpa, installErrorHandlers, runServer } from "./hoard-commons/express.js";
 import { userErrors } from "./errors.js";
 import { findAvailablePort, validPort, envFlag } from "./hoard-commons/server.js";
+import { installJobRelated } from "./related.js";
+import { installOpen } from "./hoard-commons/fam-open.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -393,6 +395,11 @@ app.get("/api/export.csv", (req, res) => {
 });
 
 // ---------- Frontend estático (npm run build && npm start) ----------
+// «Related across the family» on an application (the question is built on the server: the company name only) and
+// «family links» (hoard:// URIs written in descriptions and notes open the item in its own app). Before the SPA.
+installJobRelated(app);
+installOpen(app);
+
 const DIST = path.join(__dirname, "..", "dist");
 if (fs.existsSync(DIST)) installSpa(app, DIST, { express });
 else app.all(/^\/api(\/.*)?$/, (req, res) => res.status(404).json({ error: "Ruta no encontrada.", code: "not_found" }));
