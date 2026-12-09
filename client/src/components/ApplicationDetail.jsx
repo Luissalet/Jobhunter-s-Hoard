@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responsePayload } from '../employer-response.js';
+import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, useFamilyArrival, useRelatedCount } from "../family.js";
 
@@ -638,6 +639,13 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 }
               />
             </div>
+            {(job.nextActionAt || job.interviewAt || job.familyAgendaLinks) && <section>
+              <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
+              <div className="form-grid">
+                <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />
+                <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
+              </div>
+            </section>}
             <div className="form-actions">
               <button
                 className="btn-ghost"

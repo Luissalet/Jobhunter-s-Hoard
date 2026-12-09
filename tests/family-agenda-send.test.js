@@ -1,0 +1,61 @@
+﻿import { test } from "node:test";
+import assert from "node:assert/strict";
+import path from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { json, post, root, startServer } from "./helpers.js";
+import { startFakeHub } from "./fake-hub.js";
+
+test("agenda delivery updates the same reminder and applies its return without sending it back", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const destination = "hoard://people/reminder/fake";
+  let revision = 0;
+  hub.state.tools["people.agenda_put_milestone"] = (args) => ({
+    status: "done", request_id: args.request_id, result: { uri: destination, revision: String(++revision) },
+  });
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role", company: "Example North" })).body;
+  const jobPath = app.base + "/api/jobs/" + job.id;
+  const change = (interviewAt) => json(jobPath, { method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ interviewAt }) });
+  await change("2030-07-04T10:00:00+02:00");
+  const project = { uri: "hoard://atlas/project/example", revision: "r1" };
+  const args = { key: "interview", project };
+  const first = (await post(jobPath + "/agenda", args)).body;
+  assert.deepEqual(first, { state: "saved", reference: { uri: destination, revision: "1" } });
+  assert.deepEqual((await post(jobPath + "/agenda", args)).body, first);
+  await change("2030-07-04T12:00:00+02:00");
+
+  const client = new Client({ name: "agenda-delivery-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const reply = await client.callTool({ name: "send_agenda_milestone", arguments: { ...args, jobId: job.id } });
+  assert.equal(reply.isError, undefined);
+  const updated = JSON.parse(reply.content[0].text);
+  assert.deepEqual(updated, { state: "saved", reference: { uri: destination, revision: "2" } });
+  const calls = hub.state.calls.filter(({ tool }) => tool === "agenda_put_milestone");
+  assert.equal(calls.length, 2);
+  assert.equal(calls[0].arguments.origin.uri, calls[1].arguments.origin.uri);
+  assert.equal(calls[0].arguments.payload.key, calls[1].arguments.payload.key);
+  assert.notEqual(calls[0].arguments.request_id, calls[1].arguments.request_id);
+  const sent = calls[1].arguments;
+  assert.deepEqual(sent.project, project);
+  assert.equal(sent.payload.start, "2030-07-04T10:00:00.000Z");
+
+  const origin = { uri: destination, revision: "3" };
+  const returned = await post(app.base + "/api/family/agenda/change", {
+    ...sent, request_id: "return", origin,
+    payload: { key: "interview", start: "2030-07-04T14:00:00+02:00", state: "planned", original: sent.origin },
+  });
+  assert.equal(returned.body.status, "done");
+  assert.deepEqual((await post(jobPath + "/agenda", args)).body, { state: "saved", reference: origin });
+  assert.equal(hub.state.calls.length, 2);
+  const { body: { jobs } } = await json(app.base + "/api/state");
+  assert.equal(jobs[0].interviewAt, "2030-07-04T14:00:00+02:00");
+  assert.deepEqual(jobs[0].familyAgendaLinks.interview.reference, origin);
+});

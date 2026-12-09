@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
 import { getJob, listJobs, updateJob } from "./store.js";
+import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
 import { jobUri } from "../client/src/family-address.js";
 
 const text = z.string().trim().min(1);
@@ -84,12 +85,21 @@ export const applyAgendaChange = {
   run(args) {
     const { key, start, end, state, original } = args.payload;
     return receiveHandoff(this.name, args, original, (job) => {
-      const field = key === "review" ? "nextActionAt" : "interviewAt";
+      const field = milestoneFields[key];
+      const patch = {
+        [field]: state === "planned" ? start : null,
+        familyAgendaChanges: { ...job.familyAgendaChanges, [key]: { start, end, state } },
+      };
+      const target = parse(args.origin.uri);
+      if (target?.app === "people" && target.kind === "reminder") {
+        patch.familyAgendaLinks = { ...job.familyAgendaLinks, [key]: {
+          requestId: args.request_id, reference: args.origin, project: args.project, scope: args.scope,
+          milestone: agendaMilestone({ ...job, ...patch }, key),
+        } };
+      }
       return {
         locator: "section:activity",
-        patch: { [field]: state === "planned" ? start : null, familyAgendaChanges: {
-          ...job.familyAgendaChanges, [key]: { start, end, state },
-        } },
+        patch,
         details: { key, start, end, state, original },
       };
     });

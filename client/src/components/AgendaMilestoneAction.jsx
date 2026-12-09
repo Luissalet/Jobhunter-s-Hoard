@@ -1,0 +1,45 @@
+﻿import { useState } from "react";
+import { api } from "../api.js";
+import { FamilyLinks, familyCopy } from "../family.js";
+
+const labels = {
+  review: ["Revisión", "Review"],
+  interview: ["Entrevista", "Interview"],
+};
+
+export default function AgendaMilestoneAction({ job, kind, refresh }) {
+  const [status, setStatus] = useState("");
+  const link = job.familyAgendaLinks?.[kind];
+  const date = job[kind === "review" ? "nextActionAt" : "interviewAt"];
+  if (!date && !link) return null;
+
+  const label = familyCopy(...labels[kind]);
+  const send = async () => {
+    setStatus("sending");
+    try {
+      const result = await api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/agenda", "POST", { key: kind });
+      if (result.state === "saved") await refresh();
+      setStatus(result.state);
+    } catch {
+      setStatus("error");
+    }
+  };
+  const reference = link?.reference;
+  const address = reference?.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference?.uri;
+
+  return <div className="grid gap-1">
+    <strong>{label}</strong>
+    <div className="form-actions">
+      <button type="button" className="btn-ghost min-h-11" disabled={status === "sending"} onClick={send}>
+        {status === "sending" ? familyCopy("Enviando…", "Sending…") : link
+          ? familyCopy("Actualizar en la agenda", "Update in agenda")
+          : familyCopy("Enviar a la agenda", "Send to agenda")}
+      </button>
+      {address && <FamilyLinks as="span">{address}</FamilyLinks>}
+    </div>
+    {status === "saved" && <span role="status">{familyCopy("Agenda actualizada.", "Agenda updated.")}</span>}
+    {status === "pending" && <span role="status">{familyCopy("Envío pendiente. Puedes consultar de nuevo.", "Delivery pending. You can check again.")}</span>}
+    {status === "unavailable" && <span role="alert">{familyCopy("La agenda de destino aún no admite este envío.", "The destination agenda does not support this delivery yet.")}</span>}
+    {["error", "missing", "no_date"].includes(status) && <span role="alert">{familyCopy("No se pudo actualizar la agenda. Puedes reintentarlo.", "The agenda could not be updated. You can retry.")}</span>}
+  </div>;
+}
