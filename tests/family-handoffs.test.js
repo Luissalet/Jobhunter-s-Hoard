@@ -88,3 +88,40 @@ test("a memory result links to the application with its fragment and revision", 
   const { body: { jobs } } = await json(app.base + "/api/state");
   assert.deepEqual(jobs[0].familyRecords, [{ document, purpose: args.purpose }]);
 });
+
+test("an incoming family offer retains its source and reuses an existing application", async (t) => {
+  const app = await startServer({ env: { HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const offer = { title: "Test role", company: "Example North", url: "https://example.test/offer" };
+  const origin = { uri: "hoard://links/link/sample", locator: "section:offer", revision: "r1" };
+  const args = { v: 1, request_id: "receive-offer", flow_id: "example",
+    origin, scope: { sphere: "personal" }, project: { uri: "hoard://atlas/project/example", revision: "r1" },
+    payload: { offer } };
+  const endpoint = app.base + "/api/family/application/capture";
+  const created = (await post(endpoint, args)).body;
+  assert.equal(created.status, "done");
+  assert.equal(created.details.existing, false);
+  assert.deepEqual(created.details.origin, origin);
+  assert.deepEqual((await post(endpoint, args)).body, created);
+  assert.deepEqual((await json(app.base + "/api/family/deliveries/" + args.request_id)).body, created);
+
+  const client = new Client({ name: "offer-receipt-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const secondOrigin = { uri: "hoard://kafka/document/sample", locator: "page:8", revision: "r2" };
+  const reply = await client.callTool({ name: "application_capture_offer", arguments: {
+    ...args, origin: secondOrigin, request_id: "linked-offer",
+    payload: { offer: { ...offer, title: "New title from the sender" } },
+  } });
+  assert.equal(reply.isError, undefined);
+  const related = JSON.parse(reply.content[0].text);
+  assert.equal(related.details.existing, true);
+  assert.equal(related.result.uri, created.result.uri);
+  const { body: { jobs } } = await json(app.base + "/api/state");
+  assert.equal(jobs.length, 1);
+  assert.equal(jobs[0].title, offer.title);
+  assert.deepEqual(jobs[0].familyOfferSources.map(source => source.reference), [origin, secondOrigin]);
+});

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
-import { getJob, listJobs, updateJob } from "./store.js";
+import { addJob, findDuplicate, getJob, listJobs, updateJob } from "./store.js";
+import { jobSchema } from "./applications.js";
 import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
 import { jobUri } from "../client/src/family-address.js";
 
@@ -23,11 +24,28 @@ function findReceipt(requestId) {
   return null;
 }
 
+function replayReceipt(requestId, fingerprint) {
+  const existing = findReceipt(requestId);
+  if (!existing) return null;
+  return existing.fingerprint === fingerprint ? existing.reply : fail(requestId, "request_mismatch");
+}
+
+function makeReceipt(job, requestId, fingerprint, { locator = "section:offer", details }) {
+  const revision = randomUUID();
+  const result = { uri: jobUri(job.id), locator, revision };
+  const reply = { status: "done", request_id: requestId, result, outputs: [result], details };
+  const fields = {
+    familyRevision: revision,
+    familyReceipts: [...(job.familyReceipts || []), { requestId, fingerprint, reply }],
+  };
+  return { reply, fields };
+}
+
 export function receiveHandoff(tool, args, target, makeChange) {
   const { request_id } = args;
   const fingerprint = JSON.stringify([tool, args]);
-  const existing = findReceipt(request_id);
-  if (existing) return existing.fingerprint === fingerprint ? existing.reply : fail(request_id, "request_mismatch");
+  const previous = replayReceipt(request_id, fingerprint);
+  if (previous) return previous;
 
   const address = parse(target.uri);
   if (address?.app !== "jobhunter" || address.kind !== "job") return fail(request_id, "application_not_found");
@@ -35,15 +53,39 @@ export function receiveHandoff(tool, args, target, makeChange) {
   if (!job) return fail(request_id, "application_not_found");
   const change = makeChange(job);
   if (change.error) return fail(request_id, change.error);
-  const revision = randomUUID();
-  const result = { uri: jobUri(job.id), locator: change.locator || "section:offer", revision };
-  const reply = { status: "done", request_id, result, outputs: [result], details: change.details };
-  updateJob(job.id, {
-    ...change.patch, familyRevision: revision,
-    familyReceipts: [...(job.familyReceipts || []), { requestId: request_id, fingerprint, reply }],
-  }, { rollbackOnFailure: true });
+  const { reply, fields } = makeReceipt(job, request_id, fingerprint, change);
+  updateJob(job.id, { ...change.patch, ...fields }, { rollbackOnFailure: true });
   return reply;
 }
+
+export const captureFamilyOffer = {
+  name: "application_capture_offer",
+  description: "Recibir una oferta de otra aplicación y conservar su referencia de origen. Capture a job offer with its family source.",
+  schema: z.object({ ...handoff, payload: z.object({ offer: jobSchema }) }),
+  annotations: writeAnnotations,
+  run(args) {
+    const { request_id, origin, project, scope, payload: { offer } } = args;
+    const fingerprint = JSON.stringify([this.name, args]);
+    const previous = replayReceipt(request_id, fingerprint);
+    if (previous) return previous;
+    const address = parse(origin.uri);
+    if (!address) return fail(request_id, "invalid_offer_address");
+    const reference = { ...origin, uri: address.uri, ...(address.locator && !origin.locator && { locator: address.locator }) };
+    const source = { reference, project, scope };
+    const sameOrigin = (entry) => entry.reference.uri === reference.uri
+      && (entry.reference.locator || null) === (reference.locator || null);
+    const duplicate = listJobs().find((job) => job.familyOfferSources?.some(sameOrigin)) || findDuplicate(offer);
+    const fieldsFor = (job) => {
+      const sources = [...(job.familyOfferSources || []).filter((entry) => !sameOrigin(entry)), source];
+      const { fields } = makeReceipt(job, request_id, fingerprint, { details: { origin: reference, existing: Boolean(duplicate) } });
+      return { ...fields, familyOfferSources: sources };
+    };
+    const saved = duplicate
+      ? updateJob(duplicate.id, fieldsFor(duplicate), { rollbackOnFailure: true })
+      : addJob({ ...offer, source: address.app }, fieldsFor);
+    return saved.familyReceipts.at(-1).reply;
+  },
+};
 
 function linkedRecords(job, record) {
   const records = (job.familyRecords || []).slice();

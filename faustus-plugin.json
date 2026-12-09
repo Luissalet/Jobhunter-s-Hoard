@@ -33,6 +33,7 @@
   "x-family": {
     "agenda": true,
     "handoffs": [
+      { "v": 1, "tool": "application_capture_offer", "accepts": ["job", "posting"], "result_kind": "job" },
       { "v": 1, "tool": "application_attach_record", "accepts": ["document", "deliverable"], "result_kind": "job" },
       { "v": 1, "tool": "agenda_apply_change", "accepts": ["reminder"], "result_kind": "job" }
     ],

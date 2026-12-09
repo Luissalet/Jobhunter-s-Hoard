@@ -180,7 +180,7 @@ export function findDuplicate(candidate) {
 }
 export const jobExists = (candidate) => !!findDuplicate(candidate);
 
-export function addJob(data) {
+export function addJob(data, fields) {
   ensureLoaded();
   const duplicate = findDuplicate(data);
   if (duplicate) return duplicate;
@@ -224,8 +224,14 @@ export function addJob(data) {
     updatedAt: now,
     history: [{ status: "inbox", at: now }],
   };
+  if (fields) Object.assign(job, fields(job));
   db.jobs.unshift(job);
-  save();
+  try {
+    save();
+  } catch (error) {
+    db.jobs.shift();
+    throw error;
+  }
   return job;
 }
 

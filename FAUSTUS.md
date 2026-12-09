@@ -16,6 +16,8 @@ search_family_memory permite consultar la memoria central personal y devuelve re
 
 list_jobs combina términos de empresa, puesto y enlace en cualquier orden y admite consultas sin tildes. GET /api/jobs usa la misma búsqueda.
 
+application_capture_offer y POST /api/family/application/capture reciben una oferta y conservan la referencia de la aplicación que la envió. Devuelven la candidatura creada o encontrada y su recibo confirmado.
+
 link_application_reference y POST /api/jobs/:id/references vinculan el resultado de memoria elegido. Conservan dirección, localizador y revisión cuando la memoria la devuelve.
 
 application_attach_record vincula a una candidatura un documento recibido por referencia. family_delivery_get recupera el resultado por identificador de petición. HTTP ofrece POST /api/family/application/attach y GET /api/family/deliveries/:id.

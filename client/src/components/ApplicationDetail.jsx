@@ -390,6 +390,13 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
             >
               Guardar notas
             </button>
+            {!!job.familyOfferSources?.length && <section>
+              <h3>{familyCopy("Origen en la familia", "Family source")}</h3>
+              <ul>{job.familyOfferSources.map(({ reference }) => {
+                const address = reference.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference.uri;
+                return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>;
+              })}</ul>
+            </section>}
             {!offerEdit && <section>
               <div className="section-heading">
                 <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
