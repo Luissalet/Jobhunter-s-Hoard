@@ -1,4 +1,4 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -19,7 +19,9 @@ test("the family agenda serves one stable link per review and interview through 
   const current = (await json(url)).body;
   assert.equal(current.items.length, 2);
   assert.deepEqual(current.items.map(item => item.start), ["2030-07-02", "2030-07-04T10:00:00+02:00"]);
-  assert.ok(current.items.every(item => item.url === "hoard://jobhunter/job/" + job.id + "#section:activity"));
+  const uri = "hoard://jobhunter/job/" + job.id + "#section:activity";
+  assert.ok(current.items.every(item => item.uri === uri
+    && item.url === app.base + "/#/job/" + job.id + "?at=section%3Aactivity"));
 
   const client = new Client({ name: "shared-agenda-test", version: "1" });
   t.after(() => client.close());
@@ -29,7 +31,7 @@ test("the family agenda serves one stable link per review and interview through 
   }));
   const reply = await client.callTool({ name: "list_family_agenda", arguments: scope });
   assert.equal(reply.isError, undefined);
-  assert.deepEqual(JSON.parse(reply.content[0].text), current);
+  assert.deepEqual(JSON.parse(reply.content[0].text), { ...current, items: current.items.map(({ uri, ...item }) => ({ ...item, url: uri })) });
 
   await change({ nextActionAt: "2030-07-03" });
   const moved = (await json(url)).body;

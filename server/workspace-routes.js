@@ -271,7 +271,16 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/family/agenda/change", route((req) => callTool("agenda_apply_change", req.body)));
   app.post("/api/family/application/attach", route((req) => callTool("application_attach_record", req.body)));
   app.get("/api/family/deliveries/:id", route((req) => callTool("family_delivery_get", { request_id: req.params.id })));
-  app.get(family.AGENDA_PATH, route((req) => callTool("list_family_agenda", req.query)));
+  app.get(family.AGENDA_PATH, route(async (req) => {
+    const agenda = await callTool("list_family_agenda", req.query);
+    const origin = req.protocol + "://" + req.get("host");
+    return { ...agenda, items: agenda.items.map((item) => {
+      const uri = item.url;
+      const hash = new URL(uri);
+      const query = new URLSearchParams({ at: decodeURIComponent(hash.hash.slice(1)) });
+      return { ...item, uri, url: new URL("/#" + hash.pathname + "?" + query, origin).href };
+    }) };
+  }));
   app.get("/api/agenda/open-family", (_req, res) => res.redirect(new URL("/#hub/today", family.status().hub).href));
   app.post("/api/jobs/:id/publish", route((req) => callTool("publish_job_to_memory", { jobId: req.params.id })));
   app.post("/api/family/memory/search", route((req) => callTool("search_family_memory", req.body)));
