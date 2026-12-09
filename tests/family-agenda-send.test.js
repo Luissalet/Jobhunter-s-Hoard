@@ -1,9 +1,10 @@
-﻿import { test } from "node:test";
+import { test } from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
+import fs from "node:fs/promises";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { json, post, root, startServer } from "./helpers.js";
+import { json, post, root, scratch, startServer } from "./helpers.js";
 import { startFakeHub } from "./fake-hub.js";
 
 test("agenda delivery updates the same reminder and applies its return without sending it back", async (t) => {
@@ -102,4 +103,43 @@ test("linked dates propagate after a local change and a failed delivery stays pe
   online = true;
   assert.equal((await post(jobPath + "/agenda", args)).body.state, "saved");
   assert.equal((await waitFor("saved")).familyAgendaLinks.interview.reference.uri, destination);
+});
+
+test("the first pending agenda delivery survives restart and retries with the same request", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const destination = "hoard://people/reminder/first";
+  const tool = "people.agenda_put_milestone";
+  hub.state.tools[tool] = () => ({ __error: { status: 503, error: "fixture offline" } });
+  const env = { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" };
+  const dir = await scratch();
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const first = await startServer({ data: dir, env });
+  t.after(() => first.stop());
+  const job = (await post(first.base + "/api/jobs", { title: "Test role" })).body;
+  const jobPath = first.base + "/api/jobs/" + job.id;
+  await post(jobPath + "/interview", { interviewAt: "2031-02-02T10:00:00Z" });
+  assert.equal((await post(jobPath + "/agenda", { key: "interview" })).body.state, "error");
+  const old = hub.state.calls[0].arguments.request_id;
+  await first.stop();
+
+  const app = await startServer({ data: dir, env });
+  t.after(() => app.stop());
+  const pending = (await json(app.base + "/api/agenda/pending?contextId=" + job.contextId)).body;
+  assert.equal(pending.items.length, 1);
+  assert.equal(pending.items[0].jobId, job.id);
+  assert.equal(pending.items[0].state, "pending");
+  assert.match(pending.items[0].uri, /#section:activity$/);
+  hub.state.tools[tool] = () => ({ status: "done", result: { uri: destination, revision: "r1" } });
+  const client = new Client({ name: "agenda-retry-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const retry = await client.callTool({ name: "retry_pending_agenda", arguments: { contextId: job.contextId } });
+  assert.equal(retry.isError, undefined);
+  assert.deepEqual(JSON.parse(retry.content[0].text), { sent: 1, items: [] });
+  assert.equal(hub.state.calls[1].arguments.request_id, old);
+  assert.equal((await json(app.base + "/api/state")).body.jobs[0].familyAgendaLinks.interview.reference.uri, destination);
 });

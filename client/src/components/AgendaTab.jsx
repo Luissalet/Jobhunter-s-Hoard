@@ -5,9 +5,10 @@ import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import InterviewSchedule from "./InterviewSchedule.jsx";
+import PendingAgenda from "./PendingAgenda.jsx";
 import AgendaCalendar from "./AgendaCalendar.jsx";
 
-export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
+export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDetail, notify }) {
   const [view, setView] = useState("due"), [busy, setBusy] = useState({});
   const groups = agendaGroups(jobs);
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
@@ -40,6 +41,7 @@ export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
         <Icon name="external" />{familyCopy("Abrir agenda de la familia", "Open family agenda")}
       </a>
     </div>
+    <PendingAgenda jobs={jobs} contextId={contextId} refresh={refresh} openDetail={openDetail} />
     <AgendaCalendar jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />
     {groups.unplanned.length > 0 && <div className="context-notice"><Icon name="calendar" /><div><strong>{groups.unplanned.length} candidaturas abiertas sin próxima acción</strong><p>Una candidatura importada puede no tener fecha de envío. Planifica cuándo revisarla para que aparezca en tu agenda.</p></div><button className="btn-ghost" onClick={() => setView("unplanned")}>Planificar</button></div>}
     <div className="filter-tabs agenda-tabs" aria-label="Vistas de seguimiento">{tabs.map(([id, label]) => <button key={id} className={view === id ? "selected" : ""} aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{groups[id].length}</span></button>)}</div>

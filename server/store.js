@@ -268,10 +268,11 @@ export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
   )
     throw new Error("Estado desconocido.");
   const before = rollbackOnFailure ? structuredClone(job) : null;
-  const previous = job.familyAgendaLinks && {
-    nextActionAt: job.nextActionAt, interviewAt: job.interviewAt, familyAgendaLinks: job.familyAgendaLinks,
+  const previous = (job.familyAgendaLinks || job.familyAgendaPending) && {
+    nextActionAt: job.nextActionAt, interviewAt: job.interviewAt,
+    familyAgendaLinks: job.familyAgendaLinks, familyAgendaPending: job.familyAgendaPending,
   };
-  if (patch.reviewCompleted && patch.nextActionAt === null && job.familyAgendaLinks?.review) {
+  if (patch.reviewCompleted && patch.nextActionAt === null && (job.familyAgendaLinks?.review || job.familyAgendaPending?.review)) {
     patch.familyAgendaChanges = { ...job.familyAgendaChanges, review: { start: job.nextActionAt, state: "done" } };
   }
   delete patch.reviewCompleted;
@@ -332,7 +333,7 @@ export function scheduleJobReviews(jobIds, nextActionAt) {
       throw error;
     }
     jobs.forEach((job, index) => {
-      if (job !== original[index] && job.familyAgendaLinks) scheduleChanged?.(job, original[index]);
+      if (job !== original[index] && (job.familyAgendaLinks || job.familyAgendaPending)) scheduleChanged?.(job, original[index]);
     });
   }
   return { updated, unchanged, missing: [...remaining], nextActionAt };

@@ -268,6 +268,8 @@ export default function App() {
                     key={context.id}
                     jobs={jobs}
                     replaceJob={replaceJob}
+                    refresh={refresh}
+                    contextId={context.id}
                     openDetail={openDetail}
                     notify={notify}
                   />

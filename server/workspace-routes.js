@@ -271,6 +271,8 @@ export function installWorkspaceRoutes(app, port) {
   );
   app.post("/api/jobs/:id/interview", route(async (req) => presentAgendaSync(await callTool("reschedule_job_interview", { ...req.body, jobId: req.params.id }))));
   app.post("/api/jobs/:id/agenda", route((req) => callTool("send_agenda_milestone", { ...req.body, jobId: req.params.id })));
+  app.get("/api/agenda/pending", route((req) => callTool("list_pending_agenda", req.query)));
+  app.post("/api/agenda/pending/retry", route((req) => callTool("retry_pending_agenda", req.body)));
   app.post("/api/family/agenda/change", route((req) => callTool("agenda_apply_change", req.body)));
   app.post("/api/jobs/:id/references", route((req) => callTool("link_application_reference", { ...req.body, jobId: req.params.id })));
   app.post("/api/family/application/capture", route((req) => callTool("application_capture_offer", req.body)));

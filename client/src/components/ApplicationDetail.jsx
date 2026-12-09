@@ -600,7 +600,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 }
               />
             </div>
-            {(job.nextActionAt || job.interviewAt || job.familyAgendaLinks) && <section>
+            {(job.nextActionAt || job.interviewAt || job.agendaSync) && <section>
               <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
               <div className="form-grid">
                 <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />

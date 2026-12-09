@@ -13,14 +13,14 @@ export default function AgendaMilestoneAction({ job, kind, refresh }) {
   const sync = job.agendaSync?.[kind];
   const sending = status === "sending" || sync === "sending";
   const date = job[kind === "review" ? "nextActionAt" : "interviewAt"];
-  if (!date && !link) return null;
+  if (!date && !link && !sync) return null;
 
   const label = familyCopy(...labels[kind]);
   const send = async () => {
     setStatus("sending");
     try {
       const result = await api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/agenda", "POST", { key: kind });
-      if (result.state === "saved") await refresh();
+      await refresh().catch(() => {});
       setStatus(result.state);
     } catch {
       setStatus("error");
@@ -43,7 +43,7 @@ export default function AgendaMilestoneAction({ job, kind, refresh }) {
       {familyCopy("Cambios pendientes de enviar. Puedes reintentarlo.", "Changes pending. You can retry.")}
     </span>}
     {sync === "saved" && status !== "saved" && <span role="status">{familyCopy("Sincronizado.", "Synced.")}</span>}
-    {status === "saved" && <span role="status">{familyCopy("Agenda actualizada.", "Agenda updated.")}</span>}
+    {status === "saved" && sync !== "pending" && !sending && <span role="status">{familyCopy("Agenda actualizada.", "Agenda updated.")}</span>}
     {status === "pending" && <span role="status">{familyCopy("Envío pendiente. Puedes consultar de nuevo.", "Delivery pending. You can check again.")}</span>}
     {status === "unavailable" && <span role="alert">{familyCopy("La agenda de destino aún no admite este envío.", "The destination agenda does not support this delivery yet.")}</span>}
     {["error", "missing", "no_date"].includes(status) && <span role="alert">{familyCopy("No se pudo actualizar la agenda. Puedes reintentarlo.", "The agenda could not be updated. You can retry.")}</span>}

@@ -158,6 +158,10 @@ export const applyAgendaChange = {
       };
       const target = parse(args.origin.uri);
       if (target?.app === "people" && target.kind === "reminder") {
+        if (job.familyAgendaPending?.[key]) {
+          patch.familyAgendaPending = { ...job.familyAgendaPending };
+          delete patch.familyAgendaPending[key];
+        }
         patch.familyAgendaLinks = { ...job.familyAgendaLinks, [key]: {
           requestId: args.request_id, reference: args.origin, project: args.project, scope: args.scope,
           milestone: agendaMilestone({ ...job, ...patch }, key),

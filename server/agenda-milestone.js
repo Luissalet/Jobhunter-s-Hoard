@@ -12,7 +12,7 @@ function instant(value) {
 export function agendaMilestone(job, key) {
   const date = job[milestoneFields[key]];
   const change = job.familyAgendaChanges?.[key];
-  const previous = job.familyAgendaLinks?.[key]?.milestone;
+  const previous = job.familyAgendaPending?.[key]?.milestone || job.familyAgendaLinks?.[key]?.milestone;
   const start = instant(date) || instant(change?.start) || previous?.start;
   if (!start) return null;
   const end = (date && date === change?.start) || !date ? instant(change?.end) : undefined;
