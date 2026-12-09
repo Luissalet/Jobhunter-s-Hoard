@@ -21,6 +21,7 @@ import { contextPrompt, contextFor, CONTEXT_RULES } from "./context.js";
 import { scoreJobFit } from "./fit-score.js";
 import { captureJob } from "./applications.js";
 import { callTool } from "./agent-tools.js";
+import { presentAgendaSync, syncLinkedAgendaChanges } from "./agenda-send.js";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { createGuard, installSpa, installErrorHandlers, runServer } from "./hoard-commons/express.js";
 import { userErrors } from "./errors.js";
@@ -41,6 +42,7 @@ const PORT = envFlag("PORT_STRICT", false)
 app.use(createGuard({ port: PORT, allowedHosts: process.env.JOBHUNT_ALLOWED_HOSTS }));
 app.use(express.json({ limit: "5mb" }));
 
+store.onJobScheduleChange(syncLinkedAgendaChanges);
 installWorkspaceRoutes(app, PORT);
 app.post("/api/jobs/reviews", async (req, res, next) => {
   try {
@@ -67,7 +69,7 @@ app.get("/api/health", (req, res) => {
 // ---------- Estado ----------
 app.get("/api/state", (req, res) => {
   res.json({
-    jobs: store.listJobs(),
+    jobs: store.listJobs().map(presentAgendaSync),
     settings: store.getSettings(),
     profile: store.getProfile(),
     sources: SOURCE_INFO,
@@ -100,7 +102,7 @@ app.post("/api/jobs/import", (req, res) => {
 app.patch("/api/jobs/:id", (req, res) => {
   const job = store.updateJob(req.params.id, req.body || {});
   if (!job) return res.status(404).json({ error: "No existe" });
-  res.json(job);
+  res.json(presentAgendaSync(job));
 });
 
 app.delete("/api/jobs/:id", (req, res) => {

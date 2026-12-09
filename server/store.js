@@ -39,6 +39,11 @@ const DEFAULT_SETTINGS = {
 };
 
 let db = null;
+let scheduleChanged;
+
+export function onJobScheduleChange(listener) {
+  scheduleChanged = listener;
+}
 
 function ensureLoaded() {
   if (db) return;
@@ -257,6 +262,13 @@ export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
   )
     throw new Error("Estado desconocido.");
   const before = rollbackOnFailure ? structuredClone(job) : null;
+  const previous = job.familyAgendaLinks && {
+    nextActionAt: job.nextActionAt, interviewAt: job.interviewAt, familyAgendaLinks: job.familyAgendaLinks,
+  };
+  if (patch.reviewCompleted && patch.nextActionAt === null && job.familyAgendaLinks?.review) {
+    patch.familyAgendaChanges = { ...job.familyAgendaChanges, review: { start: job.nextActionAt, state: "done" } };
+  }
+  delete patch.reviewCompleted;
   const now = new Date().toISOString();
   if (patch.status && patch.status !== job.status) {
     job.history.push({ status: patch.status, at: now });
@@ -286,6 +298,7 @@ export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
     if (before) db.jobs[db.jobs.indexOf(job)] = before;
     throw error;
   }
+  if (previous) scheduleChanged?.(job, previous);
   return job;
 }
 
@@ -312,6 +325,9 @@ export function scheduleJobReviews(jobIds, nextActionAt) {
       db.jobs = original;
       throw error;
     }
+    jobs.forEach((job, index) => {
+      if (job !== original[index] && job.familyAgendaLinks) scheduleChanged?.(job, original[index]);
+    });
   }
   return { updated, unchanged, missing: [...remaining], nextActionAt };
 }

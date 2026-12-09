@@ -59,3 +59,47 @@ test("agenda delivery updates the same reminder and applies its return without s
   assert.equal(jobs[0].interviewAt, "2030-07-04T14:00:00+02:00");
   assert.deepEqual(jobs[0].familyAgendaLinks.interview.reference, origin);
 });
+
+test("linked dates propagate after a local change and a failed delivery stays pending", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const destination = "hoard://people/reminder/linked";
+  let online = true;
+  hub.state.tools["people.agenda_put_milestone"] = (args) => online
+    ? { status: "done", request_id: args.request_id, result: { uri: destination, revision: args.request_id } }
+    : { __error: { status: 503, error: "fixture offline" } };
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role" })).body;
+  const jobPath = app.base + "/api/jobs/" + job.id;
+  const args = { key: "interview" };
+  const change = (interviewAt) => post(jobPath + "/interview", { interviewAt });
+  const current = async () => (await json(app.base + "/api/state")).body.jobs[0];
+  const waitFor = async (state) => {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const job = await current();
+      if (job.agendaSync.interview === state) return job;
+      await new Promise(resolve => setTimeout(resolve, 25));
+    }
+    assert.fail("Agenda did not reach " + state);
+  };
+  await change("2031-02-02T10:00:00Z");
+  assert.equal(hub.state.calls.length, 0);
+  assert.equal((await post(jobPath + "/agenda", args)).body.state, "saved");
+  const calls = hub.state.calls;
+  const expected = "2031-02-02T11:00:00Z";
+  assert.equal((await change(expected)).body.interviewAt, expected);
+  const synced = await waitFor("saved");
+  assert.equal(synced.familyAgendaLinks.interview.reference.uri, destination);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].arguments.payload.start, "2031-02-02T11:00:00.000Z");
+
+  online = false;
+  await change("2031-02-02T12:00:00Z");
+  const pending = await waitFor("pending");
+  assert.equal(pending.interviewAt, "2031-02-02T12:00:00Z");
+  assert.equal(pending.familyAgendaLinks.interview.reference.uri, destination);
+  online = true;
+  assert.equal((await post(jobPath + "/agenda", args)).body.state, "saved");
+  assert.equal((await waitFor("saved")).familyAgendaLinks.interview.reference.uri, destination);
+});

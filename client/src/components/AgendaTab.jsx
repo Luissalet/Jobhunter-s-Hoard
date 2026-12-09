@@ -52,7 +52,7 @@ export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
         <label><span>Próxima revisión</span><input type="date" aria-label={"Próxima revisión de " + (job.company || job.title)} disabled={busy[job.id]} value={localDateValue(job.nextActionAt)} onChange={(e) => patch(job, { nextActionAt: e.target.value ? e.target.value + "T09:00:00" : null })} /></label>
       </div>}
       <div className="agenda-actions">
-        {view === "due" && <><button className="btn-ghost" disabled={busy[job.id]} onClick={() => draft(job)}>Redactar mensaje</button><button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job, 5)}>Posponer 5 días</button><button className="text-action" disabled={busy[job.id]} onClick={() => patch(job, { nextActionAt: null })}>Hecho</button></>}
+        {view === "due" && <><button className="btn-ghost" disabled={busy[job.id]} onClick={() => draft(job)}>Redactar mensaje</button><button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job, 5)}>Posponer 5 días</button><button className="text-action" disabled={busy[job.id]} onClick={() => patch(job, { nextActionAt: null, reviewCompleted: true })}>Hecho</button></>}
         {view === "unplanned" && <button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job, 1)}>Revisar mañana</button>}
         {view === "interviews" && <button className="btn-ghost" onClick={() => openDetail(job.id, "activity")}>Preparar entrevista</button>}
       </div>
