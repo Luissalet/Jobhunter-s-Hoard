@@ -545,6 +545,39 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
         )}
         {tab === "activity" && (
           <>
+            <div className="form-grid">
+              <Field
+                label="Próxima acción"
+                type="date"
+                value={localDateValue(job.nextActionAt)}
+                disabled={!!busy}
+                onChange={(e) =>
+                  action("date", () =>
+                    api.patchJob(job.id, {
+                      nextActionAt: e.target.value || null,
+                    }),
+                  )
+                }
+              />
+              <Field
+                label="Entrevista"
+                type="datetime-local"
+                value={localDateTimeValue(job.interviewAt)}
+                disabled={!!busy}
+                onChange={(e) =>
+                  action("interview", () =>
+                    api.rescheduleInterview(job.id, e.target.value || null),
+                  )
+                }
+              />
+            </div>
+            {(job.nextActionAt || job.interviewAt || job.familyAgendaLinks) && <section>
+              <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
+              <div className="form-grid">
+                <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />
+                <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
+              </div>
+            </section>}
             <h3>Intentos del asistente</h3>
             {!job.application?.attempts?.length ? (
               <p>
@@ -619,39 +652,6 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 <time>{new Date(h.at).toLocaleString("es-ES")}</time>
               </div>
             ))}
-            <div className="form-grid">
-              <Field
-                label="Próxima acción"
-                type="date"
-                value={localDateValue(job.nextActionAt)}
-                disabled={!!busy}
-                onChange={(e) =>
-                  action("date", () =>
-                    api.patchJob(job.id, {
-                      nextActionAt: e.target.value || null,
-                    }),
-                  )
-                }
-              />
-              <Field
-                label="Entrevista"
-                type="datetime-local"
-                value={localDateTimeValue(job.interviewAt)}
-                disabled={!!busy}
-                onChange={(e) =>
-                  action("interview", () =>
-                    api.rescheduleInterview(job.id, e.target.value || null),
-                  )
-                }
-              />
-            </div>
-            {(job.nextActionAt || job.interviewAt || job.familyAgendaLinks) && <section>
-              <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
-              <div className="form-grid">
-                <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />
-                <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
-              </div>
-            </section>}
             <div className="form-actions">
               <button
                 className="btn-ghost"
