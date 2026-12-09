@@ -224,6 +224,7 @@ export default function App() {
             <ApplicationsTab
               key={context.id}
               jobs={jobs}
+              views={(state.settings.applicationViews || []).filter((view) => view.contextId === context.id)}
               context={context}
               add={() => setAdding(true)}
               openDetail={openDetail}

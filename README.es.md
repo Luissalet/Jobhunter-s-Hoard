@@ -29,6 +29,7 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - **Documentos vinculados** reúne referencias enviadas por otras aplicaciones. Desde la ficha también puedes buscar en memoria y vincular el resultado elegido. Cada referencia se abre en su origen.
 - **Guardar oferta en la memoria central** publica el puesto y la empresa de la oferta elegida, con la dirección de su ficha.
 - En **Candidaturas**, **Buscar en la memoria central** consulta empresas o temas y abre los resultados en su aplicación de origen.
+- **Vistas guardadas** recupera los filtros, el texto de búsqueda y el orden de cada contexto de candidaturas.
 - La búsqueda de candidaturas combina palabras de puesto y empresa aunque se escriban en otro orden o sin tildes. **Limpiar filtros** recupera la lista completa.
 - En **Candidaturas**, selecciona varias ofertas y usa **Programar revisiones** para fijar la próxima revisión de todas a las 09:00. El resultado indica cuántas se actualizaron y cuáles ya tenían esa fecha.
 - **Envíos de agenda** en Seguimiento reúne los hitos pendientes del contexto y permite reintentarlos juntos o abrir su candidatura.

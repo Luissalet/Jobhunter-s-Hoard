@@ -27,6 +27,7 @@ const DEFAULT_SETTINGS = {
   adzunaCountry: "es",
   weeklyGoal: 10,
   savedSearches: [],
+  applicationViews: [],
   personal: {
     name: "",
     email: "",

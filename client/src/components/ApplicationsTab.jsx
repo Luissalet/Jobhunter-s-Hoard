@@ -6,6 +6,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
 import PlanJobReviews from "./PlanJobReviews.jsx";
+import SavedApplicationViews from "./SavedApplicationViews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyLanguage } from "../family.js";
@@ -26,6 +27,7 @@ const filters = [
 ];
 export default function ApplicationsTab({
   jobs,
+  views,
   context,
   add,
   openDetail,
@@ -80,6 +82,14 @@ export default function ApplicationsTab({
     const rank = (job) => order.includes(job[field]) ? order.indexOf(job[field]) : order.length;
     return (rank(a) - rank(b)) * (sort.endsWith("desc") ? -1 : 1) || recent;
   });
+  const appliedView = { list: filter, status: statusFilter, mode: modeFilter, order: sort, query };
+  const applyView = (filters) => {
+    setFilter(filters.list);
+    setStatusFilter(filters.status);
+    setModeFilter(filters.mode);
+    setSort(filters.order);
+    setQuery(filters.query);
+  };
   const clearFilters = () => {
     setFilter("all");
     setStatusFilter("all");
@@ -274,6 +284,8 @@ export default function ApplicationsTab({
         <span>{jobs.filter(wasSubmitted).length} envíos registrados</span>
         <span className="summary-context">{context.name}</span>
       </div>
+      <SavedApplicationViews contextId={context.id} filters={appliedView} views={views}
+        apply={applyView} refresh={refresh} />
       <div className="table-toolbar">
         <div className="filter-tabs" aria-label="Filtrar candidaturas">
           {filters.map(([id, label]) => (

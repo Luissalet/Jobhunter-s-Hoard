@@ -14,6 +14,8 @@ La copia completa de Node commons se sincroniza desde Hoard Hub. El puente MCP e
 
 search_family_memory permite consultar la memoria central personal y devuelve referencias de familia con el localizador, si lo hay. Se ejecuta por MCP o POST /api/family/memory/search.
 
+application_views guarda, lista y quita las vistas por contexto. Cada vista conserva filtros, consulta y orden. GET y POST /api/application-views dan acceso al mismo registro.
+
 list_jobs combina términos de empresa, puesto y enlace en cualquier orden y admite consultas sin tildes. GET /api/jobs usa la misma búsqueda.
 
 application_capture_offer y POST /api/family/application/capture reciben una oferta y conservan la referencia de la aplicación que la envió. Devuelven la candidatura creada o encontrada y su recibo confirmado.
