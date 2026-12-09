@@ -30,17 +30,62 @@
   // relay like any other call of their own page; apps that do not check it ignore the header.
   const APP_HEADERS = { 'X-Hoard-Request': '1' };
 
+  // The text and context of a turn about to be sent, from a JSON body or the fields of a multipart one (attachments).
+  async function turnFields(envelope, bytes) {
+    if (envelope.body && typeof envelope.body === 'object') return envelope.body;
+    if (!String(envelope.content_type || '').startsWith('multipart/form-data')) return null;
+    const data = await new Response(bytes, { headers: { 'Content-Type': envelope.content_type } }).formData();
+    const fields = {};
+    for (const name of ['message', 'user_message', 'user_input', 'prompt', 'text', 'input', 'session']) {
+      if (typeof data.get(name) === 'string') fields[name] = data.get(name);
+    }
+    for (const name of ['context', 'hoard_context']) {
+      if (typeof data.get(name) !== 'string') continue;
+      try { fields[name] = JSON.parse(data.get(name)); } catch { /* the chat still sends its own payload */ }
+    }
+    return fields;
+  }
+
+  // ``window.hoardCopilot.onTurn(fields)`` sees each turn right before it is sent; a failing hook never stops it, and
+  // the turn waits for it at most TURN_HOOK_MS (a hook that hangs must not keep the message from being sent).
+  const TURN_HOOK_MS = 2000;
+  async function announceTurn(envelope, bytes) {
+    const host = window.hoardCopilot;
+    if (!host || typeof host.onTurn !== 'function') return;
+    let timer = null;
+    try {
+      const fields = await turnFields(envelope, bytes);
+      if (!fields) return;
+      const hook = Promise.resolve().then(() => host.onTurn(fields));
+      hook.catch(() => { /* reported nowhere: the hook is the app's own business */ });
+      const deadline = new Promise((resolve) => { timer = setTimeout(resolve, TURN_HOOK_MS); });
+      await Promise.race([hook, deadline]);
+    } catch { /* the app's hook must never prevent the native chat from sending */ }
+    finally { if (timer !== null) clearTimeout(timer); }
+  }
+
+  // Which Faustus answered (``X-Hoard-Copilot-Destination`` from relays that report it): ``hoard:copilot-destination``
+  // and ``window.hoardCopilot.onDestination(value)``, once per change.
+  function showDestination(value) {
+    if (!value || !info || info.destination === value) return;
+    info.destination = value;
+    window.dispatchEvent(new CustomEvent('hoard:copilot-destination', { detail: { destination: value } }));
+    try { window.hoardCopilot && typeof window.hoardCopilot.onDestination === 'function' && window.hoardCopilot.onDestination(value); }
+    catch { /* display only */ }
+  }
+
   function relayFetch(input, init = {}) {
     const request = new Request(input, init);
     return (async () => {
       const url = new URL(request.url);
       const envelope = { path: url.pathname + url.search, method: request.method, headers: {} };
+      let bytes = null;
       for (const name of ['X-Faustus-Client-Version', 'X-Odysseus-Run-Id']) {
         const value = request.headers.get(name);
         if (value) envelope.headers[name] = value;
       }
       if (request.method !== 'GET' && request.method !== 'HEAD') {
-        const bytes = new Uint8Array(await request.arrayBuffer());
+        bytes = new Uint8Array(await request.arrayBuffer());
         const type = request.headers.get('Content-Type') || '';
         if (type.startsWith('application/json')) {
           envelope.body = JSON.parse(new TextDecoder().decode(bytes) || 'null');
@@ -56,8 +101,11 @@
           envelope.raw_body = btoa(binary);
         }
       }
-      return fetch('/api/copilot/proxy', { method: 'POST', headers: { 'Content-Type': 'application/json', ...APP_HEADERS },
+      if (request.method === 'POST' && url.pathname === '/api/chat_stream') await announceTurn(envelope, bytes);
+      const response = await fetch('/api/copilot/proxy', { method: 'POST', headers: { 'Content-Type': 'application/json', ...APP_HEADERS },
         body: JSON.stringify(envelope), signal: request.signal, credentials: 'same-origin' });
+      showDestination(response.headers.get('X-Hoard-Copilot-Destination'));
+      return response;
     })();
   }
 
@@ -85,6 +133,7 @@
 .hoard-copilot .hoard-copilot-unavailable{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:inherit;line-height:1.45}
 .hoard-copilot .hoard-copilot-unavailable p{margin:0}
 .hoard-copilot .hoard-copilot-unavailable button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+.hoard-copilot .hoard-copilot-unavailable small{opacity:.65;overflow-wrap:anywhere}
     @media (max-width:600px){.hoard-copilot{top:var(--hoard-copilot-top,6px);right:6px;bottom:60px;width:calc(100vw - 12px)}}`;
 
   let info = null;
@@ -241,23 +290,19 @@
   let panelImportRetries = 0;
 
   async function mount(body, title) {
-    const fetchInfo = () => fetch('/api/copilot/info', { headers: APP_HEADERS, credentials: 'same-origin' });
-    const response = await fetchInfo();
+    const response = await fetch('/api/copilot/info?recheck=1', { headers: APP_HEADERS, credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw new Error((await response.text()) || ('HTTP ' + response.status));
     info = await response.json();
     title.textContent = 'Faustus · ' + (info.app_name || info.app_id);
-    const panelUrl = new URL(info.panel_url, import.meta.url);
-    // Browsers remember failed imports for a URL for the lifetime of the page.
+    const panelUrl = new URL(info.panel_url, window.location.href);
+    // A browser remembers a failed module import for the life of the page: a retry asks for a fresh URL.
     if (panelImportRetries) panelUrl.searchParams.set('retry', String(panelImportRetries));
-    try {
-      await import(panelUrl.href);
-    } catch (error) {
-      panelImportRetries += 1;
-      throw error;
-    }
-    // The panel relay may have discovered a different Faustus since the initial metadata request.
-    const currentInfo = await fetchInfo().then((reply) => reply.ok ? reply.json() : null).catch(() => null);
-    if (currentInfo?.settings_url) info.settings_url = currentInfo.settings_url;
+    try { await import(panelUrl.href); }
+    catch (error) { panelImportRetries += 1; throw error; }
+    // The panel relay may have reached a different Faustus since the first metadata read.
+    const current = await fetch('/api/copilot/info', { headers: APP_HEADERS, credentials: 'same-origin', cache: 'no-store' })
+      .then((reply) => (reply.ok ? reply.json() : null)).catch(() => null);
+    if (current && current.settings_url) info.settings_url = current.settings_url;
     // One conversation per app data space (and per project when the app names one): the route of every turn travels
     // in the context, so moving around the app keeps the thread instead of scattering it over one chat per page.
     currentKey = keyFor(await appContext());
@@ -339,7 +384,7 @@
 
   // Faustus down or unreachable: the app keeps working; the panel says so in plain words and offers to try again
   // (the draft lives in Faustus and comes back with the conversation).
-  function unavailable(body, title) {
+  function unavailable(body, title, error) {
     const es = lang() === 'es';
     const box = document.createElement('div');
     box.setAttribute('role', 'alert');
@@ -352,13 +397,15 @@
     retry.type = 'button';
     retry.textContent = es ? 'Reintentar' : 'Try again';
     retry.addEventListener('click', () => { attach(body, title); });
-    box.append(text, retry);
+    const detail = document.createElement('small');
+    detail.textContent = String(error && error.message || error || '');
+    box.append(text, retry, detail);
     body.replaceChildren(box);
   }
 
   function attach(body, title) {
-    if (mounting) return mounting;
-    mounting = mount(body, title).catch(() => { panel = null; unavailable(body, title); }).finally(() => { mounting = null; });
+    if (mounting) return mounting;   // a second click while the panel loads waits for the same mount
+    mounting = mount(body, title).catch((error) => { panel = null; unavailable(body, title, error); }).finally(() => { mounting = null; });
     return mounting;
   }
 

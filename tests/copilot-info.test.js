@@ -38,7 +38,8 @@ test("copilot info returns local metadata before discovering the panel upstream"
   assert.equal(info.status, 200);
   assert.equal(info.body.app_id, "jobhunter");
   assert.ok(info.body.data_space_id);
-  assert.equal(info.body.settings_url, configured + "/studio/settings");
+  assert.equal(info.body.settings_url, "/api/copilot/settings");
+  assert.equal(info.body.destination, "unknown");
 
   const panel = await json(app.base + info.body.panel_url);
   assert.equal(panel.status, 200);
