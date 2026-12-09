@@ -71,3 +71,27 @@ export const familyDeliveryGet = {
   annotations: readAnnotations,
   run: ({ request_id }) => findReceipt(request_id)?.reply || { status: "missing", request_id },
 };
+
+const moment = z.iso.datetime({ offset: true });
+export const applyAgendaChange = {
+  name: "agenda_apply_change",
+  description: "Aplicar la reprogramación o cierre de una revisión o entrevista desde la agenda. Apply a family agenda correction to its original application.",
+  schema: z.object({ ...handoff, payload: z.object({
+    key: z.enum(["review", "interview"]), start: moment, end: moment.optional(),
+    state: z.enum(["planned", "done", "cancelled"]), original: ref,
+  }) }),
+  annotations: writeAnnotations,
+  run(args) {
+    const { key, start, end, state, original } = args.payload;
+    return receiveHandoff(this.name, args, original, (job) => {
+      const field = key === "review" ? "nextActionAt" : "interviewAt";
+      return {
+        locator: "section:activity",
+        patch: { [field]: state === "planned" ? start : null, familyAgendaChanges: {
+          ...job.familyAgendaChanges, [key]: { start, end, state },
+        } },
+        details: { key, start, end, state, original },
+      };
+    });
+  },
+};

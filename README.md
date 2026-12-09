@@ -29,7 +29,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - **Guardar oferta en la memoria central** (Save job to central memory) publishes the selected job title and company with a link back to its application.
 - **Buscar en la memoria central** (Search central memory) finds companies or topics from the applications list and opens results in their original app.
 - In **Candidaturas**, select several applications and choose **Programar revisiones** to set their next review at 09:00. The result reports how many dates changed and how many already matched.
-- **Abrir agenda de la familia** (Open family agenda) shows active job reviews and interviews alongside dates from other apps. Each date links to its application activity.
+- **Abrir agenda de la familia** (Open family agenda) shows active job reviews and interviews alongside dates from other apps. Each date links to its application activity. Changes received through the agenda integration update that same date.
 - **Follow-up**: schedule the next review, draft a follow-up message to send yourself, and preview and download an ICS for the interviews or review dates in the current view. The export uses saved dates for manual import into a calendar. Offset timestamps become UTC, times without a zone remain floating, and date-only entries are all-day.
 - **Resultados**: rejections, interview and offer milestones, comparison by status, work mode, eight-week activity and source. Undated submissions count in totals but not in weekly activity.
 - **Find offers**: search public job sources, save queries, filter results by publication date and import selected offers. One optional search source requires credentials configured in **Settings**. You can also add an offer manually.
