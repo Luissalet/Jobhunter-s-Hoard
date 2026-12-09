@@ -24,6 +24,7 @@ export const api = {
   ingest: (body) => req('/api/ingest', { method: 'POST', body }),
   importJobs: (items) => req('/api/jobs/import', { method: 'POST', body: { items } }),
   addJob: (body) => req('/api/jobs', { method: 'POST', body }),
+  rescheduleInterview: (id, interviewAt) => req('/api/jobs/' + encodeURIComponent(id) + '/interview', { method: 'POST', body: { interviewAt } }),
   patchJob: (id, body) => req(`/api/jobs/${id}`, { method: 'PATCH', body }),
   saveJobFacts: (id, body) => req(`/api/jobs/${id}/facts`, { method: 'POST', body }),
   recordResponse: (id, body) => req(`/api/jobs/${id}/responses`, { method: 'POST', body }),

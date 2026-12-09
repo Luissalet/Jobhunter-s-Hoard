@@ -20,6 +20,8 @@ application_attach_record vincula a una candidatura un documento recibido por re
 
 publish_job_to_memory escribe el puesto y la empresa de una oferta seleccionada en la memoria central personal. Usa la dirección de la candidatura y una clave de idempotencia por contenido. Su equivalente es POST /api/jobs/:id/publish.
 
+reschedule_job_interview y POST /api/jobs/:id/interview cambian la fecha de entrevista que comparten Actividad y Seguimiento.
+
 send_agenda_milestone y POST /api/jobs/:id/agenda envían una fecha a agenda_put_milestone. El emisor conserva la referencia confirmada por candidatura y tipo de fecha. Si se aporta un proyecto usa su referencia. En su defecto conserva el proyecto asociado o emplea el contexto de búsqueda como origen de proyecto.
 
 agenda_apply_change aplica una reprogramación o cierre recibido a la revisión o entrevista original. POST /api/family/agenda/change ofrece la misma operación y family_delivery_get recupera su recibo.

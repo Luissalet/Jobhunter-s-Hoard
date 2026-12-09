@@ -5,7 +5,7 @@ import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, familyDeliveryGet } from "./family-handoffs.js";
 import { sendAgendaMilestone } from "./agenda-send.js";
-import { familyAgendaTool } from "./family-agenda.js";
+import { familyAgendaTool, rescheduleJobInterview } from "./family-agenda.js";
 import { userError } from "./errors.js";
 import { rememberAnswer, answerSchema } from "./answer-library.js";
 import * as store from "./store.js";
@@ -60,6 +60,7 @@ export const TOOLS = [
   searchFamilyMemory,
   publishJobToMemory,
   familyAgendaTool,
+  rescheduleJobInterview,
   sendAgendaMilestone,
   attachApplicationRecord,
   applyAgendaChange,

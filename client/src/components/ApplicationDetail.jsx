@@ -4,7 +4,7 @@ import SalaryRange from './SalaryRange.jsx';
 import { Field } from "./WorkspaceTab.jsx";
 import { modeLabel } from "./ApplicationsTab.jsx";
 import Icon from "./Icon.jsx";
-import { localDateValue, validDate } from "../job-insights.js";
+import { localDateValue, localDateTimeValue, validDate } from "../job-insights.js";
 import { confirmDiscard, useUnsavedChanges } from "../useUnsavedChanges.js";
 import { useOpenDialog } from "../useDialog.js";
 import { useCopilotContext } from "../copilot-hooks.js";
@@ -628,13 +628,11 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
               <Field
                 label="Entrevista"
                 type="datetime-local"
-                value={validDate(job.interviewAt) ? `${localDateValue(job.interviewAt)}T${String(new Date(job.interviewAt).getHours()).padStart(2, "0")}:${String(new Date(job.interviewAt).getMinutes()).padStart(2, "0")}` : ""}
+                value={localDateTimeValue(job.interviewAt)}
                 disabled={!!busy}
                 onChange={(e) =>
                   action("interview", () =>
-                    api.patchJob(job.id, {
-                      interviewAt: e.target.value || null,
-                    }),
+                    api.rescheduleInterview(job.id, e.target.value || null),
                   )
                 }
               />

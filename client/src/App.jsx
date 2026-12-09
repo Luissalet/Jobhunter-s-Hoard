@@ -13,7 +13,7 @@ import Icon from "./components/Icon.jsx";
 import { confirmDiscard } from "./useUnsavedChanges.js";
 import { useCopilotContext, useCopilotRefresh } from "./copilot-hooks.js";
 import { FamilyMissing } from "./family.js";
-import { targetFromHash } from "./family-address.js";
+import { jobHash, targetFromHash } from "./family-address.js";
 const NAV = [
   ["pipeline", "Candidaturas", "briefcase"],
   ["agenda", "Seguimiento", "calendar"],
@@ -92,8 +92,15 @@ export default function App() {
     setDetailPending(false);
     if (address?.kind === "job") clearAddress();
   };
-  const openDetail = (id) => {
-    clearAddress();
+  const openDetail = (id, section) => {
+    if (section) {
+      const hash = jobHash(id) + "?" + new URLSearchParams({ at: "section:" + section });
+      history.replaceState(null, "", location.pathname + location.search + hash);
+      lastHash.current = hash;
+      setAddress(targetFromHash(hash));
+    } else {
+      clearAddress();
+    }
     setDetailId(id);
   };
   useEffect(() => {

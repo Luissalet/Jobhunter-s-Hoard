@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { agendaAnswer, agendaParseWhen } from "./hoard-link.js";
-import { listJobs } from "./store.js";
+import { getJob, listJobs, updateJob } from "./store.js";
 import { isPrivateJob, jobUri } from "../client/src/family-address.js";
 import { closedStatuses } from "../client/src/job-insights.js";
 
@@ -37,4 +37,17 @@ export const familyAgendaTool = {
   schema: z.object({ from: z.string().optional(), to: z.string().optional(), sphere: z.string().optional() }),
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   run: ({ from, to, sphere }) => agendaAnswer(provideAgenda, from, to, sphere),
+};
+
+export const rescheduleJobInterview = {
+  name: "reschedule_job_interview",
+  description: "Guardar la fecha y hora de entrevista de una candidatura. Reschedule an interview or clear its date.",
+  schema: z.object({ jobId: z.string(), interviewAt: z.string().nullable() }),
+  annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+  run({ jobId, interviewAt }) {
+    const job = getJob(jobId);
+    if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
+    if (interviewAt !== null && !agendaParseWhen(interviewAt)?.time) throw new Error("Indica una fecha y hora de entrevista.");
+    return job.interviewAt === interviewAt ? job : updateJob(jobId, { interviewAt });
+  },
 };

@@ -4,6 +4,7 @@ import { agendaGroups, localDateValue } from "../job-insights.js";
 import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
+import InterviewSchedule from "./InterviewSchedule.jsx";
 import AgendaCalendar from "./AgendaCalendar.jsx";
 
 export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
@@ -13,8 +14,14 @@ export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
   const tabs = [["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["future", "Programadas"], ["unplanned", "Sin próxima acción"]];
   const patch = async (job, body) => {
     setBusy((b) => ({ ...b, [job.id]: true }));
-    try { replaceJob(await api.patchJob(job.id, body)); notify("Seguimiento actualizado.", "info"); }
-    catch (e) { notify(e.message); }
+    try {
+      replaceJob(await (Object.hasOwn(body, "interviewAt") ? api.rescheduleInterview(job.id, body.interviewAt) : api.patchJob(job.id, body)));
+      notify("Seguimiento actualizado.", "info");
+      return true;
+    } catch (e) {
+      notify(e.message);
+      return false;
+    }
     finally { setBusy((b) => ({ ...b, [job.id]: false })); }
   };
   const draft = async (job) => {
@@ -38,14 +45,16 @@ export default function AgendaTab({ jobs, replaceJob, openDetail, notify }) {
     <div className="filter-tabs agenda-tabs" aria-label="Vistas de seguimiento">{tabs.map(([id, label]) => <button key={id} className={view === id ? "selected" : ""} aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{groups[id].length}</span></button>)}</div>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
     {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id}>
-      <button className="agenda-identity job-open" onClick={() => openDetail(job.id)}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
-      <div className="agenda-date">
-        {view === "interviews" ? <time>{new Date(job.interviewAt).toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</time> : <label><span>Próxima revisión</span><input type="date" aria-label={"Próxima revisión de " + (job.company || job.title)} disabled={busy[job.id]} value={localDateValue(job.nextActionAt)} onChange={(e) => patch(job, { nextActionAt: e.target.value ? e.target.value + "T09:00:00" : null })} /></label>}
-      </div>
+      <button className="agenda-identity job-open" onClick={() => openDetail(job.id, "activity")}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
+      {view === "interviews" ? (
+        <InterviewSchedule job={job} busy={busy[job.id]} onSave={(interviewAt) => patch(job, { interviewAt })} />
+      ) : <div className="agenda-date">
+        <label><span>Próxima revisión</span><input type="date" aria-label={"Próxima revisión de " + (job.company || job.title)} disabled={busy[job.id]} value={localDateValue(job.nextActionAt)} onChange={(e) => patch(job, { nextActionAt: e.target.value ? e.target.value + "T09:00:00" : null })} /></label>
+      </div>}
       <div className="agenda-actions">
         {view === "due" && <><button className="btn-ghost" disabled={busy[job.id]} onClick={() => draft(job)}>Redactar mensaje</button><button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job, 5)}>Posponer 5 días</button><button className="text-action" disabled={busy[job.id]} onClick={() => patch(job, { nextActionAt: null })}>Hecho</button></>}
         {view === "unplanned" && <button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job, 1)}>Revisar mañana</button>}
-        {view === "interviews" && <button className="btn-ghost" onClick={() => openDetail(job.id)}>Preparar entrevista</button>}
+        {view === "interviews" && <button className="btn-ghost" onClick={() => openDetail(job.id, "activity")}>Preparar entrevista</button>}
       </div>
     </article>)}</div> : <div className="section-empty"><Icon name="calendar" width="28" height="28" /><h2>{view === "due" ? "Hoy no tienes revisiones programadas" : view === "interviews" ? "Sin entrevistas próximas" : view === "future" ? "Tu agenda está por organizar" : "Todas tienen un próximo paso"}</h2><p>{view === "interviews" ? "Añade la fecha de una entrevista desde Actividad, dentro de la candidatura." : "Puedes programar una revisión en Sin próxima acción o desde el detalle de una candidatura."}</p>{groups.unplanned.length > 0 && view !== "unplanned" && <button className="btn-ghost" onClick={() => setView("unplanned")}>Organizar candidaturas abiertas</button>}</div>}
   </div>;
