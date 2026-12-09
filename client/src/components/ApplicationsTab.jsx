@@ -39,6 +39,7 @@ export default function ApplicationsTab({
     [comparing, setComparing] = useState(false),
     [planning, setPlanning] = useState(false),
     [memoryOpen, setMemoryOpen] = useState(false),
+    [memoryFocus, setMemoryFocus] = useState(0),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
     [selected, setSelected] = useState([]),
@@ -99,6 +100,17 @@ export default function ApplicationsTab({
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
   useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
+  useEffect(() => {
+    const openMemory = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey
+        || event.key.toLowerCase() !== "k" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setMemoryOpen(true);
+      setMemoryFocus((value) => value + 1);
+    };
+    window.addEventListener("keydown", openMemory);
+    return () => window.removeEventListener("keydown", openMemory);
+  }, []);
   const language = familyLanguage();
   const selectedJobs = visible.filter((j) => selected.includes(j.id));
   // What the Faustus copilot sees: the filters in use, the rows ticked, and the sheet being pasted.
@@ -172,7 +184,11 @@ export default function ApplicationsTab({
           <p>Todo lo que exploras, preparas y envías, en un solo lugar.</p>
         </div>
         <div className="heading-actions">
-          <button type="button" className="btn-ghost min-h-11" aria-expanded={memoryOpen} onClick={() => setMemoryOpen(!memoryOpen)}>
+          <button type="button" className="btn-ghost min-h-11" aria-expanded={memoryOpen}
+            aria-keyshortcuts="Control+k Meta+k" onClick={() => {
+              setMemoryOpen(!memoryOpen);
+              if (!memoryOpen) setMemoryFocus((value) => value + 1);
+            }}>
             <Icon name="search" />
             {memoryMessages[language].title}
           </button>
@@ -189,7 +205,7 @@ export default function ApplicationsTab({
           </button>
         </div>
       </div>
-      {memoryOpen && <FamilyMemorySearch language={language} />}
+      {memoryOpen && <FamilyMemorySearch language={language} focusRequest={memoryFocus} />}
       {importing && (
         <section className="inline-panel">
           <div className="section-heading">

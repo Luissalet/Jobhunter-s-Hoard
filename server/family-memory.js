@@ -23,8 +23,10 @@ export const searchFamilyMemory = {
       const key = JSON.stringify([target.uri, locator]);
       if (!items.has(key)) {
         const revision = hit.revision ?? hit.recorded_from;
+        const snippet = typeof hit.snippet === "string" ? hit.snippet.trim() : "";
         items.set(key, { uri: target.uri, locator, title: hit.title || null, app: target.app,
           ...(revision != null && { revision: String(revision) }),
+          ...(snippet && { snippet }),
         });
       }
     }

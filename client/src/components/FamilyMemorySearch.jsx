@@ -8,6 +8,7 @@ const messages = {
     loading: "Buscando en la memoria central…", retry: "Reintentar",
     empty: "No hay resultados para esta búsqueda.", unnamed: "Elemento sin título",
     unavailable: "La memoria central no está disponible.", error: "La memoria central no ha podido contestar.",
+    preview: "Ver extracto",
     cached: "Se muestran los últimos resultados disponibles.", linkError: "No se pudieron cargar los enlaces.",
   },
   en: {
@@ -15,19 +16,21 @@ const messages = {
     loading: "Searching central memory…", retry: "Retry",
     empty: "No results for this search.", unnamed: "Untitled item",
     unavailable: "Central memory is unavailable.", error: "Central memory could not answer.",
+    preview: "Preview excerpt",
     cached: "Showing the last available results.", linkError: "Links could not be loaded.",
   },
 };
 
 export { messages as memoryMessages };
 
-export default function FamilyMemorySearch({ language, application, onLinked }) {
+export default function FamilyMemorySearch({ language, application, onLinked, focusRequest = 0 }) {
   const text = messages[language];
   const heading = useId();
   const [query, setQuery] = useState("");
   const [state, setState] = useState(null);
   const [linksReady, setLinksReady] = useState(null);
   const [delivery, setDelivery] = useState(null);
+  const input = useRef(null);
   const results = useRef(null);
   const request = useRef(0);
 
@@ -43,6 +46,7 @@ export default function FamilyMemorySearch({ language, application, onLinked }) 
   };
 
   useEffect(() => () => { request.current++; }, []);
+  useEffect(() => { if (focusRequest) input.current?.focus(); }, [focusRequest]);
   const items = state?.reply?.items;
   useEffect(() => {
     if (!items?.length || !results.current) return;
@@ -78,7 +82,7 @@ export default function FamilyMemorySearch({ language, application, onLinked }) 
     <form onSubmit={(event) => { event.preventDefault(); void search(query.trim()); }}>
       <label className="field">
         <span>{text.field}</span>
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} required />
+        <input ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} required />
       </label>
       <button type="submit" className="btn-primary min-h-11" disabled={!query.trim()}>{text.search}</button>
     </form>
@@ -92,11 +96,15 @@ export default function FamilyMemorySearch({ language, application, onLinked }) 
       {items.length === 0 && <p role="status">{text.empty}</p>}
       {linksReady === false && <p role="alert">{text.linkError}</p>}
       {items.length > 0 && <ul className="grid gap-2 mt-4" ref={results}>{items.map((item) => {
-        const { uri, locator, title, app } = item;
+        const { uri, locator, title, app, snippet } = item;
         const address = locator ? uri + "#" + encodeURIComponent(locator) : uri;
         return <li key={address} className="break-words">
           <a className="inline-flex min-h-11 items-center" href={address} onClick={linksReady ? undefined : (event) => event.preventDefault()}>{title || text.unnamed}</a>
           <span className="text-sm ml-2">{app}</span>
+          {snippet && <details>
+            <summary className="text-action py-3">{text.preview}</summary>
+            <p className="preserve-lines">{snippet}</p>
+          </details>}
           {application && <div>
             {application.familyRecords?.some(({ document }) => document.uri === uri
               && (document.locator || null) === locator) || (delivery?.address === address && delivery.status === "linked") ? (
