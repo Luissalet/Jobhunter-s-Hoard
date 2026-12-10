@@ -19,6 +19,8 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
     if (ids.length !== PARTS[kind] || !ids.every(validId)) return null;
     const locator = query.get("at");
     if (kind === "job") {
+      const responseId = locator?.startsWith("response:") && locator.slice(9);
+      if (validId(responseId)) return { kind, id: ids[0], section: "activity", responseId };
       const section = locator?.startsWith("section:") && locator.slice(8);
       return { kind, id: ids[0], section: JOB_SECTIONS.has(section) ? section : "offer" };
     }

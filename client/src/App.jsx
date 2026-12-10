@@ -92,9 +92,9 @@ export default function App() {
     setDetailPending(false);
     if (address?.kind === "job") clearAddress();
   };
-  const openDetail = (id, section) => {
+  const openDetail = (id, section, locator) => {
     if (section) {
-      const hash = jobHash(id) + "?" + new URLSearchParams({ at: "section:" + section });
+      const hash = jobHash(id) + "?" + new URLSearchParams({ at: locator || "section:" + section });
       history.replaceState(null, "", location.pathname + location.search + hash);
       lastHash.current = hash;
       setAddress(targetFromHash(hash));

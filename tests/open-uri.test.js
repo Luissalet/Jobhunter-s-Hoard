@@ -48,13 +48,13 @@ test("the declared pattern is valid for the Hub", (t) => {
   const answer = hubResolve(t, []);
   if (!answer) return;
   assert.deepEqual(answer.errors, []);
-  assert.equal(answer.patterns, 7);
+  assert.equal(answer.patterns, 8);
 });
 
 test("declared addresses open the application, workspace records and supported locators", (t) => {
   const cases = [...CASES.map(([uri]) => [uri, null]), ["hoard://jobhunter/context/c1", null],
     [jobAddress("j_1a2b", "activity"), null], [jobAddress("a b", "draft"), null],
-    ["hoard://jobhunter/source/c1/s1", "offset:30"],
+    ["hoard://jobhunter/job/j_1a2b#response:r1", null], ["hoard://jobhunter/source/c1/s1", "offset:30"],
     ["hoard://jobhunter/answer/c1/a1", null], ["hoard://jobhunter/letter/c1/l1", null]];
   const answer = hubResolve(t, cases);
   if (!answer) return;
@@ -68,6 +68,7 @@ test("declared addresses open the application, workspace records and supported l
     { kind: "context", contextId: "c1", id: "c1" },
     { kind: "job", id: "j_1a2b", section: "activity" },
     { kind: "job", id: "a b", section: "draft" },
+    { kind: "job", id: "j_1a2b", section: "activity", responseId: "r1" },
     { kind: "source", contextId: "c1", id: "s1", offset: 30 },
     { kind: "answer", contextId: "c1", id: "a1" },
     { kind: "letter", contextId: "c1", id: "l1" },

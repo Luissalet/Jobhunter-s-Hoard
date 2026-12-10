@@ -10,7 +10,7 @@ import { useOpenDialog } from "../useDialog.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
-import { newResponseDraft, responsePayload } from '../employer-response.js';
+import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { jobAddress } from "../family-address.js";
 import FamilyMemorySearch from "./FamilyMemorySearch.jsx";
@@ -89,7 +89,10 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
       setShare({ tab, address, copied: false });
     }
   };
-  const arrived = useFamilyArrival(arrival?.section === tab ? arrival : null, job.title);
+  const matchingResponse = arrival?.responseId && job.responses?.find(({ id }) => id === arrival.responseId);
+  const arrived = useFamilyArrival(!matchingResponse && arrival?.section === tab ? arrival : null, job.title);
+  const responseArrival = useFamilyArrival(matchingResponse && tab === "activity" ? arrival : null,
+    matchingResponse ? responseLabel(matchingResponse.kind, familyLanguage()) : "");
   const relatedCount = useRelatedCount(relatedSection, tab === "offer" && !offerEdit);
   useEffect(() => {
     const next = draftOf(job),
@@ -183,7 +186,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
           </button>
         </div>
         <h2 id="application-title" ref={arrival?.section === "offer" ? arrived.ref : null} {...arrived.props}>{job.title}</h2>
-        <span className="sr-only" role="status">{arrived.message}</span>
+        <span className="sr-only" role="status">{arrived.message || responseArrival.message}</span>
         {tab === "offer" && relatedCount > 0 && (
           <button type="button" className="text-action" onClick={() => {
             relatedSection.current.scrollIntoView({ block: "center" });
@@ -639,23 +642,17 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
             <EmployerResponseForm draft={responseDraft} timezone={timezone} busy={!!busy} error={responseError} message={responseMessage}
               onChange={value => {setResponseDraft(value); setResponseDirty(true); setResponseMessage('');}}
               onSubmit={saveResponse}/>
+            {!!arrival?.responseId && !matchingResponse && <p role="status">
+              {familyCopy("La respuesta ya no está en esta candidatura.", "The response is no longer in this application.")}
+            </p>}
             {!job.responses?.length ? (
               <p>Sin respuestas registradas todavía.</p>
             ) : (
               job.responses.map((r) => (
-                <div className="activity-entry" key={r.id}>
-                  <strong>
-                    {
-                      {
-                        ack: "Acuse de recibo",
-                        info_request: "Petición de información",
-                        rejection: "Rechazo",
-                        interview: "Entrevista",
-                        offer: "Oferta",
-                        unknown: "Sin clasificar",
-                      }[r.kind] || r.kind
-                    }
-                  </strong>
+                <div className="activity-entry" key={r.id}
+                  ref={matchingResponse?.id === r.id ? responseArrival.ref : undefined}
+                  {...(matchingResponse?.id === r.id ? responseArrival.props : {})}>
+                  <strong>{responseLabel(r.kind, familyLanguage())}</strong>
                   <time>{new Date(r.receivedAt).toLocaleString("es-ES")}</time>
                   <p className="preserve-lines">
                     {r.evidence.length > 280

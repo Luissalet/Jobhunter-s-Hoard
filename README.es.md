@@ -32,6 +32,7 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - **Vistas guardadas** recupera los filtros, el texto de búsqueda y el orden de cada contexto de candidaturas.
 - La búsqueda de candidaturas combina palabras de puesto y empresa aunque se escriban en otro orden o sin tildes. **Limpiar filtros** recupera la lista completa.
 - En **Candidaturas**, selecciona varias ofertas y usa **Programar revisiones** para fijar la próxima revisión de todas a las 09:00. El resultado indica cuántas se actualizaron y cuáles ya tenían esa fecha.
+- **Seguimiento → Respuestas** muestra los mensajes registrados en el contexto, del más reciente al más antiguo, y abre la respuesta exacta en su candidatura.
 - **Compartir fechas en la agenda familiar** envía juntas las entrevistas o revisiones de la vista actual de Seguimiento.
 - **Envíos de agenda** en Seguimiento reúne los hitos pendientes del contexto y permite reintentarlos juntos o abrir su candidatura.
 - En **Actividad** puedes enviar la revisión o la entrevista a la agenda de destino. Una vez guardada, la ficha enlaza el recordatorio y envía automáticamente los cambios de fecha.

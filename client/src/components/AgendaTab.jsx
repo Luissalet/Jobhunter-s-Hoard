@@ -4,15 +4,17 @@ import { agendaGroups, localDateValue } from "../job-insights.js";
 import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
+import { applicationResponses } from "../employer-response.js";
+import EmployerResponseInbox from "./EmployerResponseInbox.jsx";
 import InterviewSchedule from "./InterviewSchedule.jsx";
 import PendingAgenda from "./PendingAgenda.jsx";
 import AgendaCalendar from "./AgendaCalendar.jsx";
 
 export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDetail, notify }) {
   const [view, setView] = useState("due"), [busy, setBusy] = useState({});
-  const groups = agendaGroups(jobs);
+  const groups = { ...agendaGroups(jobs), responses: applicationResponses(jobs) };
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
-  const tabs = [["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["future", "Programadas"], ["unplanned", "Sin próxima acción"]];
+  const tabs = [["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["future", "Programadas"], ["unplanned", "Sin próxima acción"], ["responses", familyCopy("Respuestas", "Responses")]];
   const patch = async (job, body) => {
     setBusy((b) => ({ ...b, [job.id]: true }));
     try {
@@ -42,9 +44,10 @@ export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDe
       </a>
     </div>
     <PendingAgenda jobs={jobs} contextId={contextId} refresh={refresh} openDetail={openDetail} />
-    <AgendaCalendar key={view} refresh={refresh} jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />
+    {view !== "responses" && <AgendaCalendar key={view} refresh={refresh} jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />}
     {groups.unplanned.length > 0 && <div className="context-notice"><Icon name="calendar" /><div><strong>{groups.unplanned.length} candidaturas abiertas sin próxima acción</strong><p>Una candidatura importada puede no tener fecha de envío. Planifica cuándo revisarla para que aparezca en tu agenda.</p></div><button className="btn-ghost" onClick={() => setView("unplanned")}>Planificar</button></div>}
     <div className="filter-tabs agenda-tabs" aria-label="Vistas de seguimiento">{tabs.map(([id, label]) => <button key={id} className={view === id ? "selected" : ""} aria-pressed={view === id} onClick={() => setView(id)}>{label}<span>{groups[id].length}</span></button>)}</div>
+    {view === "responses" ? <EmployerResponseInbox responses={groups.responses} openDetail={openDetail} /> : <>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
     {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id}>
       <button className="agenda-identity job-open" onClick={() => openDetail(job.id, "activity")}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
@@ -59,5 +62,6 @@ export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDe
         {view === "interviews" && <button className="btn-ghost" onClick={() => openDetail(job.id, "activity")}>Preparar entrevista</button>}
       </div>
     </article>)}</div> : <div className="section-empty"><Icon name="calendar" width="28" height="28" /><h2>{view === "due" ? "Hoy no tienes revisiones programadas" : view === "interviews" ? "Sin entrevistas próximas" : view === "future" ? "Tu agenda está por organizar" : "Todas tienen un próximo paso"}</h2><p>{view === "interviews" ? "Añade la fecha de una entrevista desde Actividad, dentro de la candidatura." : "Puedes programar una revisión en Sin próxima acción o desde el detalle de una candidatura."}</p>{groups.unplanned.length > 0 && view !== "unplanned" && <button className="btn-ghost" onClick={() => setView("unplanned")}>Organizar candidaturas abiertas</button>}</div>}
+    </>}
   </div>;
 }
