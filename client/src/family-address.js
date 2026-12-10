@@ -1,4 +1,5 @@
-const PARTS = { job: 1, context: 1, source: 2, answer: 2, letter: 2 };
+const PARTS = { job: 1, agenda: 1, context: 1, source: 2, answer: 2, letter: 2 };
+const AGENDA_VIEWS = new Set(["today", "due", "interviews", "responses", "deadlines", "future", "unplanned"]);
 const JOB_SECTIONS = new Set(["offer", "draft", "activity"]);
 const FILE_OFFSET = /^offset:(0|[1-9]\d{0,14})$/;
 const encode = (value) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
@@ -10,6 +11,8 @@ export const jobAddress = (id, section) => jobUri(id) + (JOB_SECTIONS.has(sectio
 export const responseLocator = (id) => "response:" + id;
 export const jobResponseAddress = (jobId, responseId) => jobUri(jobId) + "#" + responseLocator(responseId);
 export const jobHash = (id) => "#/job/" + encode(id);
+export const agendaHash = (view) => "#/agenda/" + encode(view);
+export const agendaAddress = (view) => itemUri("agenda", view);
 
 export function targetFromHash(hash = globalThis.location?.hash || "") {
   const match = /^#\/([^/?#]+)\/([^?#]+)(?:\?([^#]*))?$/.exec(hash);
@@ -20,11 +23,14 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
     const ids = path.split("/").map(decodeURIComponent);
     if (ids.length !== PARTS[kind] || !ids.every(validId)) return null;
     const locator = query.get("at");
+    if (kind === "agenda") return AGENDA_VIEWS.has(ids[0]) ? { kind, id: ids[0], agendaView: ids[0] } : null;
     if (kind === "job") {
+      const from = query.get("from");
+      const job = { kind, id: ids[0], ...(AGENDA_VIEWS.has(from) && { agendaView: from }) };
       const responseId = locator?.startsWith("response:") && locator.slice(9);
-      if (validId(responseId)) return { kind, id: ids[0], section: "activity", responseId };
+      if (validId(responseId)) return { ...job, section: "activity", responseId };
       const section = locator?.startsWith("section:") && locator.slice(8);
-      return { kind, id: ids[0], section: JOB_SECTIONS.has(section) ? section : "offer" };
+      return { ...job, section: JOB_SECTIONS.has(section) ? section : "offer" };
     }
     const offset = kind === "source" && FILE_OFFSET.exec(locator || "");
     return { kind, contextId: ids[0], id: ids.at(-1), ...(offset && { offset: Number(offset[1]) }) };

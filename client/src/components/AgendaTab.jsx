@@ -2,6 +2,8 @@ import { useState } from "react";
 import { api, statusLabel } from "../api.js";
 import { agendaGroups, localDateValue } from "../job-insights.js";
 import { followupToday } from "../followup-today.js";
+import { agendaAddress } from "../family-address.js";
+import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
@@ -13,8 +15,8 @@ import InterviewSchedule from "./InterviewSchedule.jsx";
 import PendingAgenda from "./PendingAgenda.jsx";
 import AgendaCalendar from "./AgendaCalendar.jsx";
 
-export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDetail, notify }) {
-  const [view, setView] = useState("today"), [busy, setBusy] = useState({});
+export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, refresh, openDetail, notify }) {
+  const [busy, setBusy] = useState({});
   const reads = useResponseReads({ openDetail, replaceJob });
   const groups = { ...agendaGroups(jobs), responses: applicationResponses(jobs) };
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
@@ -33,7 +35,7 @@ export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDe
   };
   const draft = async (job) => {
     setBusy((b) => ({ ...b, [job.id]: true }));
-    try { replaceJob(await api.followup(job.id, job.lang)); openDetail(job.id); notify("Borrador listo en Actividad.", "info"); }
+    try { replaceJob(await api.followup(job.id, job.lang)); openDetail(job.id, "activity"); notify("Borrador listo en Actividad.", "info"); }
     catch (e) { notify(e.message); }
     finally { setBusy((b) => ({ ...b, [job.id]: false })); }
   };
@@ -46,6 +48,10 @@ export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDe
       <a className="btn-ghost inline-flex min-h-11 items-center gap-2" href="/api/agenda/open-family" target="_blank" rel="noopener">
         <Icon name="external" />{familyCopy("Abrir agenda de la familia", "Open family agenda")}
       </a>
+      <CopyFamilyAddress address={agendaAddress(view)}
+        actionLabel={familyCopy("Copiar enlace de esta lista", "Copy this list address")}
+        copiedLabel={familyCopy("Enlace de la lista copiado.", "List address copied.")}
+        fieldLabel={familyCopy("Enlace de la lista", "List address")} />
     </div>
     <PendingAgenda jobs={jobs} contextId={contextId} refresh={refresh} openDetail={openDetail} />
     {view !== "today" && view !== "responses" && view !== "deadlines" && <AgendaCalendar key={view} refresh={refresh} jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />}

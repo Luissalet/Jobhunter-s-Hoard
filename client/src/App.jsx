@@ -13,7 +13,7 @@ import Icon from "./components/Icon.jsx";
 import { confirmDiscard } from "./useUnsavedChanges.js";
 import { useCopilotContext, useCopilotRefresh } from "./copilot-hooks.js";
 import { FamilyMissing } from "./family.js";
-import { jobHash, targetFromHash } from "./family-address.js";
+import { agendaHash, jobHash, targetFromHash } from "./family-address.js";
 const NAV = [
   ["pipeline", "Candidaturas", "briefcase"],
   ["agenda", "Seguimiento", "calendar"],
@@ -23,10 +23,16 @@ const NAV = [
   ["stats", "Resultados", "chart"],
   ["settings", "Ajustes", "settings"],
 ];
+function tabForAddress(address) {
+  if (address?.agendaView) return "agenda";
+  return address && address.kind !== "job" ? "context" : "pipeline";
+}
+
 export default function App() {
   const [address, setAddress] = useState(targetFromHash);
   const [state, setState] = useState(null),
-    [tab, setTab] = useState(() => address && address.kind !== "job" ? "context" : "pipeline"),
+    [tab, setTab] = useState(() => tabForAddress(address)),
+    [agendaView, setAgendaView] = useState(() => address?.agendaView || "today"),
     [detailId, setDetailId] = useState(() => address?.kind === "job" ? address.id : null),
     [adding, setAdding] = useState(false),
     [toast, setToast] = useState(null),
@@ -38,17 +44,23 @@ export default function App() {
   const [pending, setPending] = useState(false);
   const [detailPending, setDetailPending] = useState(false);
   const lastHash = useRef(window.location.hash);
-  const clearAddress = () => {
-    if (!lastHash.current) return;
-    history.replaceState(null, "", location.pathname + location.search);
-    lastHash.current = "";
-    setAddress(null);
+  const setHash = (hash = "") => {
+    if (lastHash.current === hash) return;
+    history.replaceState(null, "", location.pathname + location.search + hash);
+    lastHash.current = hash;
+    setAddress(targetFromHash(hash));
+  };
+  const clearAddress = () => setHash();
+  const selectAgendaView = (view) => {
+    setAgendaView(view);
+    setHash(agendaHash(view));
   };
   const navigate = (id) => {
     if (id === tab) return;
     if (confirmDiscard(pending)) {
       setPending(false);
-      clearAddress();
+      if (id === "agenda") selectAgendaView(agendaView);
+      else clearAddress();
       setTab(id);
     }
   };
@@ -82,7 +94,8 @@ export default function App() {
       setAddress(target);
       setDetailPending(false);
       setDetailId(target?.kind === "job" ? target.id : null);
-      if (target) setTab(target.kind === "job" ? "pipeline" : "context");
+      if (target?.agendaView) setAgendaView(target.agendaView);
+      if (target) setTab(tabForAddress(target));
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
@@ -90,14 +103,13 @@ export default function App() {
   const closeDetail = () => {
     setDetailId(null);
     setDetailPending(false);
-    if (address?.kind === "job") clearAddress();
+    if (address?.kind === "job") setHash(tab === "agenda" ? agendaHash(agendaView) : "");
   };
   const openDetail = (id, section, locator) => {
-    if (section) {
-      const hash = jobHash(id) + "?" + new URLSearchParams({ at: locator || "section:" + section });
-      history.replaceState(null, "", location.pathname + location.search + hash);
-      lastHash.current = hash;
-      setAddress(targetFromHash(hash));
+    if (section || tab === "agenda") {
+      const query = new URLSearchParams(tab === "agenda" ? { from: agendaView } : {});
+      query.set("at", locator || "section:" + (section || "offer"));
+      setHash(jobHash(id) + "?" + query);
     } else {
       clearAddress();
     }
@@ -134,7 +146,7 @@ export default function App() {
   const linkedItem = address?.kind === "job" ? state.jobs.find((job) => job.id === address.id)
     : address?.kind === "context" ? linkedContext
     : linkedContext?.[{ source: "sources", answer: "answers", letter: "letters" }[address?.kind]]?.find((item) => item.id === address.id);
-  const missing = address && !linkedItem;
+  const missing = address && address.kind !== "agenda" && !linkedItem;
   const context =
       linkedContext || state.contexts.find((c) => c.id === state.activeContextId) ||
       state.contexts[0],
@@ -147,7 +159,7 @@ export default function App() {
       await refresh();
       setPending(false);
       closeDetail();
-      clearAddress();
+      setHash(tab === "agenda" ? agendaHash(agendaView) : "");
     } catch (e) {
       notify(e.message);
     }
@@ -219,7 +231,10 @@ export default function App() {
           </span>
         </header>
         <main className="main-content" id="main-content">
-          {missing && <FamilyMissing onBack={() => { closeDetail(); clearAddress(); setTab("pipeline"); }} />}
+          {missing && <FamilyMissing onBack={() => {
+            closeDetail();
+            if (tab !== "agenda") { clearAddress(); setTab("pipeline"); }
+          }} />}
           {!missing && tab === "pipeline" && (
             <ApplicationsTab
               key={context.id}
@@ -267,6 +282,8 @@ export default function App() {
                 {tab === "agenda" && (
                   <AgendaTab
                     key={context.id}
+                    view={agendaView}
+                    setView={selectAgendaView}
                     jobs={jobs}
                     replaceJob={replaceJob}
                     refresh={refresh}

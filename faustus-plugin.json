@@ -53,6 +53,10 @@
         "path": "/#/job/{id}"
       },
       {
+        "uri": "hoard://jobhunter/agenda/{view}",
+        "path": "/#/agenda/{view}"
+      },
+      {
         "uri": "hoard://jobhunter/context/{id}",
         "path": "/#/context/{id}"
       },
