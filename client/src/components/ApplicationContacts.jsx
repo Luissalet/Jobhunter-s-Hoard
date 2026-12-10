@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api.js";
 import { FamilyLinks, familyCopy } from "../family.js";
+import ContactInteraction from "./ContactInteraction.jsx";
 
 export default function ApplicationContacts({ job, refresh }) {
   const [expanded, setExpanded] = useState(false);
@@ -73,6 +74,7 @@ export default function ApplicationContacts({ job, refresh }) {
       {linked.map((person) => <li key={person.id} className="min-w-0 py-2">
         <strong className="break-words">{person.name}</strong>
         <div className="break-all"><FamilyLinks as="span">{person.uri}</FamilyLinks></div>
+        <ContactInteraction jobId={job.id} personId={person.id} previous={job.familyContactActivity?.[person.id]} refresh={refresh} />
         <button type="button" className="text-action min-h-11" disabled={saving} onClick={() => void change("unlink", person)}>
           {familyCopy("Desvincular contacto", "Unlink contact")}
         </button>

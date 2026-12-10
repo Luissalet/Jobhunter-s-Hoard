@@ -20,7 +20,7 @@ list_jobs combina términos de empresa, puesto y enlace en cualquier orden y adm
 
 application_capture_offer y POST /api/family/application/capture reciben una oferta y conservan la referencia de la aplicación que la envió. Devuelven la candidatura creada o encontrada y su recibo confirmado.
 
-find_application_contacts y GET /api/family/people buscan en la agenda de contactos. set_application_contact y POST /api/jobs/:id/contacts vinculan o quitan una persona. La candidatura conserva su nombre y su dirección de familia.
+find_application_contacts y GET /api/family/people buscan en la agenda de contactos. set_application_contact y POST /api/jobs/:id/contacts vinculan o quitan una persona. La candidatura conserva su nombre y su dirección de familia. log_application_contact y POST /api/jobs/:id/contacts/:personId/interactions registran un resumen en la agenda de contactos con un enlace de vuelta y conservan la referencia confirmada.
 
 link_application_reference y POST /api/jobs/:id/references vinculan una dirección de familia pegada en la ficha o un resultado de memoria. Conservan el localizador y la revisión cuando están disponibles. Sus resultados y los de application_attach_record pueden abrir el vínculo exacto con el localizador document:. unlink_application_reference y DELETE /api/jobs/:id/references quitan el vínculo de la candidatura.
 
