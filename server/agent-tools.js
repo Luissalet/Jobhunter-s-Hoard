@@ -1,7 +1,7 @@
 import { jobSearchTerms, matchesJobSearch } from "../client/src/job-search.js";
 import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
-import { scheduleJobReviewsTool } from "./job-review-tool.js";
+import { completeJobReview, scheduleJobReviewsTool } from "./job-review-tool.js";
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyDeliveryGet, linkApplicationReference, unlinkApplicationReference } from "./family-handoffs.js";
 import { findApplicationContacts, setApplicationContact } from "./application-contacts.js";
@@ -61,6 +61,7 @@ const tool = (name, description, schema, readOnly, run, idempotent = readOnly) =
 });
 export const TOOLS = [
   scheduleJobReviewsTool,
+  completeJobReview,
   searchFamilyMemory,
   publishJobToMemory,
   familyAgendaTool,

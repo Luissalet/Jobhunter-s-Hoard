@@ -10,7 +10,7 @@ const sections = {
   reviews: ["Revisiones pendientes", "Reviews due"],
 };
 
-export default function FollowupToday({ summary, openDetail, reads }) {
+export default function FollowupToday({ summary, openDetail, reads, busy, onComplete, onPostpone }) {
   const language = familyLanguage();
   const locale = language === "en" ? "en-GB" : "es-ES";
   const active = Object.entries(sections).filter(([kind]) => summary[kind].length);
@@ -32,7 +32,8 @@ export default function FollowupToday({ summary, openDetail, reads }) {
           const action = message ? familyCopy("Abrir respuesta de", "Open response for")
             : kind === "deadlines" ? familyCopy("Ver oferta de", "View offer for")
             : familyCopy("Abrir actividad de", "Open activity for");
-          return <article key={entry.uri}>
+          const review = kind === "reviews";
+          return <article className={review ? "today-review" : undefined} key={entry.uri}>
             <button type="button" className="job-open today-row" aria-label={action + " " + entry.title}
               onClick={() => message ? reads.open(entry) : openDetail(entry.jobId, entry.section)}>
               <span className="agenda-identity">
@@ -43,6 +44,14 @@ export default function FollowupToday({ summary, openDetail, reads }) {
               <time dateTime={date}>{timestamp}</time>
               <Icon name="arrow" aria-hidden="true" />
             </button>
+            {review && <div className="today-review-actions">
+              <button type="button" className="btn-ghost min-h-11" disabled={busy[entry.jobId]} onClick={() => onPostpone(entry.jobId)}>
+                {familyCopy("Posponer a mañana", "Move to tomorrow")}
+              </button>
+              <button type="button" className="btn-ghost min-h-11" disabled={busy[entry.jobId]} onClick={() => onComplete(entry.jobId)}>
+                {familyCopy("Dar por hecha", "Complete review")}
+              </button>
+            </div>}
           </article>;
         })}
       </div>

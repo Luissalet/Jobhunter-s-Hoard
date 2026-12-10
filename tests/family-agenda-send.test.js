@@ -178,3 +178,34 @@ test("selected milestones share as a batch and a retry does not duplicate confir
   assert.equal(hub.state.calls.length, 3);
   assert.equal(hub.state.calls.filter(({ arguments: { origin } }) => origin.uri.endsWith(first.id)).length, 1);
 });
+
+test("completing a review closes its existing agenda milestone", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const destination = "hoard://people/reminder/review";
+  hub.state.tools["people.agenda_put_milestone"] = (args) => ({
+    status: "done", result: { uri: destination, revision: args.request_id },
+  });
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role" })).body;
+  const endpoint = app.base + "/api/jobs/" + job.id;
+  await json(endpoint, { method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nextActionAt: "2030-07-04T10:00:00+02:00" }) });
+  await post(endpoint + "/agenda", { key: "review" });
+
+  const client = new Client({ name: "complete-review-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const completed = await client.callTool({ name: "complete_job_review", arguments: { jobId: job.id } });
+  assert.equal(completed.isError, undefined);
+  assert.equal(JSON.parse(completed.content[0].text).nextActionAt, null);
+  assert.equal((await post(endpoint + "/review/complete", {})).body.nextActionAt, null);
+  await post(endpoint + "/agenda", { key: "review" });
+  const calls = hub.state.calls.filter(({ tool }) => tool === "agenda_put_milestone");
+  assert.deepEqual(calls.map(({ arguments: args }) => args.payload.state), ["planned", "done"]);
+  assert.equal(calls[0].arguments.origin.uri, calls[1].arguments.origin.uri);
+});

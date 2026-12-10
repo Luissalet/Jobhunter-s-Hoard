@@ -1883,6 +1883,9 @@ input[type="checkbox"] { accent-color: var(--accent); }
 }
 .today-row time { color: var(--muted); font-size: 13px; }
 .today-row svg { color: var(--accent); }
+.today-review { border-bottom: 1px solid var(--line); }
+.today-review .today-row { border-bottom: 0; }
+.today-review-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
 .agenda-date label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
 .agenda-date input { border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--hoard-surface); color: var(--ink); min-height: 38px; font-size: 13px; }
 .agenda-date time { font-size: 13px; }
