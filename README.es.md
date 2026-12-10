@@ -33,7 +33,7 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - La búsqueda de candidaturas combina palabras de puesto y empresa aunque se escriban en otro orden o sin tildes. **Limpiar filtros** recupera la lista completa.
 - En **Candidaturas**, selecciona varias ofertas y usa **Programar revisiones** para fijar la próxima revisión de todas a las 09:00. El resultado indica cuántas se actualizaron y cuáles ya tenían esa fecha.
 - La **fecha límite para presentarte** aparece en Candidaturas, en **Seguimiento → Plazos** y como día completo en la agenda familiar. Sale de los plazos abiertos cuando presentas o cierras la candidatura.
-- **Seguimiento → Respuestas** muestra los mensajes registrados en el contexto, del más reciente al más antiguo, y abre la respuesta exacta en su candidatura.
+- **Seguimiento → Respuestas** muestra los mensajes registrados en el contexto, del más reciente al más antiguo, y abre la respuesta exacta en su candidatura. Abrirla desde la bandeja la marca como leída. Puedes cambiar el estado y filtrar las que quedan sin leer.
 - **Compartir fechas en la agenda familiar** envía juntas las entrevistas o revisiones de la vista actual de Seguimiento.
 - **Envíos de agenda** en Seguimiento reúne los hitos pendientes del contexto y permite reintentarlos juntos o abrir su candidatura.
 - En **Actividad** puedes enviar la revisión o la entrevista a la agenda de destino. Una vez guardada, la ficha enlaza el recordatorio y envía automáticamente los cambios de fecha.

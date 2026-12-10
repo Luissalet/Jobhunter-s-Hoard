@@ -22,6 +22,7 @@ export function applicationResponses(jobs) {
     return {
       jobId: job.id, responseId: response.id, contextId: job.contextId,
       title: job.title, company: job.company, kind: response.kind, receivedAt: response.receivedAt,
+      readAt: response.readAt || null,
       excerpt: evidence.length > 160 ? evidence.slice(0, 159) + "…" : evidence,
       locator, uri: jobUri(job.id) + "#" + locator,
     };

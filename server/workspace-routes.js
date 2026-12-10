@@ -272,7 +272,12 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/jobs/:id/deadline", route((req) => callTool("set_job_deadline", { ...req.body, jobId: req.params.id })));
   app.post("/api/jobs/:id/interview", route(async (req) => presentAgendaSync(await callTool("reschedule_job_interview", { ...req.body, jobId: req.params.id }))));
   app.post("/api/jobs/:id/agenda", route((req) => callTool("send_agenda_milestone", { ...req.body, jobId: req.params.id })));
-  app.get("/api/employer-responses", route((req) => callTool("list_employer_responses", req.query)));
+  app.get("/api/employer-responses", route((req) => callTool("list_employer_responses", {
+    contextId: req.query.contextId, unread: ["1", "true"].includes(req.query.unread),
+  })));
+  app.post("/api/jobs/:id/responses/:responseId/read", route((req) => callTool("set_employer_response_read", {
+    jobId: req.params.id, responseId: req.params.responseId, read: req.body?.read,
+  })));
   app.get("/api/application-views", route((req) => callTool("application_views", { ...req.query, action: "list" })));
   app.post("/api/application-views", route((req) => callTool("application_views", req.body)));
   app.post("/api/agenda/share", route((req) => callTool("share_agenda_dates", req.body)));

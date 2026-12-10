@@ -4,7 +4,7 @@ import { z } from "zod";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyDeliveryGet, linkApplicationReference } from "./family-handoffs.js";
-import { listEmployerResponses } from "./employer-response-inbox.js";
+import { listEmployerResponses, setEmployerResponseRead } from "./employer-response-inbox.js";
 import { applicationViews } from "./application-views.js";
 import { listPendingAgenda, retryPendingAgenda, sendAgendaMilestone, shareAgendaDates } from "./agenda-send.js";
 import { familyAgendaTool, rescheduleJobInterview, setJobDeadline } from "./family-agenda.js";
@@ -69,6 +69,7 @@ export const TOOLS = [
   listPendingAgenda,
   applicationViews,
   listEmployerResponses,
+  setEmployerResponseRead,
   retryPendingAgenda,
   attachApplicationRecord,
   captureFamilyOffer,
