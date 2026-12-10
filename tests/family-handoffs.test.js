@@ -89,6 +89,33 @@ test("a memory result links to the application with its fragment and revision", 
   assert.deepEqual(jobs[0].familyRecords, [{ document, purpose: args.purpose }]);
 });
 
+test("a pasted family address can be unlinked independently of another passage", async (t) => {
+  const app = await startServer({ env: { HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role" })).body;
+  const endpoint = app.base + "/api/jobs/" + job.id + "/references";
+  const uri = "hoard://kafka/document/sample";
+  const pasted = { uri: uri + "#page%3A4" };
+  const sibling = { uri, locator: "page:8" };
+  const linked = await post(endpoint, { document: pasted, purpose: "Work sample" });
+  assert.deepEqual(linked.body.document, { uri, locator: "page:4" });
+  assert.equal((await post(endpoint, { document: sibling })).status, 200);
+
+  const client = new Client({ name: "unlink-reference-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const unlinked = await client.callTool({ name: "unlink_application_reference", arguments: { jobId: job.id, document: pasted } });
+  assert.equal(unlinked.isError, undefined);
+  const replay = await json(endpoint, { method: "DELETE", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ document: pasted }) });
+  assert.deepEqual(replay.body, JSON.parse(unlinked.content[0].text));
+  const { body: { jobs } } = await json(app.base + "/api/state");
+  assert.deepEqual(jobs[0].familyRecords, [{ document: sibling }]);
+});
+
 test("an incoming family offer retains its source and reuses an existing application", async (t) => {
   const app = await startServer({ env: { HOARD_EVENTS: "0" } });
   t.after(() => app.stop());

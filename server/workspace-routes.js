@@ -285,6 +285,7 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/agenda/pending/retry", route((req) => callTool("retry_pending_agenda", req.body)));
   app.post("/api/family/agenda/change", route((req) => callTool("agenda_apply_change", req.body)));
   app.post("/api/jobs/:id/references", route((req) => callTool("link_application_reference", { ...req.body, jobId: req.params.id })));
+  app.delete("/api/jobs/:id/references", route((req) => callTool("unlink_application_reference", { ...req.body, jobId: req.params.id })));
   app.post("/api/family/application/capture", route((req) => callTool("application_capture_offer", req.body)));
   app.post("/api/family/application/attach", route((req) => callTool("application_attach_record", req.body)));
   app.get("/api/family/deliveries/:id", route((req) => callTool("family_delivery_get", { request_id: req.params.id })));

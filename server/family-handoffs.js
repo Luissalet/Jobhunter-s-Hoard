@@ -116,6 +116,28 @@ export const linkApplicationReference = {
   },
 };
 
+export const unlinkApplicationReference = {
+  name: "unlink_application_reference",
+  description: "Quitar un vínculo de la candidatura. Remove a family reference from the application.",
+  schema: z.object({ jobId: z.string(), document: ref.pick({ uri: true, locator: true }) }),
+  annotations: writeAnnotations,
+  run({ jobId, document }) {
+    const job = getJob(jobId);
+    if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
+    const parsed = parse(document.uri);
+    if (!parsed) throw new Error("Indica una dirección de familia.");
+    const locator = document.locator || parsed.locator;
+    const records = (job.familyRecords || []).filter(({ document: linked }) => {
+      const address = parse(linked.uri);
+      return address?.uri !== parsed.uri || (linked.locator || address?.locator) !== locator;
+    });
+    if (records.length !== (job.familyRecords?.length || 0)) {
+      updateJob(jobId, { familyRecords: records }, { rollbackOnFailure: true });
+    }
+    return { state: "unlinked", application: { uri: jobUri(jobId), locator: "section:offer" } };
+  },
+};
+
 export const attachApplicationRecord = {
   name: "application_attach_record",
   description: "Vincular un documento de otra aplicación a una candidatura. Attach a family document reference without copying contents.",

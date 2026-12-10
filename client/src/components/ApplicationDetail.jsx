@@ -14,7 +14,7 @@ import { newResponseDraft, responseLabel, responsePayload } from '../employer-re
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
-import FamilyMemorySearch from "./FamilyMemorySearch.jsx";
+import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, familyLanguage, useFamilyArrival, useRelatedCount } from "../family.js";
 
@@ -53,7 +53,6 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
     relatedSection = useRef(null),
     [tab, setTab] = useState(arrival?.section || "offer"),
     [busy, setBusy] = useState(""),
-    [linkMemory, setLinkMemory] = useState(false),
     [notes, setNotes] = useState(job.notes || ""),
     [offerEdit, setOfferEdit] = useState(null),
     [draft, setDraft] = useState(() => draftOf(job)),
@@ -410,19 +409,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>;
               })}</ul>
             </section>}
-            {!offerEdit && <section>
-              <div className="section-heading">
-                <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
-                <button type="button" className="btn-ghost min-h-11" aria-expanded={linkMemory} onClick={() => setLinkMemory(!linkMemory)}>
-                  {familyCopy("Vincular desde memoria", "Link from memory")}
-                </button>
-              </div>
-              {!!job.familyRecords?.length && <ul>{job.familyRecords.map(({ document, purpose }) => {
-                const address = document.locator ? document.uri + "#" + encodeURIComponent(document.locator) : document.uri;
-                return <li key={address}>{purpose && <strong>{purpose}</strong>}<FamilyLinks as="p">{address}</FamilyLinks></li>;
-              })}</ul>}
-              {linkMemory && <FamilyMemorySearch language={familyLanguage()} application={job} onLinked={refresh} />}
-            </section>}
+            {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} />}
             {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>
