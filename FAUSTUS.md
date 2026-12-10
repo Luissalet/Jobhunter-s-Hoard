@@ -32,7 +32,7 @@ send_agenda_milestone y POST /api/jobs/:id/agenda envían una fecha a agenda_put
 
 set_job_deadline y POST /api/jobs/:id/deadline guardan o quitan el último día de presentación. El plazo también se acepta al recibir una oferta y aparece como día completo en la agenda familiar mientras la candidatura siga abierta y sin presentar.
 
-list_employer_responses y GET /api/employer-responses reúnen las respuestas por contexto, con extracto y localizador para abrir el mensaje exacto en Actividad. Admiten el filtro unread. set_employer_response_read y POST /api/jobs/:id/responses/:responseId/read cambian el estado de lectura.
+list_employer_responses y GET /api/employer-responses reúnen las respuestas por contexto, con extracto y localizador para abrir el mensaje exacto en Actividad. Admiten el filtro unread. set_employer_response_read y POST /api/jobs/:id/responses/:responseId/read cambian el estado de lectura. Actividad permite copiar la misma dirección de familia que devuelve el listado.
 
 share_agenda_dates y POST /api/agenda/share envían juntos los hitos seleccionados y devuelven los confirmados, los pendientes y los omitidos.
 

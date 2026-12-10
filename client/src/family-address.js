@@ -7,6 +7,8 @@ const validId = (id) => id && !/[\/\\\x00-\x1f]/.test(id) && id !== "." && id !=
 export const itemUri = (kind, ...ids) => "hoard://jobhunter/" + [kind, ...ids.map(encode)].join("/");
 export const jobUri = (id) => itemUri("job", id);
 export const jobAddress = (id, section) => jobUri(id) + (JOB_SECTIONS.has(section) ? "#section:" + section : "");
+export const responseLocator = (id) => "response:" + id;
+export const jobResponseAddress = (jobId, responseId) => jobUri(jobId) + "#" + responseLocator(responseId);
 export const jobHash = (id) => "#/job/" + encode(id);
 
 export function targetFromHash(hash = globalThis.location?.hash || "") {

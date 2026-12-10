@@ -1,4 +1,4 @@
-import { jobUri } from "./family-address.js";
+import { jobResponseAddress, responseLocator } from "./family-address.js";
 
 export const RESPONSE_KINDS = [
   ['ack', 'Acuse de recibo'], ['info_request', 'Petición de información'],
@@ -17,14 +17,13 @@ export function responseLabel(kind, language) {
 
 export function applicationResponses(jobs) {
   return jobs.flatMap((job) => (job.responses || []).map((response) => {
-    const locator = "response:" + response.id;
     const evidence = String(response.evidence ?? "").replace(/\s+/g, " ").trim();
     return {
       jobId: job.id, responseId: response.id, contextId: job.contextId,
       title: job.title, company: job.company, kind: response.kind, receivedAt: response.receivedAt,
       readAt: response.readAt || null,
       excerpt: evidence.length > 160 ? evidence.slice(0, 159) + "…" : evidence,
-      locator, uri: jobUri(job.id) + "#" + locator,
+      locator: responseLocator(response.id), uri: jobResponseAddress(job.id, response.id),
     };
   })).sort((first, second) => Date.parse(second.receivedAt) - Date.parse(first.receivedAt));
 }
