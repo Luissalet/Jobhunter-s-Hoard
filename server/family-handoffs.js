@@ -61,7 +61,7 @@ export function receiveHandoff(tool, args, target, makeChange) {
 export const captureFamilyOffer = {
   name: "application_capture_offer",
   description: "Recibir una oferta de otra aplicación y conservar su referencia de origen. Capture a job offer with its family source.",
-  schema: z.object({ ...handoff, payload: z.object({ offer: jobSchema }) }),
+  schema: z.object({ ...handoff, project: ref.optional(), payload: z.object({ offer: jobSchema }) }),
   annotations: writeAnnotations,
   run(args) {
     const { request_id, origin, project, scope, payload: { offer } } = args;
