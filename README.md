@@ -28,7 +28,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - Offers sent by other apps retain a **Family source** link. When the application already exists, the source is added and the saved application data is kept.
 - **Documentos vinculados** (Linked documents) displays references received from other apps. Search memory and link a result from the application itself. Each reference opens at its source.
 - **Guardar oferta en la memoria central** (Save job to central memory) publishes the selected job title and company with a link back to its application.
-- **Buscar en la memoria central** (Search central memory) finds companies or topics, previews excerpts, and opens results in their original app. Press Ctrl+K in the applications list to focus the search.
+- **Buscar en la memoria central** (Search central memory) finds companies or topics, previews excerpts, and opens results in their original app. Press Ctrl+K in the applications list to focus the search. **Continuar en el Hub** (Continue in the Hub) opens the same query in a separate tab.
 - **Vistas guardadas** (Saved views) restores the filters, search text and order for each application context.
 - Application search matches words in the role and company in any order, with or without accents. **Limpiar filtros** (Clear filters) restores the full list.
 - In **Candidaturas**, select several applications and choose **Programar revisiones** to set their next review at 09:00. The result reports how many dates changed and how many already matched.

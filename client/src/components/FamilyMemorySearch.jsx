@@ -8,7 +8,7 @@ const messages = {
     loading: "Buscando en la memoria central…", retry: "Reintentar",
     empty: "No hay resultados para esta búsqueda.", unnamed: "Elemento sin título",
     unavailable: "La memoria central no está disponible.", error: "La memoria central no ha podido contestar.",
-    preview: "Ver extracto",
+    preview: "Ver extracto", openHub: "Continuar en el Hub",
     cached: "Se muestran los últimos resultados disponibles.", linkError: "No se pudieron cargar los enlaces.",
   },
   en: {
@@ -16,7 +16,7 @@ const messages = {
     loading: "Searching central memory…", retry: "Retry",
     empty: "No results for this search.", unnamed: "Untitled item",
     unavailable: "Central memory is unavailable.", error: "Central memory could not answer.",
-    preview: "Preview excerpt",
+    preview: "Preview excerpt", openHub: "Continue in the Hub",
     cached: "Showing the last available results.", linkError: "Links could not be loaded.",
   },
 };
@@ -86,6 +86,8 @@ export default function FamilyMemorySearch({ language, application, onLinked, fo
       </label>
       <button type="submit" className="btn-primary min-h-11" disabled={!query.trim()}>{text.search}</button>
     </form>
+    {state?.reply?.hubSearch && <a className="text-action inline-flex min-h-11 items-center"
+      href={state.reply.hubSearch} target="_blank" rel="noopener">{text.openHub}</a>}
     {state?.status === "loading" && <p role="status">{text.loading}</p>}
     {failure && <div>
       <p role="alert">{text[state.status]}</p>

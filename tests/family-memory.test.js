@@ -21,7 +21,7 @@ test("central memory search keeps clickable references and reports empty and una
   const args = { query: "example topic" };
   const result = await post(url, args);
   assert.equal(result.status, 200);
-  assert.deepEqual(result.body, { state: "ready", cached: false,
+  assert.deepEqual(result.body, { state: "ready", cached: false, hubSearch: hub.url + "/#hub/search?q=example+topic",
     items: [{ uri, locator: "page:3", title: "Test document", app: "kafka", snippet: "Fixture excerpt" }] });
   assert.deepEqual(hub.state.calls[0].arguments.scope, { sphere: "personal" });
   assert.equal(hub.state.calls[0].arguments.match, "all");
@@ -35,7 +35,9 @@ test("central memory search keeps clickable references and reports empty and una
   const mcp = await client.callTool({ name: "search_family_memory", arguments: args });
   assert.equal(mcp.isError, undefined);
   assert.deepEqual(JSON.parse(mcp.content[0].text), result.body);
-  assert.deepEqual((await post(url, { query: "empty" })).body, { state: "ready", cached: false, items: [] });
+  assert.deepEqual((await post(url, { query: "empty + résumé" })).body, {
+    state: "ready", cached: false, items: [], hubSearch: hub.url + "/#hub/search?q=empty+%2B+r%C3%A9sum%C3%A9",
+  });
 
   hub.state.tools[tool] = () => ({ __error: { status: 503, error: "memory restarting" } });
   assert.match((await post(url, { query: "offline" })).body.state, /^(unavailable|error)$/);

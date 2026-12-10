@@ -12,7 +12,7 @@ La copia completa de Node commons se sincroniza desde Hoard Hub. El puente MCP e
 
 `score_job_fit` guarda el encaje de una oferta requisito por requisito: peso de cada requisito en ese anuncio, de dónde sale el peso (cita literal, estructura o deducción del mercado), si el CV lo cumple con la cita que lo sostiene, y lo que falta. La puntuación la calcula la app con esos pesos; el modelo no escribe el número. Un peso deducido del mercado nunca es crítico ni alto, y un «obligatorio» sin su cita baja a estructural. El resultado incluye las carencias que bloquean con su riesgo en entrevista y su mitigación, y un plan de candidatura derivado de la puntuación. `get_job_fit` lo lee y `rank_jobs_by_fit` ordena las ofertas que ya lo tienen. La ficha de la oferta muestra la tabla por criterio, las carencias y el plan, y el botón «Analizar por criterio» usa el proveedor configurado en Ajustes.
 
-search_family_memory permite consultar la memoria central personal y devuelve referencias de familia, con el localizador y un extracto si están disponibles. Se ejecuta por MCP o POST /api/family/memory/search.
+search_family_memory permite consultar la memoria central personal y devuelve referencias de familia, con el localizador y un extracto si están disponibles. También devuelve la dirección para continuar esa consulta en el Hub. Se ejecuta por MCP o POST /api/family/memory/search.
 
 application_views guarda, lista y quita las vistas por contexto. Cada vista conserva filtros, consulta y orden. GET y POST /api/application-views dan acceso al mismo registro.
 

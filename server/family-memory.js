@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
 import { knowRecall, knowRemember } from "./hoard-commons/fam-services.js";
+import { status } from "./hoard-link.js";
 import { getJob } from "./store.js";
 import { isPrivateJob, jobUri } from "../client/src/family-address.js";
 
@@ -11,9 +12,12 @@ export const searchFamilyMemory = {
   schema: z.object({ query: z.string().trim().min(1) }),
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   async run({ query }) {
+    const hubUrl = new URL("/", status().hub);
+    hubUrl.hash = "hub/search?" + new URLSearchParams({ q: query });
+    const hubSearch = hubUrl.href;
     const reply = await knowRecall(query, { scope: { sphere: "personal" }, match: "all", limit: 12, timeoutS: 5 });
     if (!reply.ok) {
-      return { state: ["app_down", "app_missing"].includes(reply.kind) ? "unavailable" : "error", items: [] };
+      return { state: ["app_down", "app_missing"].includes(reply.kind) ? "unavailable" : "error", items: [], hubSearch };
     }
     const items = new Map();
     for (const hit of reply.result?.hits ?? []) {
@@ -30,7 +34,7 @@ export const searchFamilyMemory = {
         });
       }
     }
-    return { state: "ready", cached: Boolean(reply.cached), items: [...items.values()] };
+    return { state: "ready", cached: Boolean(reply.cached), items: [...items.values()], hubSearch };
   },
 };
 
