@@ -26,6 +26,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - **Record employer response** under **Activity**: log an acknowledgment, information request, rejection, interview, offer or unclassified message with evidence, reception date and time, optional interview date and message reference. Reusing the reference avoids a duplicate. An acknowledgment leaves the status unchanged. Expand the saved entry to read long evidence.
 - Family addresses open a specific application, context, source, answer or letter. An application can open on a specific tab, and a text source can open at a fragment. **Copiar dirección de familia** (Copy family address) copies a link to the current tab.
 - Offers sent by other apps retain a **Family source** link. When the application already exists, the source is added and the saved application data is kept.
+- Offers received from other apps no longer need a research project: `project` is optional when an offer is captured.
 - **Contactos de la candidatura** (Application contacts) lets you find and link people from the family address book and open their original records. You can log a conversation from the application and open it in the address book.
 - Add, reschedule, complete or reopen application tasks from **Actividad** (Activity). Follow-up opens tasks due today or overdue directly. You can share a task as a commitment with a linked contact and open the record in their address book.
 - Add application labels from the details. Select a label in the list to filter and save it as a view.
