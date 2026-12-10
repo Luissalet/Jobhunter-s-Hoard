@@ -22,6 +22,8 @@ application_capture_offer y POST /api/family/application/capture reciben una ofe
 
 find_application_contacts y GET /api/family/people buscan en la agenda de contactos. set_application_contact y POST /api/jobs/:id/contacts vinculan o quitan una persona. La candidatura conserva su nombre y su dirección de familia. log_application_contact y POST /api/jobs/:id/contacts/:personId/interactions registran un resumen en la agenda de contactos con un enlace de vuelta y conservan la referencia confirmada.
 
+archive_application_draft y POST /api/jobs/:id/archive-draft archivan el CV o la carta guardados con un enlace de vuelta a Preparación. La referencia confirmada queda en los documentos vinculados. Repetir la misma versión devuelve la referencia existente.
+
 link_application_reference y POST /api/jobs/:id/references vinculan una dirección de familia pegada en la ficha o un resultado de memoria. Conservan el localizador y la revisión cuando están disponibles. Sus resultados y los de application_attach_record pueden abrir el vínculo exacto con el localizador document:. unlink_application_reference y DELETE /api/jobs/:id/references quitan el vínculo de la candidatura.
 
 application_attach_record vincula a una candidatura un documento recibido por referencia. family_delivery_get recupera el resultado por identificador de petición. HTTP ofrece POST /api/family/application/attach y GET /api/family/deliveries/:id.

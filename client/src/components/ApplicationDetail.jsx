@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
+import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
@@ -460,6 +461,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 onChange={(e) => edit("letterMarkdown", e.target.value)}
               />
             </Field>
+            <ArchiveApplicationDraft job={job} dirty={dirty} refresh={refresh} />
             {draft.answers.map((a, i) => (
               <Field
                 key={i}

@@ -87,7 +87,7 @@ export const captureFamilyOffer = {
   },
 };
 
-function linkedRecords(job, record) {
+export function linkedRecords(job, record) {
   const records = (job.familyRecords || []).slice();
   const index = records.findIndex(({ document }) => document.uri === record.document.uri
     && (document.locator || null) === (record.document.locator || null));
