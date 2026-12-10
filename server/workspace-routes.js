@@ -296,7 +296,7 @@ export function installWorkspaceRoutes(app, port) {
   })));
   app.post("/api/jobs/:id/contacts", route((req) => callTool("set_application_contact", { ...req.body, jobId: req.params.id })));
   app.get("/api/employer-responses", route((req) => callTool("list_employer_responses", {
-    contextId: req.query.contextId, unread: ["1", "true"].includes(req.query.unread),
+    contextId: req.query.contextId, query: req.query.query, unread: ["1", "true"].includes(req.query.unread),
   })));
   app.post("/api/jobs/:id/responses/:responseId/read", route((req) => callTool("set_employer_response_read", {
     jobId: req.params.id, responseId: req.params.responseId, read: req.body?.read,

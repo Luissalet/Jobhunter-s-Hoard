@@ -44,7 +44,7 @@ application_tasks y GET o POST /api/jobs/:id/tasks consultan o cambian las tarea
 
 list_followup_today y GET /api/agenda/today devuelven las prioridades de Hoy con su dirección de familia y los extractos de las respuestas sin leer. Admiten contextId y day. La respuesta incluye hoard://jobhunter/agenda/today. Cambiar today por due, interviews, responses, deadlines, future o unplanned abre esa lista en el contexto activo.
 
-list_employer_responses y GET /api/employer-responses reúnen las respuestas por contexto, con extracto y localizador para abrir el mensaje exacto en Actividad. Admiten el filtro unread. set_employer_response_read y POST /api/jobs/:id/responses/:responseId/read cambian el estado de lectura. Actividad permite copiar la misma dirección de familia que devuelve el listado.
+list_employer_responses y GET /api/employer-responses reúnen las respuestas por contexto, con extracto y localizador para abrir el mensaje exacto en Actividad. Admiten los filtros unread y query. set_employer_response_read y POST /api/jobs/:id/responses/:responseId/read cambian el estado de lectura. Actividad permite copiar la misma dirección de familia que devuelve el listado.
 
 share_agenda_dates y POST /api/agenda/share envían juntos los hitos seleccionados y devuelven los confirmados, los pendientes y los omitidos.
 

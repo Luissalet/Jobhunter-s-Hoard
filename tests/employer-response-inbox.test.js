@@ -62,3 +62,32 @@ test("read status is idempotent and can be filtered or reversed across HTTP and 
   assert.deepEqual(JSON.parse(list.content[0].text), (await json(unread)).body);
   assert.equal(JSON.parse(list.content[0].text).items[0].readAt, null);
 });
+
+test("response search matches the full message and combines with the unread filter", async (t) => {
+  const app = await startServer({ env: { HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role", company: "Example North" })).body;
+  const added = await post(app.base + "/api/jobs/" + job.id + "/responses", {
+    externalId: "example-message", kind: "interview",
+    evidence: "First paragraph. ".repeat(20) + "Próximo contacto de selección",
+    receivedAt: "2030-07-04T10:00:00Z",
+  });
+  const replyId = added.body.response.id;
+  const args = { query: "north entrevista seleccion", unread: true };
+  const pathQuery = app.base + "/api/employer-responses?" + new URLSearchParams(args);
+  const found = (await json(pathQuery)).body;
+  assert.deepEqual(found.items.map(({ responseId }) => responseId), [replyId]);
+  assert.ok(!found.items[0].excerpt.includes("selección"));
+
+  const client = new Client({ name: "response-search-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const reply = await client.callTool({ name: "list_employer_responses", arguments: args });
+  assert.equal(reply.isError, undefined);
+  assert.deepEqual(JSON.parse(reply.content[0].text), found);
+  await post(app.base + "/api/jobs/" + job.id + "/responses/" + replyId + "/read", { read: true });
+  assert.deepEqual((await json(pathQuery)).body.items, []);
+});

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { responseLabel } from "../employer-response.js";
+import { applicationResponses, responseLabel } from "../employer-response.js";
 import { familyReferenceAddress } from "../family-address.js";
 import { FamilyLinks, familyCopy, familyLanguage } from "../family.js";
 
@@ -30,12 +30,14 @@ export function useResponseReads({ openDetail, replaceJob }) {
   return { updating, error, open, mark };
 }
 
-export default function EmployerResponseInbox({ responses, reads }) {
+export default function EmployerResponseInbox({ jobs, responses, reads }) {
   const language = familyLanguage();
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [query, setQuery] = useState("");
   const { updating, error, open, mark } = reads;
-  const unread = responses.filter((entry) => !entry.readAt);
-  const shown = unreadOnly ? unread : responses;
+  const searched = query.trim() ? applicationResponses(jobs, { query }) : responses;
+  const unread = searched.filter((entry) => !entry.readAt);
+  const shown = unreadOnly ? unread : searched;
 
   if (!responses.length) return <div className="section-empty">
     <h2>{familyCopy("Todavía no hay respuestas", "No responses yet")}</h2>
@@ -43,12 +45,21 @@ export default function EmployerResponseInbox({ responses, reads }) {
   </div>;
 
   return <section aria-label={familyCopy("Respuestas de empresas", "Employer responses")} className="agenda-list">
-    <label className="selection-toggle min-h-11">
-      <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
-      {familyCopy("Solo sin leer", "Unread only")} ({unread.length})
-    </label>
+    <div className="response-inbox-tools">
+      <label className="search-field">
+        <input type="search" aria-label={familyCopy("Buscar respuestas", "Search responses")}
+          placeholder={familyCopy("Empresa, puesto o palabras del mensaje", "Company, role or words in the message")}
+          value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label className="selection-toggle min-h-11">
+        <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
+        {familyCopy("Solo sin leer", "Unread only")} ({unread.length})
+      </label>
+    </div>
     {error && <p role="alert">{familyCopy("No se pudo cambiar el estado de lectura.", "Could not change the read status.")}</p>}
-    {!shown.length && <p role="status">{familyCopy("No quedan respuestas sin leer.", "No unread responses left.")}</p>}
+    {!shown.length && <p role="status">{query.trim()
+      ? familyCopy("No hay respuestas que coincidan.", "No responses match your search.")
+      : familyCopy("No quedan respuestas sin leer.", "No unread responses left.")}</p>}
     {shown.map((entry) => <article className="agenda-row" key={entry.uri}>
       <div className="min-w-0">
         <strong>{responseLabel(entry.kind, language)}</strong>

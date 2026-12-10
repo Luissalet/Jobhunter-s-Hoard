@@ -1,4 +1,5 @@
 import { jobResponseAddress, responseLocator } from "./family-address.js";
+import { jobSearchTerms, matchesJobSearch } from "./job-search.js";
 
 export const RESPONSE_KINDS = [
   ['ack', 'Acuse de recibo'], ['info_request', 'Petición de información'],
@@ -15,18 +16,22 @@ export function responseLabel(kind, language) {
   return (language === "en" ? englishLabels : spanishLabels)[kind] || kind;
 }
 
-export function applicationResponses(jobs) {
-  return jobs.flatMap((job) => (job.responses || []).map((response) => {
-    const evidence = String(response.evidence ?? "").replace(/\s+/g, " ").trim();
-    return {
-      jobId: job.id, responseId: response.id, contextId: job.contextId,
-      title: job.title, company: job.company, kind: response.kind, receivedAt: response.receivedAt,
-      readAt: response.readAt || null,
-      ...(response.source && { source: response.source }),
-      excerpt: evidence.length > 160 ? evidence.slice(0, 159) + "…" : evidence,
-      locator: responseLocator(response.id), uri: jobResponseAddress(job.id, response.id),
-    };
-  })).sort((first, second) => Date.parse(second.receivedAt) - Date.parse(first.receivedAt));
+export function applicationResponses(jobs, { query = "", unread = false } = {}) {
+  const terms = jobSearchTerms(query);
+  return jobs.flatMap((job) => (job.responses || [])
+    .filter((response) => (!unread || !response.readAt) && matchesJobSearch(terms, job.company, job.title,
+      response.evidence, responseLabel(response.kind, "es"), responseLabel(response.kind, "en")))
+    .map((response) => {
+      const evidence = String(response.evidence ?? "").replace(/\s+/g, " ").trim();
+      return {
+        jobId: job.id, responseId: response.id, contextId: job.contextId,
+        title: job.title, company: job.company, kind: response.kind, receivedAt: response.receivedAt,
+        readAt: response.readAt || null,
+        ...(response.source && { source: response.source }),
+        excerpt: evidence.length > 160 ? evidence.slice(0, 159) + "…" : evidence,
+        locator: responseLocator(response.id), uri: jobResponseAddress(job.id, response.id),
+      };
+    })).sort((first, second) => Date.parse(second.receivedAt) - Date.parse(first.receivedAt));
 }
 
 export function newResponseDraft() {

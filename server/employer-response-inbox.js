@@ -5,11 +5,10 @@ import { applicationResponses } from "../client/src/employer-response.js";
 export const listEmployerResponses = {
   name: "list_employer_responses",
   description: "Consultar las respuestas registradas, de más reciente a más antigua, y abrir cada una por su dirección. List recorded employer messages in chronological order.",
-  schema: z.object({ contextId: z.string().optional(), unread: z.boolean().optional() }),
+  schema: z.object({ contextId: z.string().optional(), unread: z.boolean().optional(), query: z.string().optional() }),
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  run: ({ contextId, unread }) => ({
-    items: applicationResponses(listJobs().filter((job) => !contextId || job.contextId === contextId))
-      .filter((entry) => !unread || !entry.readAt),
+  run: ({ contextId, unread, query }) => ({
+    items: applicationResponses(listJobs().filter((job) => !contextId || job.contextId === contextId), { unread, query }),
   }),
 };
 

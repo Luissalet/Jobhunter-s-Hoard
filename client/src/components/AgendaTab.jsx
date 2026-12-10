@@ -64,7 +64,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     {view === "today" ? <FollowupToday summary={followupToday(jobs, groups, groups.responses)} openDetail={openDetail} reads={reads}
       busy={busy} onComplete={complete} onPostpone={(id) => postpone(id, 1)}
       onTaskDone={(id, taskId) => save(id, () => api.applicationTasks(id, { action: "complete", taskId }), refresh)} />
-      : view === "responses" ? <EmployerResponseInbox responses={groups.responses} reads={reads} />
+      : view === "responses" ? <EmployerResponseInbox jobs={jobs} responses={groups.responses} reads={reads} />
       : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} /> : <>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
     {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id}>
