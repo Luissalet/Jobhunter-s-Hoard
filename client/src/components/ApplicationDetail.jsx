@@ -14,6 +14,7 @@ import { newResponseDraft, responseLabel, responsePayload } from '../employer-re
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
+import ApplicationContacts from "./ApplicationContacts.jsx";
 import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, familyLanguage, useFamilyArrival, useRelatedCount } from "../family.js";
@@ -412,6 +413,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
               })}</ul>
             </section>}
             {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} />}
+            {!offerEdit && <ApplicationContacts job={job} refresh={refresh} />}
             {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>
