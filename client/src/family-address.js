@@ -21,6 +21,7 @@ export function documentLocator(document) {
 export const jobDocumentAddress = (jobId, document) => jobUri(jobId) + "#" + documentLocator(document);
 export const taskLocator = (id) => "task:" + id;
 export const jobTaskAddress = (jobId, taskId) => jobUri(jobId) + "#" + taskLocator(taskId);
+export const familyReferenceAddress = ({ uri, locator }) => locator ? uri + "#" + encodeURIComponent(locator) : uri;
 export const jobHash = (id) => "#/job/" + encode(id);
 export const agendaHash = (view) => "#/agenda/" + encode(view);
 export const agendaAddress = (view) => itemUri("agenda", view);

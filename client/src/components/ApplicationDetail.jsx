@@ -16,7 +16,7 @@ import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
-import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
+import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import ApplicationContacts from "./ApplicationContacts.jsx";
 import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
@@ -648,7 +648,10 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
                       : r.evidence}
                   </p>
                   {r.evidence.length > 280 && <details className="response-evidence"><summary>Leer respuesta completa</summary><p className="preserve-lines">{r.evidence}</p></details>}
-                  {r.externalId && <p className="response-reference">Referencia: {r.externalId}</p>}
+                  {r.source ? <p className="response-reference break-all">
+                    {familyCopy("Origen de la respuesta", "Message source")}{" "}
+                    <FamilyLinks as="span">{familyReferenceAddress(r.source)}</FamilyLinks>
+                  </p> : r.externalId && <p className="response-reference">Referencia: {r.externalId}</p>}
                   {r.interviewAt && (
                     <p>
                       Entrevista: {new Date(r.interviewAt).toLocaleString("es-ES")}

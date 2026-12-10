@@ -3,7 +3,7 @@ import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
 import { completeJobReview, scheduleJobReviewsTool } from "./job-review-tool.js";
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
-import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyDeliveryGet, linkApplicationReference, unlinkApplicationReference } from "./family-handoffs.js";
+import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, captureFamilyResponse, familyDeliveryGet, linkApplicationReference, unlinkApplicationReference } from "./family-handoffs.js";
 import { findApplicationContacts, logApplicationContact, setApplicationContact } from "./application-contacts.js";
 import { interviewNotes } from "./interview-notes.js";
 import { archiveApplicationDraft } from "./application-archive.js";
@@ -87,6 +87,7 @@ export const TOOLS = [
   retryPendingAgenda,
   attachApplicationRecord,
   captureFamilyOffer,
+  captureFamilyResponse,
   linkApplicationReference,
   unlinkApplicationReference,
   applyAgendaChange,

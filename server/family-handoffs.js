@@ -1,10 +1,10 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
 import { addJob, findDuplicate, getJob, listJobs, updateJob } from "./store.js";
-import { jobSchema } from "./applications.js";
+import { employerResponseSchema, jobSchema, planEmployerResponse } from "./applications.js";
 import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
-import { documentLocator, jobUri } from "../client/src/family-address.js";
+import { documentLocator, jobUri, responseLocator } from "../client/src/family-address.js";
 
 const text = z.string().trim().min(1);
 export const ref = z.object({ uri: text, locator: text.optional(), revision: text });
@@ -150,6 +150,27 @@ export const attachApplicationRecord = {
       const record = { document, purpose, origin: args.origin, project: args.project, scope: args.scope };
       return { locator: documentLocator(document), patch: { familyRecords: linkedRecords(job, record) },
         details: { document, purpose } };
+    });
+  },
+};
+
+export const captureFamilyResponse = {
+  name: "application_capture_response",
+  description: "Recibir una respuesta de empresa y devolver la dirección del mensaje exacto. Capture an employer response from its source.",
+  schema: z.object({ ...handoff,
+    payload: z.object({ application: ref, response: employerResponseSchema.omit({ externalId: true }) }) }),
+  annotations: writeAnnotations,
+  run(args) {
+    const { application, response } = args.payload;
+    return receiveHandoff(this.name, args, application, (job) => {
+      const parsed = parse(args.origin.uri);
+      if (!parsed) return { error: "invalid_response_address" };
+      const locator = args.origin.locator || parsed.locator;
+      const source = { uri: parsed.uri, revision: args.origin.revision, ...(locator && { locator }) };
+      const externalId = "family:" + createHash("sha256").update(JSON.stringify([source.uri, locator])).digest("hex");
+      const change = planEmployerResponse(job, { ...response, externalId }, source);
+      return { patch: change.patch || {}, locator: responseLocator(change.response.id),
+        details: { source: change.response.source, applied: change.applied } };
     });
   },
 };

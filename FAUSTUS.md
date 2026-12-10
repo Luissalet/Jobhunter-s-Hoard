@@ -26,6 +26,8 @@ archive_application_draft y POST /api/jobs/:id/archive-draft archivan el CV o la
 
 link_application_reference y POST /api/jobs/:id/references vinculan una dirección de familia pegada en la ficha o un resultado de memoria. Conservan el localizador y la revisión cuando están disponibles. Sus resultados y los de application_attach_record pueden abrir el vínculo exacto con el localizador document:. unlink_application_reference y DELETE /api/jobs/:id/references quitan el vínculo de la candidatura.
 
+application_capture_response y POST /api/family/application/response reciben una respuesta y devuelven un acuse con el localizador del mensaje. La referencia de origen se conserva en Actividad y en la bandeja.
+
 application_attach_record vincula a una candidatura un documento recibido por referencia. family_delivery_get recupera el resultado por identificador de petición. HTTP ofrece POST /api/family/application/attach y GET /api/family/deliveries/:id.
 
 publish_job_to_memory escribe el puesto y la empresa de una oferta seleccionada en la memoria central personal. Usa la dirección de la candidatura y una clave de idempotencia por contenido. Su equivalente es POST /api/jobs/:id/publish.

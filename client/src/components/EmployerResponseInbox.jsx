@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { api } from "../api.js";
 import { responseLabel } from "../employer-response.js";
-import { familyCopy, familyLanguage } from "../family.js";
+import { familyReferenceAddress } from "../family-address.js";
+import { FamilyLinks, familyCopy, familyLanguage } from "../family.js";
 
 export function useResponseReads({ openDetail, replaceJob }) {
   const [updating, setUpdating] = useState({});
@@ -54,6 +55,9 @@ export default function EmployerResponseInbox({ responses, reads }) {
         {!entry.readAt && <span className="status-badge ml-2">{familyCopy("Sin leer", "Unread")}</span>}
         <p>{[entry.company, entry.title].filter(Boolean).join(" · ")}</p>
         <p className="supporting-copy break-words">{entry.excerpt}</p>
+        {entry.source && <p className="supporting-copy break-all">
+          {familyCopy("Origen", "Source")}{" "}<FamilyLinks as="span">{familyReferenceAddress(entry.source)}</FamilyLinks>
+        </p>}
       </div>
       <time dateTime={entry.receivedAt}>
         {new Date(entry.receivedAt).toLocaleString(language === "es" ? "es-ES" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}

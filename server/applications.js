@@ -308,25 +308,26 @@ const KIND_TO_STATUS = { rejection: "rejected", interview: "interview", offer: "
 export function recordEmployerResponse(jobId, input) {
   const job = store.getJob(jobId);
   if (!job) throw Error("La oferta no existe.");
-  const value = employerResponseSchema.parse(input);
+  const { patch, ...result } = planEmployerResponse(job, employerResponseSchema.parse(input));
+  return { job: patch ? store.updateJob(jobId, patch) : job, ...result };
+}
+
+export function planEmployerResponse(job, value, source) {
   const responses = job.responses || [];
   const existingIndex = responses.findIndex((r) => r.externalId === value.externalId);
   if (existingIndex >= 0) {
     const existing = responses[existingIndex];
-    // Idempotente: repetir el mismo externalId no cambia nada, salvo que la
-    // llamada anterior se cortó antes de guardar el evento de calendario.
-    if (value.calendarEventId && !existing.calendarEventId) {
-      const linked = { ...existing, calendarEventId: value.calendarEventId };
+    // Replays preserve message content and fill in missing or updated references.
+    const calendarEventId = value.calendarEventId && !existing.calendarEventId ? value.calendarEventId : null;
+    const sourceChanged = source && source.revision !== existing.source?.revision;
+    if (calendarEventId || sourceChanged) {
+      const linked = { ...existing, ...(calendarEventId && { calendarEventId }), ...(sourceChanged && { source }) };
       const next = responses.slice();
       next[existingIndex] = linked;
-      return {
-        job: store.updateJob(jobId, { responses: next }),
-        applied: true,
-        reason: "calendar event linked",
-        response: linked,
-      };
+      return { patch: { responses: next }, applied: true,
+        reason: calendarEventId ? "calendar event linked" : "source linked", response: linked };
     }
-    return { job, applied: false, reason: "already recorded", response: existing };
+    return { applied: false, reason: "already recorded", response: existing };
   }
   const response = {
     id: crypto.randomUUID(),
@@ -339,6 +340,7 @@ export function recordEmployerResponse(jobId, input) {
     calendarEventId: value.calendarEventId ?? null,
     notes: value.notes ?? "",
     recordedAt: new Date().toISOString(),
+    ...(source && { source }),
   };
   const patch = { responses: [...responses, response] };
   const lastHistoryAt = job.history?.at(-1)?.at;
@@ -366,7 +368,7 @@ export function recordEmployerResponse(jobId, input) {
   if (nextStatus) patch.status = nextStatus;
   if (value.kind === "interview" && value.interviewAt)
     patch.interviewAt = value.interviewAt;
-  return { job: store.updateJob(jobId, patch), applied: true, response };
+  return { patch, applied: true, response };
 }
 const norm = (s) =>
   String(s || "")

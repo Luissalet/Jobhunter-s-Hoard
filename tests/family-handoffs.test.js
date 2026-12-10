@@ -153,3 +153,37 @@ test("an incoming family offer retains its source and reuses an existing applica
   assert.equal(jobs[0].title, offer.title);
   assert.deepEqual(jobs[0].familyOfferSources.map(source => source.reference), [origin, secondOrigin]);
 });
+
+test("an incoming employer response lands once at its precise address and keeps its source", async (t) => {
+  const app = await startServer({ env: { HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Test role" })).body;
+  const application = { uri: "hoard://jobhunter/job/" + job.id, revision: "initial" };
+  const doc = { uri: "hoard://kafka/document/sample", locator: "page:8", revision: "r1" };
+  const args = { v: 1, request_id: "receive-mail", flow_id: "example",
+    origin: doc, scope: { sphere: "personal" }, project: { uri: "hoard://atlas/project/example", revision: "r1" },
+    payload: { application, response: { kind: "interview", evidence: "Example invitation",
+      receivedAt: "2030-07-04T10:00:00Z", interviewAt: "2030-07-07T10:00:00Z" } } };
+  const endpoint = app.base + "/api/family/application/response";
+  const { body: first } = await post(endpoint, args);
+  assert.equal(first.status, "done");
+  assert.deepEqual(first.details.source, doc);
+  const client = new Client({ name: "employer-response-delivery-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const again = await client.callTool({ name: "application_capture_response", arguments: args });
+  assert.equal(again.isError, undefined);
+  assert.deepEqual(JSON.parse(again.content[0].text), first);
+  const duplicate = await post(endpoint, { ...args, request_id: "new-envelope-same-mail" });
+  assert.equal(duplicate.body.result.locator, first.result.locator);
+  assert.equal(duplicate.body.details.applied, false);
+  const state = (await json(app.base + "/api/state")).body.jobs[0];
+  assert.equal(state.responses.length, 1);
+  assert.equal(state.interviewAt, args.payload.response.interviewAt);
+  const inbox = (await json(app.base + "/api/employer-responses?unread=true")).body.items;
+  assert.equal(inbox[0].uri, application.uri + "#" + first.result.locator);
+  assert.deepEqual(inbox[0].source, doc);
+});
