@@ -274,6 +274,9 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/jobs/:id/archive-draft", route((req) => callTool("archive_application_draft", {
     ...req.body, jobId: req.params.id,
   })));
+  app.post("/api/jobs/:id/tasks/:taskId/commitment", route((req) => callTool("share_application_task", {
+    ...req.body, jobId: req.params.id, taskId: req.params.taskId,
+  })));
   app.get("/api/jobs/:id/tasks", route((req) => callTool("application_tasks", { jobId: req.params.id })));
   app.post("/api/jobs/:id/tasks", route((req) => callTool("application_tasks", { ...req.body, jobId: req.params.id })));
   app.post("/api/jobs/:id/pin", route(async (req) => presentAgendaSync(await callTool("set_job_pin", {

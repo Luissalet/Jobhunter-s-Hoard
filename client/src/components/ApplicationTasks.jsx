@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { api } from "../api.js";
 import { familyCopy, familyLanguage, useFamilyArrival } from "../family.js";
+import TaskCommitment from "./TaskCommitment.jsx";
 import { deadlineLabel } from "../job-insights.js";
 
 const blank = { text: "", due: "" };
@@ -82,6 +83,7 @@ export default function ApplicationTasks({ job, refresh, arrival }) {
             if (await change({ action: "remove", taskId: task.id }) && editing === task.id) cancelEdit();
           }}>{familyCopy("Quitar tarea", "Remove task")}</button>
         </div>
+        <TaskCommitment jobId={job.id} task={task} contacts={job.familyContacts || []} refresh={refresh} />
       </li>)}
     </ul>
   </section>;
