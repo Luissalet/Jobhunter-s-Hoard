@@ -1986,6 +1986,8 @@ h2, h3 { color: var(--hoard-text); }
 .agenda-calendar { padding-block: 18px; border-block: 1px solid var(--line); margin-bottom: 20px; min-width: 0; overflow-wrap: anywhere; }
 .agenda-calendar-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .agenda-calendar-heading button { display: inline-flex; align-items: center; gap: 7px; max-width: 100%; white-space: normal; }
+.agenda-share { margin-top: 12px; }
+.agenda-share button { justify-self: start; max-width: 100%; }
 .agenda-calendar-preview { margin-top: 20px; }
 .agenda-calendar-preview h2 { margin: 0; font-size: 20px; }
 .agenda-calendar-events { padding-left: 22px; margin-block: 16px; }

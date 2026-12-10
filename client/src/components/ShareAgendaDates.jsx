@@ -17,7 +17,7 @@ export default function ShareAgendaDates({ jobs, kind, refresh }) {
     }
   }
 
-  return <div className="grid gap-1">
+  return <div className="agenda-share grid gap-1">
     <button type="button" className="btn-ghost min-h-11" disabled={!jobs.length || delivery?.loading} onClick={share}>
       {delivery?.loading ? familyCopy("Compartiendo…", "Sharing…") : familyCopy("Compartir fechas en la agenda familiar", "Share dates in the family agenda")}
     </button>

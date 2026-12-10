@@ -14,7 +14,7 @@ export default function AgendaTab({ jobs, contextId, replaceJob, refresh, openDe
   const [view, setView] = useState("due"), [busy, setBusy] = useState({});
   const groups = { ...agendaGroups(jobs), responses: applicationResponses(jobs) };
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
-  const tabs = [["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["future", "Programadas"], ["unplanned", "Sin próxima acción"], ["responses", familyCopy("Respuestas", "Responses")]];
+  const tabs = [["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["responses", familyCopy("Respuestas", "Responses")], ["future", "Programadas"], ["unplanned", "Sin próxima acción"]];
   const patch = async (job, body) => {
     setBusy((b) => ({ ...b, [job.id]: true }));
     try {
