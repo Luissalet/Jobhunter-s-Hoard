@@ -30,6 +30,8 @@ reschedule_job_interview y POST /api/jobs/:id/interview cambian la fecha de entr
 
 send_agenda_milestone y POST /api/jobs/:id/agenda envían una fecha a agenda_put_milestone. El emisor conserva la referencia confirmada por candidatura y tipo de fecha. Si se aporta un proyecto usa su referencia. En su defecto conserva el proyecto asociado o emplea el contexto de búsqueda como origen de proyecto.
 
+share_agenda_dates y POST /api/agenda/share envían juntos los hitos seleccionados y devuelven los confirmados, los pendientes y los omitidos.
+
 list_pending_agenda y retry_pending_agenda consultan y reintentan los envíos de agenda, incluidos los que todavía no tienen un recordatorio confirmado. Sus equivalentes HTTP son GET /api/agenda/pending y POST /api/agenda/pending/retry.
 
 Al modificar una fecha enlazada, JobHunter conserva el cambio local y actualiza la agenda en segundo plano. Actividad muestra los cambios pendientes y permite reintentar el envío.

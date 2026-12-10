@@ -273,6 +273,7 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/jobs/:id/agenda", route((req) => callTool("send_agenda_milestone", { ...req.body, jobId: req.params.id })));
   app.get("/api/application-views", route((req) => callTool("application_views", { ...req.query, action: "list" })));
   app.post("/api/application-views", route((req) => callTool("application_views", req.body)));
+  app.post("/api/agenda/share", route((req) => callTool("share_agenda_dates", req.body)));
   app.get("/api/agenda/pending", route((req) => callTool("list_pending_agenda", req.query)));
   app.post("/api/agenda/pending/retry", route((req) => callTool("retry_pending_agenda", req.body)));
   app.post("/api/family/agenda/change", route((req) => callTool("agenda_apply_change", req.body)));

@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useCopilotContext } from '../copilot-hooks.js';
 import Icon from './Icon.jsx';
+import ShareAgendaDates from './ShareAgendaDates.jsx';
 
 const types = { utc: 'Instante UTC', floating: 'Hora flotante · zona de la agenda de destino', date: 'Día completo' };
 const reasons = { not_found: 'La candidatura ya no existe', missing_date: 'Sin fecha guardada', invalid_date: 'Fecha guardada no válida' };
 
-export default function AgendaCalendar({ jobs, view, label }) {
+export default function AgendaCalendar({ jobs, view, label, refresh }) {
   const [state, setState] = useState(null);
   const sequence = useRef(0);
   const signature = JSON.stringify([view, jobs.map(job => [job.id, job.updatedAt, job.nextActionAt, job.interviewAt])]);
@@ -45,6 +46,7 @@ export default function AgendaCalendar({ jobs, view, label }) {
       <div><strong>Fechas de {label.toLocaleLowerCase('es-ES')}</strong><p className="supporting-copy">{jobs.length} {jobs.length === 1 ? 'candidatura visible' : 'candidaturas visibles'}. Sólo se exporta {kind === 'interview' ? 'la fecha de entrevista' : 'la próxima revisión'} guardada.</p></div>
       <button type="button" className="btn-ghost" disabled={!jobs.length || visible?.loading} onClick={prepare}><Icon name="calendar" />{visible?.loading ? 'Preparando…' : 'Llevar estas fechas al calendario'}</button>
     </div>
+    <ShareAgendaDates jobs={jobs} kind={kind} refresh={refresh} />
     {visible && <div className="agenda-calendar-preview">
       <div className="agenda-calendar-heading"><h2>Vista previa del archivo</h2><button type="button" className="text-action" onClick={close}>Cerrar vista previa</button></div>
       {visible.loading && <p role="status">Leyendo las fechas guardadas…</p>}

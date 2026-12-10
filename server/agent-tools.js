@@ -5,7 +5,7 @@ import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyDeliveryGet, linkApplicationReference } from "./family-handoffs.js";
 import { applicationViews } from "./application-views.js";
-import { listPendingAgenda, retryPendingAgenda, sendAgendaMilestone } from "./agenda-send.js";
+import { listPendingAgenda, retryPendingAgenda, sendAgendaMilestone, shareAgendaDates } from "./agenda-send.js";
 import { familyAgendaTool, rescheduleJobInterview } from "./family-agenda.js";
 import { userError } from "./errors.js";
 import { rememberAnswer, answerSchema } from "./answer-library.js";
@@ -63,6 +63,7 @@ export const TOOLS = [
   familyAgendaTool,
   rescheduleJobInterview,
   sendAgendaMilestone,
+  shareAgendaDates,
   listPendingAgenda,
   applicationViews,
   retryPendingAgenda,

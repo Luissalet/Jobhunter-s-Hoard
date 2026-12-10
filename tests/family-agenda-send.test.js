@@ -143,3 +143,38 @@ test("the first pending agenda delivery survives restart and retries with the sa
   assert.equal(hub.state.calls[1].arguments.request_id, old);
   assert.equal((await json(app.base + "/api/state")).body.jobs[0].familyAgendaLinks.interview.reference.uri, destination);
 });
+
+test("selected milestones share as a batch and a retry does not duplicate confirmed entries", async (t) => {
+  const hub = await startFakeHub();
+  t.after(() => hub.stop());
+  const tool = "people.agenda_put_milestone";
+  hub.state.tools[tool] = ({ origin, payload }) => payload.caption.includes("Unavailable")
+    ? { __error: { status: 503, error: "fixture offline" } }
+    : { status: "done", result: { uri: "hoard://people/reminder/" + origin.uri.split("/").at(-1), revision: "saved" } };
+  const app = await startServer({ env: { HOARD_HUB_URL: hub.url, HOARD_EVENTS: "0" } });
+  t.after(() => app.stop());
+  const job = async (title) => (await post(app.base + "/api/jobs", { title })).body;
+  const first = await job("Test interview");
+  const second = await job("Unavailable interview");
+  const noDate = await job("Unscheduled interview");
+  for (const { id } of [first, second]) {
+    await post(app.base + "/api/jobs/" + id + "/interview", { interviewAt: "2031-02-02T10:00:00Z" });
+  }
+  const args = { jobIds: [first.id, second.id, first.id, noDate.id], key: "interview" };
+  const result = await post(app.base + "/api/agenda/share", args);
+  assert.equal(result.status, 200);
+  assert.deepEqual([result.body.sent, result.body.pending, result.body.omitted], [1, 1, 1]);
+  assert.equal(hub.state.calls.length, 2);
+
+  const client = new Client({ name: "agenda-batch-test", version: "1" });
+  t.after(() => client.close());
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [path.join(root, "server/mcp.js")],
+    env: { ...process.env, JOBHUNT_URL: app.base, JOBHUNT_DATA_DIR: app.data, HOARD_EVENTS: "0" },
+  }));
+  const again = await client.callTool({ name: "share_agenda_dates", arguments: args });
+  assert.equal(again.isError, undefined);
+  assert.deepEqual(JSON.parse(again.content[0].text), result.body);
+  assert.equal(hub.state.calls.length, 3);
+  assert.equal(hub.state.calls.filter(({ arguments: { origin } }) => origin.uri.endsWith(first.id)).length, 1);
+});

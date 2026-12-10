@@ -32,6 +32,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - **Vistas guardadas** (Saved views) restores the filters, search text and order for each application context.
 - Application search matches words in the role and company in any order, with or without accents. **Limpiar filtros** (Clear filters) restores the full list.
 - In **Candidaturas**, select several applications and choose **Programar revisiones** to set their next review at 09:00. The result reports how many dates changed and how many already matched.
+- **Compartir fechas en la agenda familiar** (Share dates in the family agenda) shares interviews or reviews from the current Follow-up view together.
 - **Envíos de agenda** (Agenda deliveries) in Follow-up lists pending milestones for the current context and lets you retry them together or open an application.
 - From **Actividad** (Activity), send a review or interview to the destination agenda. The application links to the confirmed reminder and sends subsequent date changes automatically.
 - **Abrir agenda de la familia** (Open family agenda) shows active job reviews and interviews alongside dates from other apps. Each date links to its application activity. Changes received through the agenda integration update that same date.

@@ -124,3 +124,19 @@ export const retryPendingAgenda = {
     return { sent: results.filter(({ state }) => state === "saved").length, items: pendingAgenda(contextId) };
   },
 };
+
+export const shareAgendaDates = {
+  name: "share_agenda_dates",
+  description: "Compartir las revisiones o entrevistas seleccionadas en la agenda familiar. Share selected dates in the family agenda.",
+  schema: z.object({ jobIds: z.array(z.string()), key: z.enum(["review", "interview"]) }),
+  annotations: { ...writeAnnotations, openWorldHint: true },
+  async run({ jobIds, key }) {
+    const items = await Promise.all([...new Set(jobIds)].map(async (jobId) => {
+      const result = await sendAgendaMilestone.run({ jobId, key }).catch(() => ({ state: "error" }));
+      return { jobId, ...result };
+    }));
+    const sent = items.filter(({ state }) => state === "saved").length;
+    const omitted = items.filter(({ state }) => state === "missing" || state === "no_date").length;
+    return { sent, omitted, pending: items.length - sent - omitted, items };
+  },
+};
