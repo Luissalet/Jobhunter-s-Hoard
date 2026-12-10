@@ -15,6 +15,7 @@ const paths = {
   file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6",
   upload: "M12 16V3M7 8l5-5 5 5M4 15v6h16v-6",
   check: "M5 12l4 4L19 6",
+  pin: "M9 3h6l-1 6 3 3v2H7v-2l3-3-1-6zM12 14v7",
   external: "M14 3h7v7M21 3L10 14M10 3H3v18h18v-7",
 };
 export default function Icon({ name, ...props }) {

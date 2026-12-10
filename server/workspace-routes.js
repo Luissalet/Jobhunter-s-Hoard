@@ -274,6 +274,9 @@ export function installWorkspaceRoutes(app, port) {
   app.post("/api/jobs/:id/archive-draft", route((req) => callTool("archive_application_draft", {
     ...req.body, jobId: req.params.id,
   })));
+  app.post("/api/jobs/:id/pin", route(async (req) => presentAgendaSync(await callTool("set_job_pin", {
+    jobId: req.params.id, pinned: req.body?.pinned,
+  }))));
   app.post("/api/jobs/:id/deadline", route((req) => callTool("set_job_deadline", { ...req.body, jobId: req.params.id })));
   app.get("/api/jobs/:id/interview/notes", route((req) => callTool("application_interview_notes", { jobId: req.params.id })));
   app.post("/api/jobs/:id/interview/notes", route((req) => callTool("application_interview_notes", { ...req.body, jobId: req.params.id })));
@@ -318,6 +321,7 @@ export function installWorkspaceRoutes(app, port) {
   app.post('/api/jobs/compare', route(req => callTool('compare_jobs', req.body)));
   app.get("/api/jobs", route((req) => callTool("list_jobs", {
     contextId: req.query.contextId, status: req.query.status, query: req.query.query ?? "",
+    ...(req.query.pinned === undefined ? {} : { pinned: ["true", "1"].includes(req.query.pinned) }),
     ...(req.query.offset === undefined ? {} : { offset: Number(req.query.offset) }),
     ...(req.query.limit === undefined ? {} : { limit: Number(req.query.limit) }),
   })));

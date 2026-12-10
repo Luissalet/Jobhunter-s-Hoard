@@ -164,11 +164,23 @@ export const TOOLS = [
     (a) => searchSources(a.contextId, a.query),
   ),
   tool(
+    "set_job_pin",
+    "Fijar o dejar de fijar una candidatura. Pin or unpin an application.",
+    z.object({ jobId: id, pinned: z.boolean() }),
+    false,
+    ({ jobId, pinned }) => {
+      const job = store.getJob(jobId);
+      if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
+      return Boolean(job.pinned) === pinned ? job : store.updateJob(jobId, { pinned }, { rollbackOnFailure: true });
+    },
+  ),
+  tool(
     "list_jobs",
     "Listar ofertas y candidaturas de todos los contextos; contextId es un filtro opcional. Paginado; omite documentos extensos.",
     z.object({
       contextId: id.optional(),
       status: z.string().max(30).optional(),
+      pinned: z.boolean().optional(),
       query: z.string().max(300).default(""),
       offset: z.number().int().nonnegative().default(0),
       limit: z.number().int().min(1).max(100).default(40),
@@ -182,6 +194,7 @@ export const TOOLS = [
           (j) =>
             (!a.contextId || j.contextId === a.contextId) &&
             (!a.status || j.status === a.status) &&
+            (a.pinned === undefined || Boolean(j.pinned) === a.pinned) &&
             matchesJobSearch(terms, j.company, j.title, j.url),
         );
       return {
@@ -195,6 +208,7 @@ export const TOOLS = [
             title: j.title,
             company: j.company,
             deadlineAt: j.deadlineAt || null,
+            pinned: Boolean(j.pinned),
             url: j.url,
             status: j.status,
             workMode: j.workMode,

@@ -12,6 +12,7 @@ import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../cop
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
 import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
+import PinApplication from "./PinApplication.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
@@ -51,7 +52,7 @@ const draftOf = (job) =>
     lang: job.lang || "es",
   };
 const offerForm = (job) => ({ title: job.title, company: job.company || "", location: job.location || "", workMode: job.workMode || "unknown", salary: job.salary || "", url: job.url || "", description: job.description || "", appliedAt: localDateValue(job.appliedAt) });
-export default function ApplicationDetail({ job, close, notify, refresh, arrival, onDirty }) {
+export default function ApplicationDetail({ job, close, notify, refresh, replaceJob, arrival, onDirty }) {
   const dialog = useRef(null),
     relatedSection = useRef(null),
     [tab, setTab] = useState(arrival?.section || "offer"),
@@ -192,6 +193,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
           {job.company} · {job.location || modeLabel(job.workMode)}
         </p>
         <div className="detail-actions">
+          <PinApplication job={job} replaceJob={replaceJob} notify={notify} />
           {(job.applyUrl || job.url) && (
             <a
               className="btn-primary"

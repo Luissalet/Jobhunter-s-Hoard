@@ -244,6 +244,7 @@ export default function App() {
               add={() => setAdding(true)}
               openDetail={openDetail}
               navigate={navigate}
+              replaceJob={replaceJob}
               refresh={refresh}
               notify={notify}
             />
@@ -335,6 +336,7 @@ export default function App() {
           key={detailId}
           job={state.jobs.find((j) => j.id === detailId)}
           close={closeDetail}
+          replaceJob={replaceJob}
           arrival={address?.kind === "job" ? address : null}
           onDirty={setDetailPending}
           notify={notify}

@@ -6,6 +6,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
 import PlanJobReviews from "./PlanJobReviews.jsx";
+import PinApplication from "./PinApplication.jsx";
 import SavedApplicationViews from "./SavedApplicationViews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
@@ -19,6 +20,7 @@ export const modeLabel = (m) =>
   })[m] || "Por confirmar";
 const filters = [
   ["all", "Todas"],
+  ["pinned", "Fijadas"],
   ["inbox", "Por explorar"],
   ["prepared", "Preparadas"],
   ["sent", "Enviadas"],
@@ -33,6 +35,7 @@ export default function ApplicationsTab({
   openDetail,
   navigate,
   refresh,
+  replaceJob,
   notify,
 }) {
   const [filter, setFilter] = useState("all"),
@@ -54,6 +57,7 @@ export default function ApplicationsTab({
     [busy, setBusy] = useState(false);
   const match = (j, f) =>
     f === "all" ||
+    (f === "pinned" && Boolean(j.pinned)) ||
     (f === "inbox" && ["inbox", "interested"].includes(j.status)) ||
     (f === "prepared" && j.status === "tailored") ||
     (f === "sent" &&
@@ -311,7 +315,7 @@ export default function ApplicationsTab({
               aria-pressed={filter === id}
               onClick={() => { setFilter(id); setStatusFilter("all"); }}
             >
-              {label}
+              {id === "pinned" && language === "en" ? "Pinned" : label}
               <span>{jobs.filter((j) => match(j, id)).length}</span>
             </button>
           ))}
@@ -439,19 +443,22 @@ export default function ApplicationsTab({
               key={j.id}
             >
               <input type="checkbox" className="job-checkbox" aria-label={`Seleccionar ${j.title} en ${j.company || "empresa por confirmar"}`} disabled={bulkBusy || saving[j.id]} checked={selected.includes(j.id)} onChange={(e) => setSelected((ids) => e.target.checked ? [...ids, j.id] : ids.filter((id) => id !== j.id))} />
-              <button className="job-identity job-open" onClick={() => openDetail(j.id)}>
-                <span className="company-monogram">
-                  {(j.company || j.title).slice(0, 2).toUpperCase()}
-                </span>
-                <span>
-                  <strong>{j.title}</strong>
-                  <small>
-                    {j.company || "Empresa por confirmar"}
-                    {j.location ? ` · ${j.location}` : ""}
-                  </small>
-                  {hasOpenDeadline(j) && <small>{language === "en" ? "Deadline " : "Plazo "} {deadlineLabel(j.deadlineAt, language)}</small>}
-                </span>
-              </button>
+              <div className="job-main-row">
+                <button className="job-identity job-open" onClick={() => openDetail(j.id)}>
+                  <span className="company-monogram">
+                    {(j.company || j.title).slice(0, 2).toUpperCase()}
+                  </span>
+                  <span>
+                    <strong>{j.title}</strong>
+                    <small>
+                      {j.company || "Empresa por confirmar"}
+                      {j.location ? ` · ${j.location}` : ""}
+                    </small>
+                    {hasOpenDeadline(j) && <small>{language === "en" ? "Deadline " : "Plazo "} {deadlineLabel(j.deadlineAt, language)}</small>}
+                  </span>
+                </button>
+                <PinApplication job={j} replaceJob={replaceJob} notify={notify} />
+              </div>
               <span className="job-mode">{modeLabel(j.workMode)}</span>
               <div className="job-status-control">
                 <select className={`status-badge status-select ${j.status}`} aria-label={`Estado de ${j.title} en ${j.company || "empresa por confirmar"}`} value={j.status} disabled={bulkBusy || saving[j.id]} onChange={(e) => changeStatus(j, e.target.value)}>
