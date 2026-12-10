@@ -4,6 +4,7 @@ import SearchTab from "./components/SearchTab.jsx";
 import AgendaTab from "./components/AgendaTab.jsx";
 import StatsTab from "./components/StatsTab.jsx";
 import SettingsTab from "./components/SettingsTab.jsx";
+import WorkspaceNavigation from "./components/WorkspaceNavigation.jsx";
 import WorkspaceTab from "./components/WorkspaceTab.jsx";
 import ApplicationsTab from "./components/ApplicationsTab.jsx";
 import ConnectionTab from "./components/ConnectionTab.jsx";
@@ -181,22 +182,7 @@ export default function App() {
           </span>
         </a>
         <div className="space-label">Tu espacio de trabajo</div>
-        <nav aria-label="Navegación principal">
-          {NAV.map(([id, label, icon], i) => (
-            <button
-              key={id}
-              aria-current={tab === id ? "page" : undefined}
-              className={`nav-item ${tab === id ? "active" : ""} ${i === 5 ? "nav-secondary" : ""}`}
-              onClick={() => navigate(id)}
-            >
-              <Icon name={icon} />
-              <span>{label}</span>
-              {id === "pipeline" && jobs.length > 0 && (
-                <span className="nav-count">{jobs.length}</span>
-              )}
-            </button>
-          ))}
-        </nav>
+        <WorkspaceNavigation items={NAV} tab={tab} jobCount={jobs.length} navigate={navigate} />
         <div className="sidebar-footer">
           <span className="status-dot" />
           Guardado en este equipo

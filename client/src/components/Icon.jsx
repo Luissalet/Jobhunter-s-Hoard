@@ -12,6 +12,7 @@ const paths = {
   plus: "M12 5v14M5 12h14",
   arrow: "M5 12h14M14 7l5 5-5 5",
   close: "M6 6l12 12M6 18L18 6",
+  menu: "M4 6h16M4 12h16M4 18h16",
   file: "M5 3h9l5 5v13H5zM14 3v6h5M9 13h6M9 17h6",
   upload: "M12 16V3M7 8l5-5 5 5M4 15v6h16v-6",
   check: "M5 12l4 4L19 6",

@@ -53,6 +53,8 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - **Importar hoja**: paste a Google Sheet range or load CSV/TSV (link, company, role, type, status, location, notes, date). A preview shows duplicates and unrecognised states. Import keeps the first row of each duplicate and skips jobs already tracked. For rows without a link, company and role matching ignores differences in case and spacing and preserves accents. Missing historical dates stay unknown. Up to 2,000 rows per import; no continuous sync.
 - CSV export includes work mode and context and neutralises formulas. **Settings** can download and restore a JSON backup with the full application record, settings (including saved provider credentials), profile and contexts. The backup excludes linked source files and the MCP credential.
 
+On mobile, Applications and Follow-up stay in the top navigation. Open **Más** (More) for the other sections.
+
 ## How to run it
 
 Requires Node.js 22.13 or newer. On Windows open **Iniciar Jubhunter's Hoard.cmd**, or run:

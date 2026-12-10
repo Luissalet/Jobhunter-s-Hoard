@@ -53,6 +53,8 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - **Importar hoja**: pega un rango de Google Sheets o carga CSV/TSV (enlace, empresa, puesto, tipo, estado, ubicación, notas, fecha). La vista previa muestra duplicados y estados no reconocidos. La importación conserva la primera fila de cada duplicado y omite las candidaturas ya registradas. Si falta el enlace, la comparación de empresa y puesto unifica los espacios y las mayúsculas y conserva las tildes. Las fechas históricas ausentes quedan desconocidas. Hasta 2.000 filas por importación; sin sincronización continua.
 - La exportación CSV incluye modalidad y contexto y neutraliza las fórmulas. En **Ajustes** puedes descargar y restaurar una copia JSON con el registro completo de candidaturas, ajustes (incluidas las credenciales de proveedores guardadas), perfil y contextos. La copia excluye los archivos fuente enlazados y la credencial MCP.
 
+En móvil, Candidaturas y Seguimiento quedan a mano. Abre **Más** para acceder a las demás secciones.
+
 ## Cómo arrancarlo
 
 Necesita Node.js 22.13 o posterior. En Windows abre **Iniciar Jubhunter's Hoard.cmd**, o ejecuta:
