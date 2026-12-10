@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { familyCopy } from "../family.js";
 import Icon from "./Icon.jsx";
 import { confirmDiscard, useUnsavedChanges } from "../useUnsavedChanges.js";
 import { useOpenDialog } from "../useDialog.js";
@@ -12,12 +13,13 @@ export default function AddJob({ contextId, close, onCreated, notify }) {
       company: "",
       url: "",
       description: "",
+      deadlineAt: "",
       workMode: "unknown",
       contextId,
       source: "manual",
     }),
     [busy, setBusy] = useState(false);
-  const pending = !!(job.title || job.company || job.url || job.description);
+  const pending = !!(job.title || job.company || job.url || job.description || job.deadlineAt);
   useUnsavedChanges(pending);
   const requestClose = () => {
     if (confirmDiscard(pending)) close();
@@ -33,7 +35,7 @@ export default function AddJob({ contextId, close, onCreated, notify }) {
     e.preventDefault();
     setBusy(true);
     try {
-      const j = await api.addJob({ ...job, applyUrl: job.url });
+      const j = await api.addJob({ ...job, applyUrl: job.url, deadlineAt: job.deadlineAt || null });
       onCreated(j);
     } catch (e) {
       notify(e.message);
@@ -107,6 +109,10 @@ export default function AddJob({ contextId, close, onCreated, notify }) {
             <option value="hybrid">Híbrido</option>
             <option value="onsite">Presencial</option>
           </select>
+        </label>
+        <label className="field">
+          <span>{familyCopy("Fecha límite para presentarte", "Application deadline")}</span>
+          <input type="date" value={job.deadlineAt} onChange={(event) => set("deadlineAt", event.target.value)} />
         </label>
         <label className="field">
           <span>Descripción de la oferta</span>

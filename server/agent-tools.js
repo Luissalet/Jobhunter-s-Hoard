@@ -7,7 +7,7 @@ import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyD
 import { listEmployerResponses } from "./employer-response-inbox.js";
 import { applicationViews } from "./application-views.js";
 import { listPendingAgenda, retryPendingAgenda, sendAgendaMilestone, shareAgendaDates } from "./agenda-send.js";
-import { familyAgendaTool, rescheduleJobInterview } from "./family-agenda.js";
+import { familyAgendaTool, rescheduleJobInterview, setJobDeadline } from "./family-agenda.js";
 import { userError } from "./errors.js";
 import { rememberAnswer, answerSchema } from "./answer-library.js";
 import * as store from "./store.js";
@@ -63,6 +63,7 @@ export const TOOLS = [
   publishJobToMemory,
   familyAgendaTool,
   rescheduleJobInterview,
+  setJobDeadline,
   sendAgendaMilestone,
   shareAgendaDates,
   listPendingAgenda,
@@ -180,6 +181,7 @@ export const TOOLS = [
             contextId: j.contextId,
             title: j.title,
             company: j.company,
+            deadlineAt: j.deadlineAt || null,
             url: j.url,
             status: j.status,
             workMode: j.workMode,

@@ -16,6 +16,14 @@ export function searchResultsByFreshness(results, ageDays = 0, sortBy = 'recent'
 }
 export const wasSubmitted = (job) => submittedStatuses.includes(job.status) || validDate(job.appliedAt) || job.history?.some((entry) => submittedStatuses.includes(entry.status));
 export const hasResponse = (job) => ["answered", "interview", "offer", "rejected"].includes(job.status) || job.history?.some((entry) => ["answered", "interview", "offer", "rejected"].includes(entry.status));
+export const hasOpenDeadline = (job) => /^\d{4}-\d{2}-\d{2}$/.test(job.deadlineAt || "")
+  && validDate(job.deadlineAt) && !closedStatuses.includes(job.status) && !wasSubmitted(job);
+
+export function deadlineLabel(value, language) {
+  return new Date(value + "T12:00:00").toLocaleDateString(language === "en" ? "en-GB" : "es-ES",
+    { day: "numeric", month: "short", year: "numeric" });
+}
+
 export function agendaGroups(jobs, now = new Date()) {
   const today = new Date(now); today.setHours(0, 0, 0, 0);
   const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate() + 1);
@@ -23,6 +31,7 @@ export function agendaGroups(jobs, now = new Date()) {
   const active = jobs.filter((j) => !closedStatuses.includes(j.status));
   const ordered = (list, field) => [...list].sort((a, b) => new Date(a[field]) - new Date(b[field]));
   return {
+    deadlines: ordered(active.filter(hasOpenDeadline), "deadlineAt"),
     due: ordered(active.filter((j) => validDate(j.nextActionAt) && new Date(j.nextActionAt) < tomorrow), "nextActionAt"),
     future: ordered(active.filter((j) => validDate(j.nextActionAt) && new Date(j.nextActionAt) >= tomorrow), "nextActionAt"),
     interviews: ordered(active.filter((j) => validDate(j.interviewAt) && new Date(j.interviewAt) >= today && new Date(j.interviewAt) < horizon), "interviewAt"),

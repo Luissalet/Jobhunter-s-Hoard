@@ -8,6 +8,7 @@ import { buildContext, contextFor } from "./context.js";
 export const jobSchema = z
   .object({
     contextId: z.string().optional(),
+    deadlineAt: z.iso.date().nullable().optional(),
     title: z.string().trim().min(1).max(300),
     company: z.string().max(300).default(""),
     url: z.string().max(3000).default(""),

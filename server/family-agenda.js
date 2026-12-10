@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { agendaAnswer, agendaParseWhen } from "./hoard-link.js";
 import { getJob, listJobs, updateJob } from "./store.js";
-import { isPrivateJob, jobUri } from "../client/src/family-address.js";
-import { closedStatuses } from "../client/src/job-insights.js";
+import { isPrivateJob, jobAddress } from "../client/src/family-address.js";
+import { closedStatuses, hasOpenDeadline } from "../client/src/job-insights.js";
 
 function provideAgenda(from, to, sphere) {
   if (sphere && sphere !== "personal") return [];
@@ -13,7 +13,9 @@ function provideAgenda(from, to, sphere) {
     for (const [field, key, kind, label] of [
       ["nextActionAt", "review", "followup", "Revisión"],
       ["interviewAt", "interview", "other", "Entrevista"],
+      ["deadlineAt", "deadline", "deadline", "Plazo de presentación"],
     ]) {
+      if (key === "deadline" && !hasOpenDeadline(job)) continue;
       const start = agendaParseWhen(job[field]);
       if (!start || start.day < from || start.day > to) continue;
       const change = job.familyAgendaChanges?.[key];
@@ -23,7 +25,7 @@ function provideAgenda(from, to, sphere) {
         start: job[field],
         end: change?.start === job[field] ? change.end : undefined,
         kind,
-        url: jobUri(job.id) + "#section:activity",
+        url: jobAddress(job.id, key === "deadline" ? "offer" : "activity"),
         sphere: "personal",
       });
     }
@@ -33,7 +35,7 @@ function provideAgenda(from, to, sphere) {
 
 export const familyAgendaTool = {
   name: "list_family_agenda",
-  description: "Consultar las revisiones y entrevistas de candidaturas abiertas en la agenda familiar. List shared job reviews and interviews.",
+  description: "Consultar revisiones, entrevistas y plazos de presentación de candidaturas abiertas. List shared reviews, interviews and deadlines.",
   schema: z.object({ from: z.string().optional(), to: z.string().optional(), sphere: z.string().optional() }),
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   run: ({ from, to, sphere }) => agendaAnswer(provideAgenda, from, to, sphere),
@@ -49,5 +51,17 @@ export const rescheduleJobInterview = {
     if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
     if (interviewAt !== null && !agendaParseWhen(interviewAt)?.time) throw new Error("Indica una fecha y hora de entrevista.");
     return job.interviewAt === interviewAt ? job : updateJob(jobId, { interviewAt });
+  },
+};
+
+export const setJobDeadline = {
+  name: "set_job_deadline",
+  description: "Guardar o quitar el último día para presentar una candidatura. Set or clear an application deadline.",
+  schema: z.object({ jobId: z.string(), deadlineAt: z.iso.date().nullable() }),
+  annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+  run({ jobId, deadlineAt }) {
+    const job = getJob(jobId);
+    if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, expose: true });
+    return (job.deadlineAt || null) === deadlineAt ? job : updateJob(jobId, { deadlineAt });
   },
 };

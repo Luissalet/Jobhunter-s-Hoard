@@ -1863,6 +1863,10 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .context-notice strong { font-size: 14px; font-weight: 600; }
 .context-notice p { font-size: 13px; color: var(--muted); margin-top: 4px; max-width: 75ch; }
 .agenda-tabs { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+@media (max-width: 430px) {
+  .agenda-tabs { flex-wrap: wrap; }
+  .agenda-tabs button { min-height: 44px; }
+}
 .agenda-row { display: flex; align-items: center; gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .agenda-identity { flex: 1; min-width: 0; display: grid; gap: 5px; text-align: left; }
 .agenda-identity strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }

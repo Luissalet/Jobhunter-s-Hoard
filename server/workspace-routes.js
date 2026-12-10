@@ -269,6 +269,7 @@ export function installWorkspaceRoutes(app, port) {
     "/api/jobs/:id/application",
     route((req) => prepareApplication(req.params.id)),
   );
+  app.post("/api/jobs/:id/deadline", route((req) => callTool("set_job_deadline", { ...req.body, jobId: req.params.id })));
   app.post("/api/jobs/:id/interview", route(async (req) => presentAgendaSync(await callTool("reschedule_job_interview", { ...req.body, jobId: req.params.id }))));
   app.post("/api/jobs/:id/agenda", route((req) => callTool("send_agenda_milestone", { ...req.body, jobId: req.params.id })));
   app.get("/api/employer-responses", route((req) => callTool("list_employer_responses", req.query)));

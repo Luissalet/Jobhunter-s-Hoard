@@ -269,6 +269,10 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
               <Field label="Descripción"><textarea rows="7" value={offerEdit.description} onChange={(e) => setOfferEdit({ ...offerEdit, description: e.target.value })} /></Field>
               <div className="form-actions"><button className="btn-primary" disabled={!!busy || !offerEdit.title.trim()}>{busy === "offer" ? "Guardando…" : "Guardar datos"}</button><button className="btn-ghost" type="button" disabled={!!busy} onClick={() => { setOfferEdit(null); offerBase.current = null; }}>Cancelar</button></div>
             </form>}
+            <Field label={familyCopy("Fecha límite para presentarte", "Application deadline")} type="date"
+              value={job.deadlineAt || ""} disabled={!!busy}
+              onChange={(event) => action("deadline", () => api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/deadline",
+                "POST", { deadlineAt: event.target.value || null }))} />
             <div className="job-facts">
               <span>
                 <small>Modalidad</small>

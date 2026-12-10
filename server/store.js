@@ -210,6 +210,7 @@ export function addJob(data, fields) {
     tags: Array.isArray(data.tags) ? data.tags : [],
     description: data.description || "",
     postedAt: data.postedAt || null,
+    deadlineAt: data.deadlineAt || null,
     status: "inbox",
     notes: "",
     score: null,

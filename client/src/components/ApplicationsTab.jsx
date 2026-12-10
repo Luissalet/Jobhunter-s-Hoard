@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, statusLabel, STATUSES } from "../api.js";
 import Icon from "./Icon.jsx";
-import { wasSubmitted, validDate } from "../job-insights.js";
+import { deadlineLabel, hasOpenDeadline, wasSubmitted, validDate } from "../job-insights.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
@@ -449,6 +449,7 @@ export default function ApplicationsTab({
                     {j.company || "Empresa por confirmar"}
                     {j.location ? ` · ${j.location}` : ""}
                   </small>
+                  {hasOpenDeadline(j) && <small>{language === "en" ? "Deadline " : "Plazo "} {deadlineLabel(j.deadlineAt, language)}</small>}
                 </span>
               </button>
               <span className="job-mode">{modeLabel(j.workMode)}</span>
