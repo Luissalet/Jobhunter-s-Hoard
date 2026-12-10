@@ -16,7 +16,7 @@ search_family_memory permite consultar la memoria central personal y devuelve re
 
 application_views guarda, lista y quita las vistas por contexto. Cada vista conserva filtros, consulta y orden. GET y POST /api/application-views dan acceso al mismo registro.
 
-list_jobs combina términos de empresa, puesto y enlace en cualquier orden y admite consultas sin tildes. GET /api/jobs usa la misma búsqueda. Ambos admiten el filtro pinned. set_job_pin y POST /api/jobs/:id/pin fijan o desfijan una candidatura. En móvil, el menú Más reúne las secciones que siguen a Candidaturas y Seguimiento.
+list_jobs combina términos de empresa, puesto y enlace en cualquier orden y admite consultas sin tildes. GET /api/jobs usa la misma búsqueda. Ambos admiten el filtro pinned. set_job_pin y POST /api/jobs/:id/pin fijan o desfijan una candidatura. En móvil, el menú Más reúne las secciones que siguen a Candidaturas y Seguimiento. Candidaturas permite desplegar sus filtros avanzados y vistas guardadas.
 
 application_capture_offer y POST /api/family/application/capture reciben una oferta y conservan la referencia de la aplicación que la envió. Devuelven la candidatura creada o encontrada y su recibo confirmado.
 

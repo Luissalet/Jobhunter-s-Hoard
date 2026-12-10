@@ -1893,6 +1893,8 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .today-response-preview summary { display: list-item; min-height: 44px; padding-block: 12px; }
 .today-response-preview p { margin-bottom: 8px; }
 .job-task-share { padding: 12px 0; min-height: 44px; cursor: pointer; color: var(--accent); }
+.application-task-info { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.application-task-info time { color: var(--muted); font-size: 13px; }
 .today-review-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
 .agenda-date label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
 .agenda-date input { border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--hoard-surface); color: var(--ink); min-height: 38px; font-size: 13px; }
@@ -1978,6 +1980,8 @@ h2, h3 { color: var(--hoard-text); }
 .nav-item:hover, .nav-item.active { background: var(--hoard-elevated); color: var(--hoard-text); }
 .nav-item.active svg { color: var(--hoard-accent); }
 .workspace-nav .workspace-more { display: none; }
+.application-filter-toggle { display: none; }
+.application-filter-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-block: 4px; }
 .workspace-other-sections { display: contents; }
 @media (max-width: 800px) {
   .sidebar .workspace-nav {
@@ -1989,6 +1993,10 @@ h2, h3 { color: var(--hoard-text); }
   .workspace-nav .nav-item { width: 100%; min-height: 44px; padding: 8px; gap: 6px; font-size: 12px; white-space: normal; }
   .workspace-nav .nav-item svg { flex: none; }
   .workspace-nav .workspace-more { display: flex; }
+  .application-filter-toggle { display: inline-flex; gap: 6px; }
+  .application-filters .filter-tabs { flex-wrap: wrap; overflow: visible; }
+  .application-filters .filter-tabs button { min-height: 44px; }
+  .application-filters:not([data-expanded="true"]) :is(.application-secondary-filter, .application-filter-details) { display: none; }
   .workspace-other-sections { display: none; grid-column: 1 / -1; }
   .workspace-other-sections[data-expanded="true"] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 }

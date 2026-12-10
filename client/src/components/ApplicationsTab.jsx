@@ -10,7 +10,7 @@ import PinApplication from "./PinApplication.jsx";
 import SavedApplicationViews from "./SavedApplicationViews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
-import { familyLanguage } from "../family.js";
+import { familyCopy, familyLanguage } from "../family.js";
 export const modeLabel = (m) =>
   ({
     remote: "Remoto",
@@ -42,6 +42,7 @@ export default function ApplicationsTab({
     [comparing, setComparing] = useState(false),
     [planning, setPlanning] = useState(false),
     [memoryOpen, setMemoryOpen] = useState(false),
+    [filtersExpanded, setFiltersExpanded] = useState(false),
     [memoryFocus, setMemoryFocus] = useState(0),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
@@ -87,6 +88,7 @@ export default function ApplicationsTab({
     const rank = (job) => order.includes(job[field]) ? order.indexOf(job[field]) : order.length;
     return (rank(a) - rank(b)) * (sort.endsWith("desc") ? -1 : 1) || recent;
   });
+  const extraFilters = Number(!["all", "pinned"].includes(filter)) + Number(statusFilter !== "all") + Number(modeFilter !== "all") + Number(sort !== "recent");
   const appliedView = { list: filter, status: statusFilter, mode: modeFilter, order: sort, query };
   const applyView = (filters) => {
     setFilter(filters.list);
@@ -99,6 +101,7 @@ export default function ApplicationsTab({
     setFilter("all");
     setStatusFilter("all");
     setModeFilter("all");
+    setSort("recent");
     setQuery("");
   };
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
@@ -304,60 +307,72 @@ export default function ApplicationsTab({
         <span>{jobs.filter(wasSubmitted).length} envíos registrados</span>
         <span className="summary-context">{context.name}</span>
       </div>
-      <SavedApplicationViews contextId={context.id} filters={appliedView} views={views}
-        apply={applyView} refresh={refresh} />
-      <div className="table-toolbar">
-        <div className="filter-tabs" aria-label="Filtrar candidaturas">
-          {filters.map(([id, label]) => (
-            <button
-              key={id}
-              className={filter === id ? "selected" : ""}
-              aria-pressed={filter === id}
-              onClick={() => { setFilter(id); setStatusFilter("all"); }}
-            >
-              {id === "pinned" && language === "en" ? "Pinned" : label}
-              <span>{jobs.filter((j) => match(j, id)).length}</span>
-            </button>
-          ))}
+      <div className="application-filters" data-expanded={filtersExpanded}>
+        <div className="table-toolbar">
+          <div className="filter-tabs" aria-label="Filtrar candidaturas">
+            {filters.map(([id, label]) => (
+              <button
+                key={id}
+                className={[filter === id && "selected", !["all", "pinned"].includes(id) && "application-secondary-filter"]
+                  .filter(Boolean).join(" ")}
+                aria-pressed={filter === id}
+                onClick={() => { setFilter(id); setStatusFilter("all"); }}
+              >
+                {id === "pinned" && language === "en" ? "Pinned" : label}
+                <span>{jobs.filter((j) => match(j, id)).length}</span>
+              </button>
+            ))}
+          </div>
+          <label className="search-field">
+            <Icon name="search" />
+            <input
+              aria-label="Buscar candidaturas"
+              placeholder="Buscar puesto o empresa"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <button type="button" className="btn-ghost min-h-11 application-filter-toggle"
+            aria-expanded={filtersExpanded} aria-controls="application-filter-details"
+            onClick={() => setFiltersExpanded(!filtersExpanded)}>
+            {familyCopy("Filtros y vistas", "Filters and views")}{extraFilters > 0 && <span>({extraFilters})</span>}
+          </button>
         </div>
-        <label className="search-field">
-          <Icon name="search" />
-          <input
-            aria-label="Buscar candidaturas"
-            placeholder="Buscar puesto o empresa"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </label>
+        <div id="application-filter-details" className="application-filter-details">
+          <SavedApplicationViews contextId={context.id} filters={appliedView} views={views}
+            apply={applyView} refresh={refresh} />
+          <div className="list-controls">
+            <label className="list-control">
+              <span>Estado</span>
+              <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setFilter("all"); }}>
+                <option value="all">Todos los estados</option>
+                {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label} ({jobs.filter((j) => j.status === s.id).length})</option>)}
+              </select>
+            </label>
+            <label className="list-control">
+              <span>Modalidad</span>
+              <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}>
+                <option value="all">Todas las modalidades</option>
+                {["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
+              </select>
+            </label>
+            <label className="list-control">
+              <span>Ordenar por</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="recent">Última actualización</option>
+                <option value="applied-desc">Fecha de envío: recientes primero</option>
+                <option value="applied-asc">Fecha de envío: antiguas primero</option>
+                <option value="mode-asc">Modalidad: remoto primero</option>
+                <option value="mode-desc">Modalidad: orden inverso</option>
+                <option value="status-asc">Estado: iniciales primero</option>
+                <option value="status-desc">Estado: finales primero</option>
+              </select>
+            </label>
+          </div>
+        </div>
       </div>
-      <div className="list-controls">
-        <label className="list-control">
-          <span>Estado</span>
-          <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setFilter("all"); }}>
-            <option value="all">Todos los estados</option>
-            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label} ({jobs.filter((j) => j.status === s.id).length})</option>)}
-          </select>
-        </label>
-        <label className="list-control">
-          <span>Modalidad</span>
-          <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}>
-            <option value="all">Todas las modalidades</option>
-            {["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
-          </select>
-        </label>
-        <label className="list-control">
-          <span>Ordenar por</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value)}>
-            <option value="recent">Última actualización</option>
-            <option value="applied-desc">Fecha de envío: recientes primero</option>
-            <option value="applied-asc">Fecha de envío: antiguas primero</option>
-            <option value="mode-asc">Modalidad: remoto primero</option>
-            <option value="mode-desc">Modalidad: orden inverso</option>
-            <option value="status-asc">Estado: iniciales primero</option>
-            <option value="status-desc">Estado: finales primero</option>
-          </select>
-        </label>
-        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || query) &&
+      <div className="application-filter-summary">
+        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || sort !== "recent" || query) &&
           <button type="button" className="btn-ghost min-h-11" onClick={clearFilters}>
             {language === "en" ? "Clear filters" : "Limpiar filtros"}
           </button>}

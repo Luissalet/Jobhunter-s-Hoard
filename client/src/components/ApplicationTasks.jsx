@@ -67,12 +67,14 @@ export default function ApplicationTasks({ job, refresh, arrival }) {
     <ul className="divide-y">
       {tasks.map((task) => <li className="py-2" key={task.id}
         ref={target === task ? arrived.ref : undefined} {...(target === task ? arrived.props : {})}>
-        <label className="selection-toggle min-h-11">
-          <input type="checkbox" checked={Boolean(task.doneAt)} disabled={saving}
-            onChange={(event) => void change({ taskId: task.id, action: event.target.checked ? "complete" : "reopen" })} />
-          <span className="break-words">{task.text}</span>
-        </label>
-        {task.due && <time dateTime={task.due}>{deadlineLabel(task.due, familyLanguage())}</time>}
+        <div className="application-task-info">
+          <label className="selection-toggle min-h-11">
+            <input type="checkbox" checked={Boolean(task.doneAt)} disabled={saving}
+              onChange={(event) => void change({ taskId: task.id, action: event.target.checked ? "complete" : "reopen" })} />
+            <span className="break-words">{task.text}</span>
+          </label>
+          {task.due && <time dateTime={task.due}>{deadlineLabel(task.due, familyLanguage())}</time>}
+        </div>
         <div className="form-actions">
           <button type="button" className="text-action min-h-11" disabled={saving} onClick={() => {
             setEditing(task.id);
