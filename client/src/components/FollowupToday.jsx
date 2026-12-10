@@ -34,7 +34,7 @@ export default function FollowupToday({ summary, openDetail, reads, busy, onComp
             : kind === "interviews" ? familyCopy("Preparar entrevista de", "Prepare interview for")
             : familyCopy("Abrir actividad de", "Open activity for");
           const review = kind === "reviews";
-          return <article className={review ? "today-review" : undefined} key={entry.uri}>
+          return <article className={review || message ? "today-item-with-actions" : undefined} key={entry.uri}>
             <button type="button" className="job-open today-row" aria-label={action + " " + entry.title}
               onClick={() => message ? reads.open(entry) : openDetail(entry.jobId, entry.section, entry.locator)}>
               <span className="agenda-identity">
@@ -45,6 +45,15 @@ export default function FollowupToday({ summary, openDetail, reads, busy, onComp
               <time dateTime={date}>{timestamp}</time>
               <Icon name="arrow" aria-hidden="true" />
             </button>
+            {message && <details className="today-response-preview">
+              <summary className="text-action">{familyCopy("Ver extracto", "Preview message")}</summary>
+              <p className="supporting-copy break-words">{entry.excerpt ||
+                familyCopy("Esta respuesta no tiene extracto.", "This response has no excerpt.")}</p>
+              <button type="button" className="btn-ghost min-h-11" disabled={reads.updating[entry.responseId]}
+                onClick={() => void reads.mark(entry, true)}>
+                {familyCopy("Marcar como leída", "Mark read")}
+              </button>
+            </details>}
             {review && <div className="today-review-actions">
               <button type="button" className="btn-ghost min-h-11" disabled={busy[entry.jobId]} onClick={() => onPostpone(entry.jobId)}>
                 {familyCopy("Posponer a mañana", "Move to tomorrow")}

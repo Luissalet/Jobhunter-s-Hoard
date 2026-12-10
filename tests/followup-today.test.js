@@ -23,7 +23,9 @@ test("today combines the four follow-up priorities with matching HTTP and MCP ad
   assert.deepEqual(expected.interviews.map(({ uri }) => uri), ["hoard://jobhunter/job/" + interview.id + "#section:interview"]);
   assert.deepEqual(expected.reviews.map(({ jobId }) => jobId), [interview.id]);
   assert.deepEqual(expected.deadlines.map(({ uri }) => uri), ["hoard://jobhunter/job/" + deadline.id + "#section:offer"]);
-  assert.deepEqual(expected.responses.map(({ uri }) => uri), ["hoard://jobhunter/job/" + interview.id + "#response:" + reply.response.id]);
+  assert.deepEqual(expected.responses.map(({ uri, excerpt }) => ({ uri, excerpt })), [{
+    uri: "hoard://jobhunter/job/" + interview.id + "#response:" + reply.response.id, excerpt: "Thanks for applying.",
+  }]);
 
   const client = new Client({ name: "followup-today-test", version: "1" });
   t.after(() => client.close());
@@ -34,4 +36,6 @@ test("today combines the four follow-up priorities with matching HTTP and MCP ad
   const result = await client.callTool({ name: "list_followup_today", arguments: args });
   assert.equal(result.isError, undefined);
   assert.deepEqual(JSON.parse(result.content[0].text), expected);
+  await post(app.base + "/api/jobs/" + interview.id + "/responses/" + reply.response.id + "/read", { read: true });
+  assert.deepEqual((await json(app.base + "/api/agenda/today?" + new URLSearchParams(args))).body.responses, []);
 });
