@@ -1,12 +1,13 @@
 const PARTS = { job: 1, agenda: 1, context: 1, source: 2, answer: 2, letter: 2 };
 const AGENDA_VIEWS = new Set(["today", "due", "interviews", "responses", "deadlines", "future", "unplanned"]);
-const JOB_SECTIONS = new Set(["offer", "draft", "activity"]);
+const JOB_SECTIONS = new Set(["offer", "draft", "activity", "interview"]);
 const FILE_OFFSET = /^offset:(0|[1-9]\d{0,14})$/;
 const encode = (value) => encodeURIComponent(value).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
 const validId = (id) => id && !/[\/\\\x00-\x1f]/.test(id) && id !== "." && id !== "..";
 
 export const itemUri = (kind, ...ids) => "hoard://jobhunter/" + [kind, ...ids.map(encode)].join("/");
 export const jobUri = (id) => itemUri("job", id);
+export const interviewNotesLocator = "section:interview";
 export const jobAddress = (id, section) => jobUri(id) + (JOB_SECTIONS.has(section) ? "#section:" + section : "");
 export const responseLocator = (id) => "response:" + id;
 export const jobResponseAddress = (jobId, responseId) => jobUri(jobId) + "#" + responseLocator(responseId);
@@ -38,6 +39,7 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
       if (locator?.startsWith("document:")) return { ...job, section: "offer", documentLocator: locator };
       const responseId = locator?.startsWith("response:") && locator.slice(9);
       if (validId(responseId)) return { ...job, section: "activity", responseId };
+      if (locator === interviewNotesLocator) return { ...job, section: "activity", interviewNotes: true };
       const section = locator?.startsWith("section:") && locator.slice(8);
       return { ...job, section: JOB_SECTIONS.has(section) ? section : "offer" };
     }

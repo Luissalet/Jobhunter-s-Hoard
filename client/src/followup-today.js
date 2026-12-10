@@ -1,4 +1,4 @@
-import { agendaAddress, jobAddress } from "./family-address.js";
+import { agendaAddress, interviewNotesLocator, jobAddress } from "./family-address.js";
 import { localDateValue } from "./job-insights.js";
 
 function datedEntry(job, date, section) {
@@ -14,7 +14,11 @@ export function followupToday(agenda, responses, now = new Date()) {
     day,
     uri: agendaAddress("today"),
     interviews: agenda.interviews.filter((job) => localDateValue(job.interviewAt) === day)
-      .map((job) => datedEntry(job, job.interviewAt, "activity")),
+      .map((job) => ({
+        ...datedEntry(job, job.interviewAt, "activity"),
+        locator: interviewNotesLocator,
+        uri: jobAddress(job.id, "interview"),
+      })),
     deadlines: agenda.deadlines.filter((job) => job.deadlineAt <= lastDay)
       .map((job) => datedEntry(job, job.deadlineAt, "offer")),
     responses: responses.filter((response) => !response.readAt),

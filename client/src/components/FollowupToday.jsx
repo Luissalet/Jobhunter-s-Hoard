@@ -31,11 +31,12 @@ export default function FollowupToday({ summary, openDetail, reads, busy, onComp
             : new Date(date).toLocaleString(locale, kind === "interviews" ? { timeStyle: "short" } : { dateStyle: "medium" });
           const action = message ? familyCopy("Abrir respuesta de", "Open response for")
             : kind === "deadlines" ? familyCopy("Ver oferta de", "View offer for")
+            : kind === "interviews" ? familyCopy("Preparar entrevista de", "Prepare interview for")
             : familyCopy("Abrir actividad de", "Open activity for");
           const review = kind === "reviews";
           return <article className={review ? "today-review" : undefined} key={entry.uri}>
             <button type="button" className="job-open today-row" aria-label={action + " " + entry.title}
-              onClick={() => message ? reads.open(entry) : openDetail(entry.jobId, entry.section)}>
+              onClick={() => message ? reads.open(entry) : openDetail(entry.jobId, entry.section, entry.locator)}>
               <span className="agenda-identity">
                 <strong>{entry.title}</strong>
                 <span>{entry.company}</span>

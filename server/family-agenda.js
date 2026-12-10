@@ -25,7 +25,7 @@ function provideAgenda(from, to, sphere) {
         start: job[field],
         end: change?.start === job[field] ? change.end : undefined,
         kind,
-        url: jobAddress(job.id, key === "deadline" ? "offer" : "activity"),
+        url: jobAddress(job.id, { review: "activity", interview: "interview", deadline: "offer" }[key]),
         sphere: "personal",
       });
     }

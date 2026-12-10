@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, statusLabel } from "../api.js";
 import { agendaGroups, localDateValue } from "../job-insights.js";
 import { followupToday } from "../followup-today.js";
-import { agendaAddress } from "../family-address.js";
+import { agendaAddress, interviewNotesLocator } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
@@ -76,7 +76,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
       <div className="agenda-actions">
         {view === "due" && <><button className="btn-ghost" disabled={busy[job.id]} onClick={() => draft(job)}>Redactar mensaje</button><button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job.id, 5)}>Posponer 5 días</button><button className="text-action" disabled={busy[job.id]} onClick={() => complete(job.id)}>Hecho</button></>}
         {view === "unplanned" && <button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job.id, 1)}>Revisar mañana</button>}
-        {view === "interviews" && <button className="btn-ghost" onClick={() => openDetail(job.id, "activity")}>Preparar entrevista</button>}
+        {view === "interviews" && <button className="btn-ghost min-h-11" onClick={() => openDetail(job.id, "activity", interviewNotesLocator)}>{familyCopy("Preparar entrevista", "Prepare interview")}</button>}
       </div>
     </article>)}</div> : <div className="section-empty"><Icon name="calendar" width="28" height="28" /><h2>{view === "due" ? "Hoy no tienes revisiones programadas" : view === "interviews" ? "Sin entrevistas próximas" : view === "future" ? "Tu agenda está por organizar" : "Todas tienen un próximo paso"}</h2><p>{view === "interviews" ? "Añade la fecha de una entrevista desde Actividad, dentro de la candidatura." : "Puedes programar una revisión en Sin próxima acción o desde el detalle de una candidatura."}</p>{groups.unplanned.length > 0 && view !== "unplanned" && <button className="btn-ghost" onClick={() => setView("unplanned")}>Organizar candidaturas abiertas</button>}</div>}
     </>}

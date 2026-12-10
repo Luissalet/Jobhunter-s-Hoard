@@ -5,6 +5,7 @@ import { completeJobReview, scheduleJobReviewsTool } from "./job-review-tool.js"
 import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyDeliveryGet, linkApplicationReference, unlinkApplicationReference } from "./family-handoffs.js";
 import { findApplicationContacts, setApplicationContact } from "./application-contacts.js";
+import { interviewNotes } from "./interview-notes.js";
 import { listFollowupToday } from "./followup-today.js";
 import { listEmployerResponses, setEmployerResponseRead } from "./employer-response-inbox.js";
 import { applicationViews } from "./application-views.js";
@@ -73,6 +74,7 @@ export const TOOLS = [
   applicationViews,
   listEmployerResponses,
   listFollowupToday,
+  interviewNotes,
   findApplicationContacts,
   setApplicationContact,
   setEmployerResponseRead,

@@ -20,7 +20,7 @@ test("today combines the four follow-up priorities with matching HTTP and MCP ad
   await post(app.base + "/api/jobs", { title: "Later deadline", deadlineAt: "2031-02-09" });
   const args = { contextId: interview.contextId, day: "2031-02-02" };
   const expected = (await json(app.base + "/api/agenda/today?" + new URLSearchParams(args))).body;
-  assert.deepEqual(expected.interviews.map(({ uri }) => uri), ["hoard://jobhunter/job/" + interview.id + "#section:activity"]);
+  assert.deepEqual(expected.interviews.map(({ uri }) => uri), ["hoard://jobhunter/job/" + interview.id + "#section:interview"]);
   assert.deepEqual(expected.reviews.map(({ jobId }) => jobId), [interview.id]);
   assert.deepEqual(expected.deadlines.map(({ uri }) => uri), ["hoard://jobhunter/job/" + deadline.id + "#section:offer"]);
   assert.deepEqual(expected.responses.map(({ uri }) => uri), ["hoard://jobhunter/job/" + interview.id + "#response:" + reply.response.id]);

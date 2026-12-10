@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
+import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
@@ -83,7 +84,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
   const matchingResponse = arrival?.responseId && job.responses?.find(({ id }) => id === arrival.responseId);
   const matchingDocument = arrival?.documentLocator && job.familyRecords?.some(({ document }) =>
     documentLocator(document) === arrival.documentLocator);
-  const arrived = useFamilyArrival(!matchingResponse && !matchingDocument && arrival?.section === tab ? arrival : null, job.title);
+  const arrived = useFamilyArrival(!matchingResponse && !matchingDocument && !arrival?.interviewNotes && arrival?.section === tab ? arrival : null, job.title);
   const responseArrival = useFamilyArrival(matchingResponse && tab === "activity" ? arrival : null,
     matchingResponse ? responseLabel(matchingResponse.kind, familyLanguage()) : "");
   const relatedCount = useRelatedCount(relatedSection, tab === "offer" && !offerEdit);
@@ -589,6 +590,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
               </div>
             </section>}
+            <InterviewNotes key={job.id} job={job} refresh={refresh} arrival={arrival} />
             <h3>Intentos del asistente</h3>
             {!job.application?.attempts?.length ? (
               <p>

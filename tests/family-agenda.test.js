@@ -19,9 +19,10 @@ test("the family agenda serves one stable link per review and interview through 
   const current = (await json(url)).body;
   assert.equal(current.items.length, 2);
   assert.deepEqual(current.items.map(item => item.start), ["2030-07-02", "2030-07-04T10:00:00+02:00"]);
-  const uri = "hoard://jobhunter/job/" + job.id + "#section:activity";
-  assert.ok(current.items.every(item => item.uri === uri
-    && item.url === app.base + "/#/job/" + job.id + "?at=section%3Aactivity"));
+  assert.deepEqual(current.items.map(({ uri }) => uri), ["activity", "interview"].map((section) =>
+    "hoard://jobhunter/job/" + job.id + "#section:" + section));
+  assert.deepEqual(current.items.map(({ url }) => url), ["activity", "interview"].map((section) =>
+    app.base + "/#/job/" + job.id + "?at=section%3A" + section));
 
   const client = new Client({ name: "shared-agenda-test", version: "1" });
   t.after(() => client.close());

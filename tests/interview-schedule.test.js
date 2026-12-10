@@ -27,5 +27,5 @@ test("rescheduling an interview from tracking updates its single shared date", a
   const { body: { items } } = await json(app.base + "/api/family/agenda?from=2030-07-01&to=2030-07-31");
   assert.equal(items.length, 1);
   assert.equal(items[0].start, "2030-07-05T11:30:00");
-  assert.match(items[0].url, /at=section%3Aactivity$/);
+  assert.match(items[0].url, /at=section%3Ainterview$/);
 });
