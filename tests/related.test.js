@@ -10,11 +10,13 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { startServer, json, post, root } from "./helpers.js";
 import { startFakeHub } from "./fake-hub.js";
 import { OWNERS } from "../server/hoard-commons/fam-services.js";
+import * as famRelated from "../server/hoard-commons/fam-related.js";
 import { FamilyRelated, FamilyLinks, relatedAttributes, jobUri, jobHash } from "../client/src/family.js";
 
 import { targetFromHash } from "../client/src/family-address.js";
 
 const RECALL = `${OWNERS.know}.mopple_recall`;
+const allScopes = Object.hasOwn(famRelated, "ALL_SCOPE");
 const SECRETS = ["Ingeniera de pruebas inventada", "Descripcion reservada", "Nota reservada", "45.000", "Villaficticia", "ofertas.example"];
 const hit = (uri, title, extra = {}) => ({ uri, title, kind: "note", snippet: `${title} sobre Zebraquark`, scope: { sphere: "personal" }, ...extra });
 let s, hub, job, bare;
@@ -48,12 +50,18 @@ test("GET /api/family/related asks the memory with the company name only, in the
   assert.equal(recalls().length, 1);
   const args = recalls()[0].arguments;
   assert.equal(args.query, "Zebraquark Industries");
-  assert.deepEqual(args.scope, { sphere: "personal" });
+  if (allScopes) {
+    assert.equal(args.scope_mode, "all");
+    assert.equal(args.scope, undefined);
+  } else {
+    assert.deepEqual(args.scope, { sphere: "personal" });
+  }
   const sent = JSON.stringify(hub.state.calls);
   for (const secret of SECRETS) assert.ok(!sent.includes(secret), `sent ${secret}`);
   assert.ok(!/reservad|ingenier|pruebas|https?:|EUR/i.test(sent), "the position, a note, the salary or an address left the app");
-  assert.deepEqual(r.body.items.map((i) => i.uri), ["hoard://coase/case/3", "hoard://coase/case/4", "hoard://people/person/p1"]);
-  assert.deepEqual(r.body.apps.map((a) => [a.app, a.count]), [["coase", 2], ["people", 1]]);
+  assert.deepEqual(r.body.items.map((i) => i.uri), ["hoard://coase/case/3", "hoard://coase/case/4", "hoard://people/person/p1", ...(allScopes ? ["hoard://kafka/document/5"] : [])]);
+  if (allScopes) assert.equal(r.body.items.at(-1).scope.sphere, "work");
+  assert.deepEqual(r.body.apps.map((a) => [a.app, a.count]), [["coase", 2], ["people", 1], ...(allScopes ? [["kafka", 1]] : [])]);
 });
 
 test("the content of the application never travels, even after it changes (the guard on what leaves the app)", async () => {
@@ -65,7 +73,12 @@ test("the content of the application never travels, even after it changes (the g
   assert.equal(r.body.ok, true, r.text);
   for (const call of recalls()) {
     assert.equal(call.arguments.query, "Zebraquark Industries");
-    assert.deepEqual(Object.keys(call.arguments.scope), ["sphere"]);
+    if (allScopes) {
+      assert.equal(call.arguments.scope_mode, "all");
+      assert.equal(call.arguments.scope, undefined);
+    } else {
+      assert.deepEqual(Object.keys(call.arguments.scope), ["sphere"]);
+    }
   }
   assert.ok(recalls().length >= 1);
   assert.ok(!/reservad|45\.000|ampliada/i.test(JSON.stringify(hub.state.calls)));

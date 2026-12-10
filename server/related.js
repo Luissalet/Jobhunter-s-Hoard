@@ -3,17 +3,16 @@
 //
 // The question is built here, on the server, from the stored job; whatever the page sends besides the job's URI is
 // ignored. Only the company name leaves the app: never the position, the description, the notes, the salary, the
-// answers, the letters, the fit report, the status or the timeline of the application. The scope is imposed: always the
-// personal sphere, whatever `scope` the request carries. A job without a company asks nothing.
-import {
-  related, openTarget, relatedScript, RELATED_PATH, OPEN_SUFFIX, SCRIPT_PATH, DEFAULT_LIMIT, MAX_LIMIT,
-} from "./hoard-commons/fam-related.js";
+// answers, the letters, the fit report, the status or the timeline of the application. The scope spans all spheres
+// with the current shared client, whatever `scope` the request carries. A job without a company asks nothing.
+import * as famRelated from "./hoard-commons/fam-related.js";
 import { getJob } from "./store.js";
 import { isPrivateJob, jobUri } from "../client/src/family-address.js";
 import { parse as parseFamilyUri } from "./hoard-commons/fam-open.js";
 
+const { related, openTarget, relatedScript, RELATED_PATH, OPEN_SUFFIX, SCRIPT_PATH, DEFAULT_LIMIT, MAX_LIMIT } = famRelated;
 export { RELATED_PATH, OPEN_SUFFIX, SCRIPT_PATH };
-export const RELATED_SCOPE = Object.freeze({ sphere: "personal" });
+export const RELATED_SCOPE = famRelated.ALL_SCOPE ?? Object.freeze({ sphere: "personal" });
 const PREFIX = "hoard://jobhunter/job/";
 
 const empty = (reason) => ({ ok: true, items: [], apps: [], terms: [], took_ms: 0, reason });
@@ -32,7 +31,7 @@ export function jobIdOf(uri) {
 
 /** The whole question about `job` sent to the family memory: its URI and the company name as title. No text at all. */
 export function relatedQuery(job) {
-  return { uri: jobUri(job.id), title: String(job.company || "").replace(/\s+/g, " ").trim(), text: null, scope: { ...RELATED_SCOPE } };
+  return { uri: jobUri(job.id), title: String(job.company || "").replace(/\s+/g, " ").trim(), text: null, scope: RELATED_SCOPE };
 }
 
 /** The job a request is about: `uri` (hoard://jobhunter/job/<id>) or `job` (<id>); null when it names none. */
