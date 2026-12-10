@@ -28,6 +28,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - Offers sent by other apps retain a **Family source** link. When the application already exists, the source is added and the saved application data is kept.
 - **Contactos de la candidatura** (Application contacts) lets you find and link people from the family address book and open their original records. You can log a conversation from the application and open it in the address book.
 - Add, reschedule, complete or reopen application tasks from **Actividad** (Activity). Follow-up opens tasks due today or overdue directly. You can share a task as a commitment with a linked contact and open the record in their address book.
+- Add application labels from the details. Select a label in the list to filter and save it as a view.
 - Pin applications from their row or details, then use **Fijadas** (Pinned) as a filter or save it as a view.
 - From **Preparación** (Preparation), archive a saved copy of the CV or cover letter. The copy links back to the application and appears under **Documentos vinculados**.
 - **Documentos vinculados** (Linked documents) displays references received from other apps. Paste a family address or link a memory result from the application itself. Each reference opens at its source and can be unlinked from the list. The delivery address or the address copied from the attachment focuses that document in the application.

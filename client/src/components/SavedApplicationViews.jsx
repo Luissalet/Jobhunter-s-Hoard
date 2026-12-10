@@ -2,7 +2,8 @@
 import { api } from "../api.js";
 import { familyCopy } from "../family.js";
 
-const matches = (first, second) => Object.keys(first).every((key) => first[key] === second[key]);
+const matches = (first, second) =>
+  [...new Set([...Object.keys(first), ...Object.keys(second)])].every((key) => first[key] === second[key]);
 
 export default function SavedApplicationViews({ contextId, filters, views, apply, refresh }) {
   const [name, setName] = useState(null);

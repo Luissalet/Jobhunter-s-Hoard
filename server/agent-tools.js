@@ -1,3 +1,5 @@
+import { hasJobLabel } from "../client/src/application-labels.js";
+import { setApplicationLabel } from "./application-labels.js";
 import { jobSearchTerms, matchesJobSearch } from "../client/src/job-search.js";
 import { itemUri, jobUri } from "../client/src/family-address.js";
 import { z } from "zod";
@@ -88,6 +90,7 @@ export const TOOLS = [
   attachApplicationRecord,
   captureFamilyOffer,
   captureFamilyResponse,
+  setApplicationLabel,
   linkApplicationReference,
   unlinkApplicationReference,
   applyAgendaChange,
@@ -185,6 +188,7 @@ export const TOOLS = [
       contextId: id.optional(),
       status: z.string().max(30).optional(),
       pinned: z.boolean().optional(),
+      label: z.string().optional(),
       query: z.string().max(300).default(""),
       offset: z.number().int().nonnegative().default(0),
       limit: z.number().int().min(1).max(100).default(40),
@@ -199,6 +203,7 @@ export const TOOLS = [
             (!a.contextId || j.contextId === a.contextId) &&
             (!a.status || j.status === a.status) &&
             (a.pinned === undefined || Boolean(j.pinned) === a.pinned) &&
+            (!a.label || hasJobLabel(j, a.label)) &&
             matchesJobSearch(terms, j.company, j.title, j.url),
         );
       return {
@@ -213,6 +218,7 @@ export const TOOLS = [
             company: j.company,
             deadlineAt: j.deadlineAt || null,
             pinned: Boolean(j.pinned),
+            labels: j.labels || [],
             url: j.url,
             status: j.status,
             workMode: j.workMode,

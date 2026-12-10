@@ -9,6 +9,7 @@ import PlanJobReviews from "./PlanJobReviews.jsx";
 import PinApplication from "./PinApplication.jsx";
 import SavedApplicationViews from "./SavedApplicationViews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
+import { hasJobLabel, labelKey, labelsInJobs } from "../application-labels.js";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyCopy, familyLanguage } from "../family.js";
 export const modeLabel = (m) =>
@@ -46,6 +47,7 @@ export default function ApplicationsTab({
     [memoryFocus, setMemoryFocus] = useState(0),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
+    [labelFilter, setLabelFilter] = useState(""),
     [selected, setSelected] = useState([]),
     [bulkStatus, setBulkStatus] = useState(""),
     [bulkBusy, setBulkBusy] = useState(false),
@@ -67,11 +69,13 @@ export default function ApplicationsTab({
       ["unknown", "blocked"].includes(j.application?.state)) ||
     (f === "closed" && ["discarded", "rejected"].includes(j.status));
   const terms = jobSearchTerms(query);
+  const labels = labelsInJobs(jobs, labelFilter);
   const visible = jobs.filter(
     (j) =>
       match(j, filter) &&
       (statusFilter === "all" || j.status === statusFilter) &&
       (modeFilter === "all" || (j.workMode || "unknown") === modeFilter) &&
+      (!labelFilter || hasJobLabel(j, labelFilter)) &&
       matchesJobSearch(terms, j.title, j.company),
   ).sort((a, b) => {
     const recent = new Date(b.updatedAt) - new Date(a.updatedAt);
@@ -88,12 +92,13 @@ export default function ApplicationsTab({
     const rank = (job) => order.includes(job[field]) ? order.indexOf(job[field]) : order.length;
     return (rank(a) - rank(b)) * (sort.endsWith("desc") ? -1 : 1) || recent;
   });
-  const extraFilters = Number(!["all", "pinned"].includes(filter)) + Number(statusFilter !== "all") + Number(modeFilter !== "all") + Number(sort !== "recent");
-  const appliedView = { list: filter, status: statusFilter, mode: modeFilter, order: sort, query };
+  const extraFilters = Number(!["all", "pinned"].includes(filter)) + Number(statusFilter !== "all") + Number(modeFilter !== "all") + Number(sort !== "recent") + Number(Boolean(labelFilter));
+  const appliedView = { list: filter, status: statusFilter, mode: modeFilter, order: sort, query, ...(labelFilter && { label: labelFilter }) };
   const applyView = (filters) => {
     setFilter(filters.list);
     setStatusFilter(filters.status);
     setModeFilter(filters.mode);
+    setLabelFilter(filters.label || "");
     setSort(filters.order);
     setQuery(filters.query);
   };
@@ -101,10 +106,11 @@ export default function ApplicationsTab({
     setFilter("all");
     setStatusFilter("all");
     setModeFilter("all");
+    setLabelFilter("");
     setSort("recent");
     setQuery("");
   };
-  useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, query, context.id]);
+  useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, labelFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
   useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
   useEffect(() => {
@@ -356,6 +362,15 @@ export default function ApplicationsTab({
                 {["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
               </select>
             </label>
+            {!!labels.length && <label className="list-control">
+              <span>{familyCopy("Etiqueta", "Label")}</span>
+              <select value={labelFilter ? labelKey(labelFilter) : ""} onChange={(event) => {
+                setLabelFilter(labels.find((value) => labelKey(value) === event.target.value) || "");
+              }}>
+                <option value="">{familyCopy("Todas las etiquetas", "All labels")}</option>
+                {labels.map((value) => <option key={value} value={labelKey(value)}>{value}</option>)}
+              </select>
+            </label>}
             <label className="list-control">
               <span>Ordenar por</span>
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
@@ -372,7 +387,7 @@ export default function ApplicationsTab({
         </div>
       </div>
       <div className="application-filter-summary">
-        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || sort !== "recent" || query) &&
+        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || labelFilter || sort !== "recent" || query) &&
           <button type="button" className="btn-ghost min-h-11" onClick={clearFilters}>
             {language === "en" ? "Clear filters" : "Limpiar filtros"}
           </button>}
@@ -473,6 +488,11 @@ export default function ApplicationsTab({
                   </span>
                 </button>
                 <PinApplication job={j} replaceJob={replaceJob} notify={notify} />
+                {!!j.labels?.length && <div className="application-labels application-row-labels">
+                  {j.labels.map((label) => <button type="button" className="application-label min-h-11" key={label}
+                    aria-label={familyCopy("Filtrar por etiqueta", "Filter by label") + " " + label}
+                    onClick={() => setLabelFilter(label)}>{label}</button>)}
+                </div>}
               </div>
               <span className="job-mode">{modeLabel(j.workMode)}</span>
               <div className="job-status-control">

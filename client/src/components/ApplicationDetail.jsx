@@ -11,6 +11,7 @@ import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
+import ApplicationLabels from "./ApplicationLabels.jsx";
 import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
 import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
@@ -418,6 +419,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
                 return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>;
               })}</ul>
             </section>}
+            {!offerEdit && <ApplicationLabels job={job} replaceJob={replaceJob} notify={notify} />}
             {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} />}
             {!offerEdit && <ApplicationContacts job={job} refresh={refresh} />}
             {!offerEdit && <PublishJobToMemory job={job} />}

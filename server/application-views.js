@@ -7,6 +7,7 @@ const filtersSchema = z.object({
   mode: z.string().default("all"),
   order: z.string().default("recent"),
   query: z.string().default(""),
+  label: z.string().optional(),
 });
 
 export const applicationViews = {
