@@ -8,7 +8,9 @@ export default function SavedApplicationViews({ contextId, filters, views, apply
   const [name, setName] = useState(null);
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
-  const active = views.find((view) => matches(filters, view.filters));
+  const [selectedName, setSelectedName] = useState("");
+  const matching = views.filter((view) => matches(filters, view.filters));
+  const active = matching.find((view) => view.name === selectedName) || matching[0];
   const options = views.map((view) => <option key={view.name} value={view.name}>{view.name}</option>);
 
   async function change(action, label) {
@@ -18,6 +20,7 @@ export default function SavedApplicationViews({ contextId, filters, views, apply
       await api.workspace("/api/application-views", "POST", { contextId, action, name: label, filters });
       await refresh();
       setName(null);
+      setSelectedName(action === "save" ? label : "");
       setStatus(action);
     } catch {
       setStatus("error");
@@ -31,7 +34,10 @@ export default function SavedApplicationViews({ contextId, filters, views, apply
       <span>{familyCopy("Vistas guardadas", "Saved views")}</span>
       <select value={active?.name || ""} onChange={(event) => {
         const view = views.find((entry) => entry.name === event.target.value);
-        if (view) apply(view.filters);
+        if (view) {
+          setSelectedName(view.name);
+          apply(view.filters);
+        }
         setStatus("");
       }}>
         <option value="">{familyCopy("Elegir vista", "Choose a view")}</option>
