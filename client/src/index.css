@@ -1871,6 +1871,18 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .agenda-identity { flex: 1; min-width: 0; display: grid; gap: 5px; text-align: left; }
 .agenda-identity strong { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .agenda-identity span { color: var(--muted); font-size: 12px; }
+.today-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.today-row time { color: var(--muted); font-size: 13px; }
+.today-row svg { color: var(--accent); }
 .agenda-date label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
 .agenda-date input { border: 1px solid var(--line); border-radius: 6px; padding: 8px; background: var(--hoard-surface); color: var(--ink); min-height: 38px; font-size: 13px; }
 .agenda-date time { font-size: 13px; }
