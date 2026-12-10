@@ -4,6 +4,7 @@ import path from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { json, post, root, startServer } from "./helpers.js";
+import { documentLocator } from "../client/src/family-address.js";
 
 test("the application stores one linked record and returns its confirmed family delivery", async (t) => {
   const app = await startServer({ env: { HOARD_EVENTS: "0" } });
@@ -27,7 +28,7 @@ test("the application stores one linked record and returns its confirmed family 
   const receipt = JSON.parse(mcp.content[0].text);
   assert.equal(receipt.status, "done");
   assert.equal(receipt.result.uri, application.uri);
-  assert.equal(receipt.result.locator, "section:offer");
+  assert.equal(receipt.result.locator, documentLocator(document));
   assert.deepEqual((await post(endpoint, args)).body, receipt);
   assert.deepEqual((await json(app.base + "/api/family/deliveries/" + args.request_id)).body, receipt);
   assert.equal((await post(endpoint, { ...args, payload: { ...args.payload, purpose: "Changed" } })).body.code, "request_mismatch");

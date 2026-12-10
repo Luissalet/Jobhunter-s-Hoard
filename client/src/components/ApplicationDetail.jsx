@@ -12,7 +12,7 @@ import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../cop
 import EmployerResponseForm from './EmployerResponseForm.jsx';
 import { newResponseDraft, responseLabel, responsePayload } from '../employer-response.js';
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
-import { jobAddress, jobResponseAddress } from "../family-address.js";
+import { documentLocator, jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
@@ -80,7 +80,9 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
   }, [onDirty, pending]);
   useEffect(() => { if (arrival) setTab(arrival.section); }, [arrival]);
   const matchingResponse = arrival?.responseId && job.responses?.find(({ id }) => id === arrival.responseId);
-  const arrived = useFamilyArrival(!matchingResponse && arrival?.section === tab ? arrival : null, job.title);
+  const matchingDocument = arrival?.documentLocator && job.familyRecords?.some(({ document }) =>
+    documentLocator(document) === arrival.documentLocator);
+  const arrived = useFamilyArrival(!matchingResponse && !matchingDocument && arrival?.section === tab ? arrival : null, job.title);
   const responseArrival = useFamilyArrival(matchingResponse && tab === "activity" ? arrival : null,
     matchingResponse ? responseLabel(matchingResponse.kind, familyLanguage()) : "");
   const relatedCount = useRelatedCount(relatedSection, tab === "offer" && !offerEdit);
@@ -409,7 +411,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, arrival
                 return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>;
               })}</ul>
             </section>}
-            {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} />}
+            {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} />}
             {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>

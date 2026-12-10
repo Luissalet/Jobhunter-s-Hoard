@@ -10,6 +10,14 @@ export const jobUri = (id) => itemUri("job", id);
 export const jobAddress = (id, section) => jobUri(id) + (JOB_SECTIONS.has(section) ? "#section:" + section : "");
 export const responseLocator = (id) => "response:" + id;
 export const jobResponseAddress = (jobId, responseId) => jobUri(jobId) + "#" + responseLocator(responseId);
+export function documentLocator(document) {
+  const bytes = new TextEncoder().encode(JSON.stringify([document.uri, document.locator || null]));
+  const key = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""))
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  return "document:" + key;
+}
+
+export const jobDocumentAddress = (jobId, document) => jobUri(jobId) + "#" + documentLocator(document);
 export const jobHash = (id) => "#/job/" + encode(id);
 export const agendaHash = (view) => "#/agenda/" + encode(view);
 export const agendaAddress = (view) => itemUri("agenda", view);
@@ -27,6 +35,7 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
     if (kind === "job") {
       const from = query.get("from");
       const job = { kind, id: ids[0], ...(AGENDA_VIEWS.has(from) && { agendaView: from }) };
+      if (locator?.startsWith("document:")) return { ...job, section: "offer", documentLocator: locator };
       const responseId = locator?.startsWith("response:") && locator.slice(9);
       if (validId(responseId)) return { ...job, section: "activity", responseId };
       const section = locator?.startsWith("section:") && locator.slice(8);

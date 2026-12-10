@@ -4,7 +4,7 @@ import { parse } from "./hoard-commons/fam-open.js";
 import { addJob, findDuplicate, getJob, listJobs, updateJob } from "./store.js";
 import { jobSchema } from "./applications.js";
 import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
-import { jobUri } from "../client/src/family-address.js";
+import { documentLocator, jobUri } from "../client/src/family-address.js";
 
 const text = z.string().trim().min(1);
 export const ref = z.object({ uri: text, locator: text.optional(), revision: text });
@@ -112,7 +112,7 @@ export const linkApplicationReference = {
     if (JSON.stringify(records) !== JSON.stringify(job.familyRecords)) {
       updateJob(jobId, { familyRecords: records }, { rollbackOnFailure: true });
     }
-    return { state: "linked", document: target, application: { uri: jobUri(jobId), locator: "section:offer" } };
+    return { state: "linked", document: target, application: { uri: jobUri(jobId), locator: documentLocator(target) } };
   },
 };
 
@@ -148,7 +148,8 @@ export const attachApplicationRecord = {
     return receiveHandoff(this.name, args, application, (job) => {
       if (!parse(document.uri)) return { error: "invalid_document_address" };
       const record = { document, purpose, origin: args.origin, project: args.project, scope: args.scope };
-      return { patch: { familyRecords: linkedRecords(job, record) }, details: { document, purpose } };
+      return { locator: documentLocator(document), patch: { familyRecords: linkedRecords(job, record) },
+        details: { document, purpose } };
     });
   },
 };
