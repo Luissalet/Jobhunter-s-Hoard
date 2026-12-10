@@ -21,10 +21,10 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
   const groups = { ...agendaGroups(jobs), responses: applicationResponses(jobs) };
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
   const tabs = [["today", familyCopy("Hoy", "Today")], ["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["responses", familyCopy("Respuestas", "Responses")], ["deadlines", familyCopy("Plazos", "Deadlines")], ["future", "Programadas"], ["unplanned", "Sin próxima acción"]];
-  const save = async (id, operation) => {
+  const save = async (id, operation, apply = replaceJob) => {
     setBusy((b) => ({ ...b, [id]: true }));
     try {
-      replaceJob(await operation());
+      await apply(await operation());
       notify(familyCopy("Seguimiento actualizado.", "Follow-up updated."), "info");
       return true;
     } catch (e) {
@@ -61,8 +61,9 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     {view !== "today" && view !== "responses" && view !== "deadlines" && <AgendaCalendar key={view} refresh={refresh} jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />}
     {view !== "today" && groups.unplanned.length > 0 && <div className="context-notice"><Icon name="calendar" /><div><strong>{groups.unplanned.length} candidaturas abiertas sin próxima acción</strong><p>Una candidatura importada puede no tener fecha de envío. Planifica cuándo revisarla para que aparezca en tu agenda.</p></div><button className="btn-ghost" onClick={() => setView("unplanned")}>Planificar</button></div>}
     <div className="filter-tabs agenda-tabs" aria-label="Vistas de seguimiento">{tabs.map(([id, label]) => <button key={id} className={view === id ? "selected" : ""} aria-pressed={view === id} onClick={() => setView(id)}>{label}{id !== "today" && <span>{groups[id].length}</span>}</button>)}</div>
-    {view === "today" ? <FollowupToday summary={followupToday(groups, groups.responses)} openDetail={openDetail} reads={reads}
-      busy={busy} onComplete={complete} onPostpone={(id) => postpone(id, 1)} />
+    {view === "today" ? <FollowupToday summary={followupToday(jobs, groups, groups.responses)} openDetail={openDetail} reads={reads}
+      busy={busy} onComplete={complete} onPostpone={(id) => postpone(id, 1)}
+      onTaskDone={(id, taskId) => save(id, () => api.applicationTasks(id, { action: "complete", taskId }), refresh)} />
       : view === "responses" ? <EmployerResponseInbox responses={groups.responses} reads={reads} />
       : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} /> : <>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>

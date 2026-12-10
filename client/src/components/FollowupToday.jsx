@@ -6,11 +6,12 @@ import Icon from "./Icon.jsx";
 const sections = {
   interviews: ["Entrevistas de hoy", "Today's interviews"],
   deadlines: ["Plazos próximos y vencidos", "Upcoming and overdue deadlines"],
+  tasks: ["Tareas con fecha pendiente", "Tasks due"],
   responses: ["Respuestas sin leer", "Unread responses"],
   reviews: ["Revisiones pendientes", "Reviews due"],
 };
 
-export default function FollowupToday({ summary, openDetail, reads, busy, onComplete, onPostpone }) {
+export default function FollowupToday({ summary, openDetail, reads, busy, onComplete, onPostpone, onTaskDone }) {
   const language = familyLanguage();
   const locale = language === "en" ? "en-GB" : "es-ES";
   const active = Object.entries(sections).filter(([kind]) => summary[kind].length);
@@ -26,15 +27,17 @@ export default function FollowupToday({ summary, openDetail, reads, busy, onComp
       <div className="agenda-list">
         {summary[kind].map((entry) => {
           const message = kind === "responses";
+          const task = kind === "tasks";
           const date = message ? entry.receivedAt : entry.date;
-          const timestamp = kind === "deadlines" ? deadlineLabel(date, language)
+          const timestamp = kind === "deadlines" || task ? deadlineLabel(date, language)
             : new Date(date).toLocaleString(locale, kind === "interviews" ? { timeStyle: "short" } : { dateStyle: "medium" });
           const action = message ? familyCopy("Abrir respuesta de", "Open response for")
             : kind === "deadlines" ? familyCopy("Ver oferta de", "View offer for")
             : kind === "interviews" ? familyCopy("Preparar entrevista de", "Prepare interview for")
+            : task ? familyCopy("Abrir tarea", "Open task")
             : familyCopy("Abrir actividad de", "Open activity for");
           const review = kind === "reviews";
-          return <article className={review || message ? "today-item-with-actions" : undefined} key={entry.uri}>
+          return <article className={review || message || task ? "today-item-with-actions" : undefined} key={entry.uri}>
             <button type="button" className="job-open today-row" aria-label={action + " " + entry.title}
               onClick={() => message ? reads.open(entry) : openDetail(entry.jobId, entry.section, entry.locator)}>
               <span className="agenda-identity">
@@ -54,6 +57,11 @@ export default function FollowupToday({ summary, openDetail, reads, busy, onComp
                 {familyCopy("Marcar como leída", "Mark read")}
               </button>
             </details>}
+            {task && <div className="today-review-actions">
+              <button type="button" className="btn-ghost min-h-11" disabled={busy[entry.jobId]} onClick={() => onTaskDone(entry.jobId, entry.taskId)}>
+                {familyCopy("Marcar tarea como hecha", "Complete task")}
+              </button>
+            </div>}
             {review && <div className="today-review-actions">
               <button type="button" className="btn-ghost min-h-11" disabled={busy[entry.jobId]} onClick={() => onPostpone(entry.jobId)}>
                 {familyCopy("Posponer a mañana", "Move to tomorrow")}

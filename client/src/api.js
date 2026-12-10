@@ -18,6 +18,7 @@ async function req(url, opts = {}) {
 }
 
 export const api = {
+  applicationTasks: (id, body) => req("/api/jobs/" + encodeURIComponent(id) + "/tasks", { method: "POST", body }),
   workspace: (url, method = 'GET', body) => req(url, { method, body }),
   state: () => req('/api/state'),
   search: (body) => req('/api/search', { method: 'POST', body }),

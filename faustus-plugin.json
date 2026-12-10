@@ -51,6 +51,11 @@
       {
         "uri": "hoard://jobhunter/job/{id}",
         "path": "/#/job/{id}?at={locator}",
+        "locator": "task:{task}"
+      },
+      {
+        "uri": "hoard://jobhunter/job/{id}",
+        "path": "/#/job/{id}?at={locator}",
         "locator": "section:{section}"
       },
       {

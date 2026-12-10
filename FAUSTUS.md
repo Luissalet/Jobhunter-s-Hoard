@@ -38,6 +38,8 @@ set_job_deadline y POST /api/jobs/:id/deadline guardan o quitan el último día 
 
 complete_job_review y POST /api/jobs/:id/review/complete completan la revisión y actualizan el hito enlazado si ya se compartió.
 
+application_tasks y GET o POST /api/jobs/:id/tasks consultan o cambian las tareas de una candidatura. Cada tarea tiene una dirección de familia que abre su fila.
+
 list_followup_today y GET /api/agenda/today devuelven las prioridades de Hoy con su dirección de familia y los extractos de las respuestas sin leer. Admiten contextId y day. La respuesta incluye hoard://jobhunter/agenda/today. Cambiar today por due, interviews, responses, deadlines, future o unplanned abre esa lista en el contexto activo.
 
 list_employer_responses y GET /api/employer-responses reúnen las respuestas por contexto, con extracto y localizador para abrir el mensaje exacto en Actividad. Admiten el filtro unread. set_employer_response_read y POST /api/jobs/:id/responses/:responseId/read cambian el estado de lectura. Actividad permite copiar la misma dirección de familia que devuelve el listado.

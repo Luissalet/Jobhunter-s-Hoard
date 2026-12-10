@@ -7,6 +7,7 @@ import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, familyD
 import { findApplicationContacts, logApplicationContact, setApplicationContact } from "./application-contacts.js";
 import { interviewNotes } from "./interview-notes.js";
 import { archiveApplicationDraft } from "./application-archive.js";
+import { applicationTasks } from "./application-tasks.js";
 import { listFollowupToday } from "./followup-today.js";
 import { listEmployerResponses, setEmployerResponseRead } from "./employer-response-inbox.js";
 import { applicationViews } from "./application-views.js";
@@ -75,6 +76,7 @@ export const TOOLS = [
   applicationViews,
   listEmployerResponses,
   listFollowupToday,
+  applicationTasks,
   archiveApplicationDraft,
   interviewNotes,
   findApplicationContacts,

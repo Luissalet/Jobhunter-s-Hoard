@@ -6,7 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { root } from "./helpers.js";
-import { agendaAddress, documentLocator, jobAddress, jobDocumentAddress, jobHash, jobResponseAddress, jobUri, targetFromHash } from "../client/src/family-address.js";
+import { agendaAddress, documentLocator, jobAddress, jobDocumentAddress, jobHash, jobResponseAddress, jobTaskAddress, jobUri, targetFromHash } from "../client/src/family-address.js";
 
 const HUB = process.env.HOARD_HUB_DIR || path.resolve(root, "..", "Hoard Hub");
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "faustus-plugin.json"), "utf8"));
@@ -48,14 +48,14 @@ test("the declared pattern is valid for the Hub", (t) => {
   const answer = hubResolve(t, []);
   if (!answer) return;
   assert.deepEqual(answer.errors, []);
-  assert.equal(answer.patterns, 10);
+  assert.equal(answer.patterns, 11);
 });
 
 test("declared addresses open the application, workspace records and supported locators", (t) => {
   const document = { uri: "hoard://kafka/document/sample", locator: "page:8" };
   const cases = [...CASES.map(([uri]) => [uri, null]), ["hoard://jobhunter/context/c1", null],
     [jobAddress("j_1a2b", "activity"), null], [jobAddress("a b", "draft"), null],
-    [jobResponseAddress("j_1a2b", "r1"), null], [jobDocumentAddress("j_1a2b", document), null], [agendaAddress("deadlines"), null], ["hoard://jobhunter/source/c1/s1", "offset:30"],
+    [jobResponseAddress("j_1a2b", "r1"), null], [jobTaskAddress("j_1a2b", "t1"), null], [jobDocumentAddress("j_1a2b", document), null], [agendaAddress("deadlines"), null], ["hoard://jobhunter/source/c1/s1", "offset:30"],
     ["hoard://jobhunter/answer/c1/a1", null], ["hoard://jobhunter/letter/c1/l1", null]];
   const answer = hubResolve(t, cases);
   if (!answer) return;
@@ -70,6 +70,7 @@ test("declared addresses open the application, workspace records and supported l
     { kind: "job", id: "j_1a2b", section: "activity" },
     { kind: "job", id: "a b", section: "draft" },
     { kind: "job", id: "j_1a2b", section: "activity", responseId: "r1" },
+    { kind: "job", id: "j_1a2b", section: "activity", taskId: "t1" },
     { kind: "job", id: "j_1a2b", section: "offer", documentLocator: documentLocator(document) },
     { kind: "agenda", id: "deadlines", agendaView: "deadlines" },
     { kind: "source", contextId: "c1", id: "s1", offset: 30 },

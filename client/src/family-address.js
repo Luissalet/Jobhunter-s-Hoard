@@ -19,6 +19,8 @@ export function documentLocator(document) {
 }
 
 export const jobDocumentAddress = (jobId, document) => jobUri(jobId) + "#" + documentLocator(document);
+export const taskLocator = (id) => "task:" + id;
+export const jobTaskAddress = (jobId, taskId) => jobUri(jobId) + "#" + taskLocator(taskId);
 export const jobHash = (id) => "#/job/" + encode(id);
 export const agendaHash = (view) => "#/agenda/" + encode(view);
 export const agendaAddress = (view) => itemUri("agenda", view);
@@ -39,6 +41,8 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
       if (locator?.startsWith("document:")) return { ...job, section: "offer", documentLocator: locator };
       const responseId = locator?.startsWith("response:") && locator.slice(9);
       if (validId(responseId)) return { ...job, section: "activity", responseId };
+      const taskId = locator?.startsWith("task:") && locator.slice(5);
+      if (validId(taskId)) return { ...job, section: "activity", taskId };
       if (locator === interviewNotesLocator) return { ...job, section: "activity", interviewNotes: true };
       const section = locator?.startsWith("section:") && locator.slice(8);
       return { ...job, section: JOB_SECTIONS.has(section) ? section : "offer" };
