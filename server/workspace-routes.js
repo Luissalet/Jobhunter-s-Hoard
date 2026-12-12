@@ -334,7 +334,11 @@ export function installWorkspaceRoutes(app, port) {
     ...(req.query.offset === undefined ? {} : { offset: Number(req.query.offset) }),
     ...(req.query.limit === undefined ? {} : { limit: Number(req.query.limit) }),
   })));
-  app.get('/api/jobs/:id/fit', route(req => callTool('get_job_fit', { jobId: req.params.id })));
+  app.get('/api/jobs/:id/fit', route(req => callTool('get_job_fit', {
+    jobId: req.params.id,
+    ...(req.query.beforeRevision != null && { beforeRevision: Number(req.query.beforeRevision) }),
+    ...(req.query.afterRevision != null && { afterRevision: Number(req.query.afterRevision) }),
+  })));
   app.post('/api/jobs/fit/rank', route(req => callTool('rank_jobs_by_fit', req.body || {})));
   app.post('/api/jobs/:id/facts', route(req => callTool('update_job_facts', { ...req.body, jobId: req.params.id })));
   app.post('/api/jobs/calendar', route(req => callTool('export_job_calendar', req.body)));

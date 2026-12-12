@@ -6,6 +6,7 @@
 // cita literal de la oferta. La puntuación se calcula aquí, no la escribe el modelo.
 import { z } from "zod";
 import * as store from "./store.js";
+import { annotateFit, compareFits, fitSnapshot } from "./fit-revisions.js";
 
 export const IMPORTANCE_WEIGHT = {
   critical: 5,
@@ -169,11 +170,16 @@ export function computeFit(input) {
 }
 
 /** Guarda el encaje en la oferta. El número global y el resumen corto quedan también donde la interfaz ya los lee. */
-export function scoreJobFit(jobId, input) {
+export function scoreJobFit(jobId, input, context = { profile: store.getProfile() }, offer) {
   const job = store.getJob(jobId);
   if (!job) throw new Error("La oferta no existe.");
+  if (offer && offer.contextId !== job.contextId)
+    throw new Error("La oferta cambió de contexto durante el análisis. Vuelve a analizarla en su contexto actual.");
   const fit = computeFit(input);
-  return store.updateJob(jobId, {
+  annotateFit(fit, offer || job, context);
+  const previous = job.fit ? fitSnapshot(job.fit) : null;
+  fit.revision = (previous?.revision || 0) + 1;
+  return store.updateJobFit(jobId, {
     fit,
     score: fit.score,
     scoreDetails: {
@@ -183,14 +189,21 @@ export function scoreJobFit(jobId, input) {
       gaps: fit.gaps,
       keywords: fit.keywords,
     },
-  });
+  }, previous);
 }
 
-export function getJobFit(jobId) {
+export function getJobFit(jobId, { beforeRevision, afterRevision } = {}) {
   const job = store.getJob(jobId);
   if (!job) throw new Error("La oferta no existe.");
+  const history = store.fitHistory(jobId);
+  if (job.fit) history.push(fitSnapshot(job.fit));
+  const before = beforeRevision == null ? history.at(-2) : history.find(row => row.revision === beforeRevision);
+  const after = afterRevision == null ? history.at(-1) : history.find(row => row.revision === afterRevision);
   return {
     jobId: job.id,
+    revisions: history.map(({ revision, score, computedAt }) => ({ revision, score, computedAt })),
+    comparison: history.length >= 2 || beforeRevision != null || afterRevision != null
+      ? compareFits(before, after) : null,
     title: job.title,
     company: job.company,
     fit: job.fit || null,

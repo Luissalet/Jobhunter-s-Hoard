@@ -101,10 +101,21 @@ export const TOOLS = [
   tool('compare_jobs', 'Comparar ofertas guardadas: modalidad, ubicación, salarios con su moneda y periodo, estado, encaje previo y notas. Compare saved job offers. Devuelve tabla y texto portable; no convierte salarios, no evalúa de nuevo ni modifica candidaturas.',
     z.object({jobIds:z.array(id).min(2)}), true, ({jobIds}) => compareJobs(jobIds)),
   tool('score_job_fit', 'Guardar el encaje de una oferta requisito por requisito: peso de cada requisito, evidencia del CV y de la oferta, carencias que bloquean y plan de candidatura. Score a job against the CV. La puntuación la calcula la app con los pesos; no la escribe el modelo. Un peso deducido del mercado nunca es crítico y una cita obligatoria sin texto deja de ser obligatoria.',
-    z.object({ jobId: id, analysis: fitInputSchema }), false,
-    ({ jobId, analysis }) => scoreJobFit(jobId, analysis)),
-  tool('get_job_fit', 'Leer el encaje guardado de una oferta con sus criterios, carencias y plan. Get job fit. No evalúa ni modifica nada.',
-    z.object({ jobId: id }), true, ({ jobId }) => getJobFit(jobId)),
+    z.object({ jobId: id, analysis: fitInputSchema,
+      cvSourceId: id.optional().describe('Fuente CV o perfil para localizar las citas además del perfil guardado.') }), false,
+    async ({ jobId, analysis, cvSourceId }) => {
+      if (!cvSourceId) return scoreJobFit(jobId, analysis);
+      const job = store.getJob(jobId);
+      if (!job) throw new Error('La oferta no existe.');
+      const source = contextFor(job.contextId).sources.find(row => row.id === cvSourceId && row.enabled);
+      if (!source || !['cv', 'profile'].includes(source.role)) throw new Error('Elige una fuente de CV o perfil activa.');
+      const offer = { ...job };
+      const reference = await readSource(job.contextId, cvSourceId, '', 0, 20000);
+      return scoreJobFit(jobId, analysis, { profile: store.getProfile(), references: [reference] }, offer);
+    }),
+  tool('get_job_fit', 'Leer el encaje guardado y comparar revisiones por requisito, puntuación, evidencia y línea del perfil. Sin índices compara las dos últimas. Get job fit and compare revisions.',
+    z.object({ jobId: id, beforeRevision: z.number().int().positive().optional(), afterRevision: z.number().int().positive().optional() }),
+    true, ({ jobId, ...versions }) => getJobFit(jobId, versions)),
   tool('rank_jobs_by_fit', 'Ordenar las ofertas con encaje de mayor a menor para decidir a cuál dedicar el tiempo. Rank jobs by fit. Solo lee; no evalúa ni cambia candidaturas.',
     z.object({ contextId: id.optional(), limit: z.number().int().min(1).max(100).default(20) }), true,
     (a) => rankJobsByFit(a)),

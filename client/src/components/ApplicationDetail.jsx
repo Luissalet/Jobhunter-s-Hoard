@@ -15,6 +15,7 @@ import ApplicationLabels from "./ApplicationLabels.jsx";
 import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
 import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
+import FitComparison from "./FitComparison.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress } from "../family-address.js";
@@ -335,6 +336,8 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
                   <p>
                     <strong>{job.fit.score}/100</strong> · {job.fit.decisionLabel}
                   </p>
+                  {job.fit.revision > 1 && <FitComparison key={job.id + ':' + job.fit.revision}
+                    jobId={job.id} matchLabels={MATCH_LABELS} />}
                   <table className="fit-table">
                     <thead>
                       <tr>

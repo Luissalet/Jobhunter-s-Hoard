@@ -150,6 +150,23 @@ export function getJob(id) {
   return db.jobs.find((j) => j.id === id) || null;
 }
 
+// Keep older excerpts out of ordinary job listings and application payloads.
+export function fitHistory(jobId) {
+  ensureLoaded();
+  return (db.fitHistory || []).filter(entry => entry.jobId === jobId);
+}
+
+export function updateJobFit(jobId, patch, previous) {
+  ensureLoaded();
+  if (previous) (db.fitHistory ??= []).push({ ...previous, jobId });
+  try {
+    return updateJob(jobId, patch, { rollbackOnFailure: true });
+  } catch (error) {
+    if (previous) db.fitHistory.pop();
+    throw error;
+  }
+}
+
 function normKey(s) {
   return (s || "").toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -345,6 +362,7 @@ export function exportAll() {
   ensureLoaded();
   return {
     jobs: db.jobs,
+    fitHistory: db.fitHistory || [],
     settings: db.settings,
     contexts: db.contexts,
     activeContextId: db.activeContextId,
@@ -365,6 +383,7 @@ export function importAll(payload) {
     throw new Error("El fichero no parece un backup de Jubhunter's Hoard.");
   }
   db.jobs = payload.jobs;
+  db.fitHistory = Array.isArray(payload.fitHistory) ? payload.fitHistory : [];
   if (Array.isArray(payload.contexts) && payload.contexts.length)
     db.contexts = payload.contexts;
   db.activeContextId = db.contexts.some((c) => c.id === payload.activeContextId)
@@ -384,6 +403,7 @@ export function deleteJob(id) {
   const i = db.jobs.findIndex((j) => j.id === id);
   if (i === -1) return false;
   db.jobs.splice(i, 1);
+  if (db.fitHistory) db.fitHistory = db.fitHistory.filter(row => row.jobId !== id);
   save();
   return true;
 }

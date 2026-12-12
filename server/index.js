@@ -17,7 +17,7 @@ import {
 import { renderDocPage } from "./render.js";
 import { installWorkspaceRoutes } from "./workspace-routes.js";
 import * as family from "./hoard-link.js";
-import { contextPrompt, contextFor, CONTEXT_RULES } from "./context.js";
+import { buildContext, contextPrompt, contextFor, CONTEXT_RULES } from "./context.js";
 import { scoreJobFit } from "./fit-score.js";
 import { captureJob } from "./applications.js";
 import { callTool } from "./agent-tools.js";
@@ -166,16 +166,13 @@ app.post("/api/jobs/:id/fit", async (req, res) => {
   try {
     const job = store.getJob(req.params.id);
     if (!job) return res.status(404).json({ error: "No existe" });
-    const profile = await contextPrompt(job.contextId);
-    if (!profile.trim())
-      return res
-        .status(400)
-        .json({ error: "Tu perfil está vacío. Rellénalo en Ajustes." });
+    const offer = { ...job };
+    const context = await buildContext(job.contextId);
     const analysis = await llmJson(
-      fitPrompt(profile, job, contextFor(job.contextId).preferences),
+      fitPrompt(JSON.stringify(context), offer, context.context.preferences),
       { temperature: 0.3 },
     );
-    res.json(scoreJobFit(job.id, analysis));
+    res.json(scoreJobFit(job.id, analysis, context, offer));
   } catch (e) {
     res.status(500).json({ error: e.message });
   }
