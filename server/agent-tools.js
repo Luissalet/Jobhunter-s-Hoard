@@ -9,6 +9,7 @@ import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, capture
 import { findApplicationContacts, logApplicationContact, setApplicationContact } from "./application-contacts.js";
 import { interviewNotes } from "./interview-notes.js";
 import { archiveApplicationDraft } from "./application-archive.js";
+import { captureOfferAddress, readOfferAddress } from "./offer-address.js";
 import { applicationTasks, shareApplicationTask } from "./application-tasks.js";
 import { listFollowupToday } from "./followup-today.js";
 import { listEmployerResponses, setEmployerResponseRead } from "./employer-response-inbox.js";
@@ -88,6 +89,8 @@ export const TOOLS = [
   setEmployerResponseRead,
   retryPendingAgenda,
   attachApplicationRecord,
+  readOfferAddress,
+  captureOfferAddress,
   captureFamilyOffer,
   captureFamilyResponse,
   setApplicationLabel,

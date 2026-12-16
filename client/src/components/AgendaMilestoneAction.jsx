@@ -5,17 +5,20 @@ import { FamilyLinks, familyCopy } from "../family.js";
 const labels = {
   review: ["Revisión", "Review"],
   interview: ["Entrevista", "Interview"],
+  deadline: ["Plazo de presentación", "Application deadline"],
 };
+const fields = { review: "nextActionAt", interview: "interviewAt", deadline: "deadlineAt" };
+export const milestoneLabel = (kind) => familyCopy(...labels[kind]);
 
 export default function AgendaMilestoneAction({ job, kind, refresh }) {
   const [status, setStatus] = useState("");
   const link = job.familyAgendaLinks?.[kind];
   const sync = job.agendaSync?.[kind];
   const sending = status === "sending" || sync === "sending";
-  const date = job[kind === "review" ? "nextActionAt" : "interviewAt"];
+  const date = job[fields[kind]];
   if (!date && !link && !sync) return null;
 
-  const label = familyCopy(...labels[kind]);
+  const label = milestoneLabel(kind);
   const send = async () => {
     setStatus("sending");
     try {

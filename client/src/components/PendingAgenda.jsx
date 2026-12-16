@@ -1,6 +1,7 @@
 ﻿import { useState } from "react";
 import { api } from "../api.js";
 import { familyCopy } from "../family.js";
+import { milestoneLabel } from "./AgendaMilestoneAction.jsx";
 
 export default function PendingAgenda({ jobs, contextId, refresh, openDetail }) {
   const [delivery, setDelivery] = useState(null);
@@ -30,8 +31,8 @@ export default function PendingAgenda({ jobs, contextId, refresh, openDetail }) 
     </div>
     {!!items.length && <ul className="grid gap-2">
       {items.map(({ job, key, state }) => <li key={job.id + ":" + key}>
-        <button type="button" className="text-action min-h-11 text-left" onClick={() => openDetail(job.id, "activity")}>
-          {job.title} · {key === "review" ? familyCopy("Revisión", "Review") : familyCopy("Entrevista", "Interview")}
+        <button type="button" className="text-action min-h-11 text-left" onClick={() => openDetail(job.id, key === "deadline" ? "offer" : "activity")}>
+          {job.title} · {milestoneLabel(key)}
         </button>
         <span className="ml-2">{state === "sending" ? familyCopy("En curso", "Sending") : familyCopy("Pendiente", "Pending")}</span>
       </li>)}

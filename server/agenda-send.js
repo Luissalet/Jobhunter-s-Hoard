@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { call } from "./hoard-link.js";
-import { getContext, getJob, listJobs, updateJob } from "./store.js";
+import { agendaWithdrawals, getContext, getJob, listJobs, saveAgendaWithdrawals, updateJob } from "./store.js";
 import { itemUri, jobUri } from "../client/src/family-address.js";
-import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
+import { agendaMilestone, milestoneKeys, milestoneLocators } from "./agenda-milestone.js";
 import { ref, writeAnnotations } from "./family-handoffs.js";
 
 const inflight = new Map();
@@ -11,10 +11,10 @@ const deliveryKey = (jobId, key) => jobId + ":" + key;
 const sameMilestone = (first, second) => JSON.stringify(first) === JSON.stringify(second);
 
 export function syncLinkedAgendaChanges(job, before) {
-  for (const [key, field] of Object.entries(milestoneFields)) {
+  for (const key of milestoneKeys) {
     const previous = before.familyAgendaLinks?.[key] || before.familyAgendaPending?.[key];
     const current = job.familyAgendaLinks?.[key] || job.familyAgendaPending?.[key];
-    if (previous && previous === current && before[field] !== job[field]) {
+    if (previous && previous === current && !sameMilestone(agendaMilestone(before, key), agendaMilestone(job, key))) {
       void sendAgendaMilestone.run({ jobId: job.id, key }).catch(() => {});
     }
   }
@@ -22,7 +22,7 @@ export function syncLinkedAgendaChanges(job, before) {
 
 export function presentAgendaSync(job) {
   const agendaSync = {};
-  for (const key of Object.keys(milestoneFields)) {
+  for (const key of milestoneKeys) {
     const link = job.familyAgendaLinks?.[key];
     const pending = job.familyAgendaPending?.[key];
     if (!link && !pending) continue;
@@ -53,7 +53,7 @@ async function send(jobId, key, project) {
       familyAgendaPending: { ...job.familyAgendaPending, [key]: { requestId: revision, milestone, project, scope } },
     }, { rollbackOnFailure: true });
   }
-  const source = { uri: jobUri(jobId), locator: "section:activity", revision };
+  const source = { uri: jobUri(jobId), locator: milestoneLocators[key], revision };
   const forwarded = await call("people", "agenda_put_milestone", {
     v: 1, request_id: revision, flow_id: "jobhunter:" + jobId + ":" + key,
     origin: source, scope, project, payload: milestone,
@@ -80,8 +80,8 @@ async function send(jobId, key, project) {
 
 export const sendAgendaMilestone = {
   name: "send_agenda_milestone",
-  description: "Enviar una revisión o entrevista de una candidatura a la agenda y devolver el recordatorio. Send or update a shared agenda milestone.",
-  schema: z.object({ jobId: z.string(), key: z.enum(["review", "interview"]), project: ref.optional() }),
+  description: "Enviar la revisión, la entrevista o el plazo de presentación de una candidatura a la agenda y devolver el recordatorio. Send or update a shared agenda milestone.",
+  schema: z.object({ jobId: z.string(), key: z.enum(milestoneKeys), project: ref.optional() }),
   annotations: { ...writeAnnotations, openWorldHint: true },
   async run({ jobId, key, project }) {
     const id = deliveryKey(jobId, key);
@@ -94,6 +94,39 @@ export const sendAgendaMilestone = {
     }
   },
 };
+
+/** A deleted application takes its open milestones out of the agenda; what could not be sent waits for the next retry. */
+export function withdrawAgenda(job) {
+  const entries = milestoneKeys.flatMap((key) => {
+    const link = job.familyAgendaLinks?.[key];
+    if (!link || link.milestone.state !== "planned") return [];
+    const milestone = { ...link.milestone, state: "cancelled" };
+    const requestId = createHash("sha256").update(JSON.stringify([job.id, link.requestId, milestone, "deleted"])).digest("hex");
+    return [{ requestId, jobId: job.id, key, milestone, project: link.project, scope: link.scope }];
+  });
+  if (!entries.length) return;
+  saveAgendaWithdrawals([...agendaWithdrawals(), ...entries]);
+  void sendWithdrawals().catch(() => {});
+}
+
+async function sendWithdrawals() {
+  await Promise.all(agendaWithdrawals().map(async ({ requestId, jobId, key, milestone, project, scope }) => {
+    const sent = await call("people", "agenda_put_milestone", {
+      v: 1, request_id: requestId, flow_id: "jobhunter:" + jobId + ":" + key,
+      origin: { uri: jobUri(jobId), locator: milestoneLocators[key], revision: requestId }, scope, project, payload: milestone,
+    }, { timeoutMs: 5000 });
+    if (sent.ok && sent.result?.status === "done") saveAgendaWithdrawals(agendaWithdrawals().filter((entry) => entry.requestId !== requestId));
+  }));
+}
+
+/** Pending deliveries go out on their own while the app runs: shortly after it starts and every few minutes. */
+export function keepAgendaInSync({ firstMs = 15_000, everyMs = 300_000 } = {}) {
+  const run = () => {
+    if (pendingAgenda().length || agendaWithdrawals().length) void retryPendingAgenda.run({}).catch(() => {});
+  };
+  setTimeout(run, firstMs).unref();
+  setInterval(run, everyMs).unref();
+}
 
 function pendingAgenda(contextId) {
   return listJobs().filter((job) => !contextId || job.contextId === contextId).flatMap((job) =>
@@ -119,6 +152,7 @@ export const retryPendingAgenda = {
   annotations: { ...writeAnnotations, openWorldHint: true },
   async run({ contextId }) {
     const pending = pendingAgenda(contextId).filter(({ state }) => state === "pending");
+    await sendWithdrawals().catch(() => {});
     const results = await Promise.all(pending.map(({ jobId, key }) =>
       sendAgendaMilestone.run({ jobId, key }).catch(() => ({ state: "error" }))));
     return { sent: results.filter(({ state }) => state === "saved").length, items: pendingAgenda(contextId) };
@@ -127,8 +161,8 @@ export const retryPendingAgenda = {
 
 export const shareAgendaDates = {
   name: "share_agenda_dates",
-  description: "Compartir las revisiones o entrevistas seleccionadas en la agenda familiar. Share selected dates in the family agenda.",
-  schema: z.object({ jobIds: z.array(z.string()), key: z.enum(["review", "interview"]) }),
+  description: "Compartir las revisiones, las entrevistas o los plazos seleccionados en la agenda familiar. Share selected dates in the family agenda.",
+  schema: z.object({ jobIds: z.array(z.string()), key: z.enum(milestoneKeys) }),
   annotations: { ...writeAnnotations, openWorldHint: true },
   async run({ jobIds, key }) {
     const items = await Promise.all([...new Set(jobIds)].map(async (jobId) => {

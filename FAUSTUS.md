@@ -54,7 +54,11 @@ list_pending_agenda y retry_pending_agenda consultan y reintentan los envíos de
 
 Al modificar una fecha enlazada, JobHunter conserva el cambio local y actualiza la agenda en segundo plano. Actividad muestra los cambios pendientes y permite reintentar el envío.
 
-agenda_apply_change aplica una reprogramación o cierre recibido a la revisión o entrevista original. POST /api/family/agenda/change ofrece la misma operación y family_delivery_get recupera su recibo.
+agenda_apply_change aplica una reprogramación o cierre recibido a la revisión, la entrevista o el plazo original. Admite instantes con desfase y horas locales sin él. POST /api/family/agenda/change ofrece la misma operación y family_delivery_get recupera su recibo.
+
+El hito se identifica por la dirección de la candidatura y su clave: review, interview o deadline. Presentar la candidatura marca el plazo como hecho, cerrarla cancela las citas abiertas y borrarla retira sus recordatorios. Los envíos pendientes se reintentan al arrancar y cada cinco minutos.
+
+read_offer_address y POST /api/offers/read leen una oferta desde una página o desde la dirección de un enlace guardado en Links o de una cita de Magellan, sin guardarla. read_from indica si los datos proceden de la ficha (posting), del modelo (model), del texto de la página (page) o del registro de la otra app (record). capture_offer_address y POST /api/offers/capture la guardan con su origen; offer sustituye los campos leídos.
 
 list_family_agenda lee revisiones y entrevistas de candidaturas abiertas. GET /api/family/agenda sirve la misma información al Hub, con identificador estable por candidatura y tipo de fecha y enlace a Actividad.
 

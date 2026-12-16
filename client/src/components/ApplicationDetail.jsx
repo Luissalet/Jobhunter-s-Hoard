@@ -594,11 +594,12 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
                 }
               />
             </div>
-            {(job.nextActionAt || job.interviewAt || job.agendaSync) && <section>
+            {(job.nextActionAt || job.interviewAt || job.deadlineAt || job.agendaSync) && <section>
               <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
               <div className="form-grid">
                 <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />
                 <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
+                <AgendaMilestoneAction job={job} kind="deadline" refresh={refresh} />
               </div>
             </section>}
             <ApplicationTasks job={job} refresh={refresh} arrival={arrival} />

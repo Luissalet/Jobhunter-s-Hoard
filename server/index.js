@@ -21,7 +21,7 @@ import { buildContext, contextPrompt, contextFor, CONTEXT_RULES } from "./contex
 import { scoreJobFit } from "./fit-score.js";
 import { captureJob } from "./applications.js";
 import { callTool } from "./agent-tools.js";
-import { presentAgendaSync, syncLinkedAgendaChanges } from "./agenda-send.js";
+import { keepAgendaInSync, presentAgendaSync, syncLinkedAgendaChanges, withdrawAgenda } from "./agenda-send.js";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { createGuard, installSpa, installErrorHandlers, runServer } from "./hoard-commons/express.js";
 import { userErrors } from "./errors.js";
@@ -43,6 +43,8 @@ app.use(createGuard({ port: PORT, allowedHosts: process.env.JOBHUNT_ALLOWED_HOST
 app.use(express.json({ limit: "5mb" }));
 
 store.onJobScheduleChange(syncLinkedAgendaChanges);
+store.onJobDeleted(withdrawAgenda);
+keepAgendaInSync();
 installWorkspaceRoutes(app, PORT);
 app.post("/api/jobs/reviews", async (req, res, next) => {
   try {

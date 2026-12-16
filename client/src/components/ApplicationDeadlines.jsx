@@ -1,7 +1,8 @@
 ﻿import { deadlineLabel, localDateValue } from "../job-insights.js";
 import { familyCopy, familyLanguage } from "../family.js";
+import ShareAgendaDates from "./ShareAgendaDates.jsx";
 
-export default function ApplicationDeadlines({ jobs, openDetail }) {
+export default function ApplicationDeadlines({ jobs, openDetail, refresh }) {
   const language = familyLanguage();
   const today = localDateValue(new Date());
   if (!jobs.length) return <div className="section-empty">
@@ -9,7 +10,9 @@ export default function ApplicationDeadlines({ jobs, openDetail }) {
     <p>{familyCopy("Puedes añadir una fecha límite desde la oferta.", "Set an application deadline from its offer.")}</p>
   </div>;
 
-  return <section className="agenda-list" aria-label={familyCopy("Plazos de presentación", "Application deadlines")}>
+  return <>
+  <ShareAgendaDates jobs={jobs} kind="deadline" refresh={refresh} />
+  <section className="agenda-list" aria-label={familyCopy("Plazos de presentación", "Application deadlines")}>
     {jobs.map((job) => <article className="agenda-row" key={job.id}>
       <div className="min-w-0">
         <strong>{job.title}</strong>
@@ -23,5 +26,6 @@ export default function ApplicationDeadlines({ jobs, openDetail }) {
         {familyCopy("Ver oferta", "View offer")}
       </button>
     </article>)}
-  </section>;
+  </section>
+  </>;
 }

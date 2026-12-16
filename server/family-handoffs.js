@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { parse } from "./hoard-commons/fam-open.js";
+import { agendaParseWhen } from "./hoard-link.js";
 import { addJob, findDuplicate, getJob, listJobs, updateJob } from "./store.js";
 import { employerResponseSchema, jobSchema, planEmployerResponse } from "./applications.js";
-import { agendaMilestone, milestoneFields } from "./agenda-milestone.js";
+import { agendaMilestone, milestoneFields, milestoneKeys, milestoneLocators, milestoneValue } from "./agenda-milestone.js";
 import { documentLocator, jobUri, responseLocator } from "../client/src/family-address.js";
 
 const text = z.string().trim().min(1);
@@ -183,12 +184,13 @@ export const familyDeliveryGet = {
   run: ({ request_id }) => findReceipt(request_id)?.reply || { status: "missing", request_id },
 };
 
-const moment = z.iso.datetime({ offset: true });
+// The agenda sends instants with their offset and, when the person types an hour there, local time without one.
+const moment = text.refine((value) => Boolean(agendaParseWhen(value)), "Invalid date and time");
 export const applyAgendaChange = {
   name: "agenda_apply_change",
-  description: "Aplicar la reprogramación o cierre de una revisión o entrevista desde la agenda. Apply a family agenda correction to its original application.",
+  description: "Aplicar la reprogramación o cierre de una revisión, una entrevista o un plazo desde la agenda. Apply a family agenda correction to its original application.",
   schema: z.object({ ...handoff, payload: z.object({
-    key: z.enum(["review", "interview"]), start: moment, end: moment.optional(),
+    key: z.enum(milestoneKeys), start: moment, end: moment.optional(),
     state: z.enum(["planned", "done", "cancelled"]), original: ref,
   }) }),
   annotations: writeAnnotations,
@@ -197,7 +199,7 @@ export const applyAgendaChange = {
     return receiveHandoff(this.name, args, original, (job) => {
       const field = milestoneFields[key];
       const patch = {
-        [field]: state === "planned" ? start : null,
+        [field]: state === "planned" ? milestoneValue(key, start) : null,
         familyAgendaChanges: { ...job.familyAgendaChanges, [key]: { start, end, state } },
       };
       const target = parse(args.origin.uri);
@@ -212,7 +214,7 @@ export const applyAgendaChange = {
         } };
       }
       return {
-        locator: "section:activity",
+        locator: original.locator || milestoneLocators[key],
         patch,
         details: { key, start, end, state, original },
       };

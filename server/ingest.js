@@ -5,6 +5,7 @@ import { htmlToText, jsonldBlocks, jsonldNodes, normalizeUrl, pageMeta, quality 
 import { getPage, pageProblem } from "./net-policy.js";
 import { llmJson, extractPrompt } from "./llm.js";
 import * as store from "./store.js";
+import { call } from "./hoard-link.js";
 
 const PASTE_HINT = " Copia y pega el texto de la oferta.";
 const MAX_DESCRIPTION = 12_000;
@@ -42,6 +43,18 @@ function salaryText(base) {
 
 const listOf = (value) => (Array.isArray(value) ? value : value ? [value] : []);
 
+/** The fields of a saved salary range, when the posting states one with its currency and period. */
+function salaryFields(base) {
+  if (!isObj(base)) return {};
+  const v = isObj(base.value) ? base.value : { value: base.value };
+  const amount = (x) => (x === undefined || x === null || x === "" || !(Number(x) >= 0) ? null : Number(x));
+  const period = { year: "year", yearly: "year", annual: "year", month: "month", monthly: "month", hour: "hour", hourly: "hour" }[clean(v.unitText || base.unitText).toLowerCase()];
+  const currency = clean(base.currency).toUpperCase();
+  const salaryMin = amount(v.minValue) ?? amount(v.value), salaryMax = amount(v.maxValue) ?? amount(v.value);
+  if (!period || !/^[A-Z]{3}$/.test(currency) || (salaryMin === null && salaryMax === null)) return {};
+  return { salaryMin, salaryMax, salaryCurrency: currency, salaryPeriod: period };
+}
+
 function tagsOf(posting) {
   const out = [];
   for (const raw of [posting.skills, posting.occupationalCategory, posting.industry]) {
@@ -71,12 +84,15 @@ export function jobFromPosting(posting, { pageLang = "" } = {}) {
   if (!location && remote) location = reach.length ? `Remote (${reach.join(", ")})` : "Remote";
   const lang = clean(Array.isArray(posting.inLanguage) ? posting.inLanguage[0] : posting.inLanguage ? nameOf(posting.inLanguage) : pageLang).slice(0, 2).toLowerCase();
   const posted = Date.parse(posting.datePosted);
+  const closes = /^\d{4}-\d{2}-\d{2}/.exec(clean(posting.validThrough))?.[0];
   return {
     title,
     company: nameOf(posting.hiringOrganization) || nameOf(posting.employer),
     location,
     remote: remote ? true : null,
     salary: salaryText(posting.baseSalary),
+    ...salaryFields(posting.baseSalary),
+    ...(closes && !Number.isNaN(Date.parse(closes)) && { deadlineAt: closes }),
     lang: /^[a-z]{2}$/.test(lang) ? lang : undefined,
     tags: tagsOf(posting),
     description,
@@ -99,10 +115,45 @@ export function postingFromHtml(html, pageUrl) {
 
 const hostLabel = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
+export const webAddress = (value) => {
+  const url = String(value || "").trim();
+  return url && !/^[a-z][a-z0-9+.-]*:/i.test(url) ? `https://${url}` : url;
+};
+
+/** The same page through the family's web reader, which opens it in a browser when a plain download is refused. */
+async function readWithMagellan(url) {
+  const answer = await call("magellan", "magellan_read", { url, tier: "browser" }, { timeoutMs: 60_000 });
+  const page = answer.ok ? answer.result : null;
+  if (page?.state !== "readable" || !clean(page.text) || quality(page.text) === "blocked page") return null;
+  return { title: clean(page.title), text: String(page.text) };
+}
+
+/** The fields of the posting at `url`, ready for the form; nothing is saved. `read_from` says how far to trust them:
+ * "posting" is the page's own structured data, "model" was extracted by the configured model, "page" is only its title and text. */
+export async function readPosting(url) {
+  const target = webAddress(url);
+  const base = { url: target, source: hostLabel(target) || "web" };
+  const res = await getPage(target);
+  const readable = res.ok && !res.truncated && !res.text_truncated;
+  const html = readable ? String(res.text ?? "") : "";
+  const structured = readable ? postingFromHtml(html, res.final_url || target) : null;
+  if (structured) return { offer: { ...structured, ...base }, read_from: "posting" };
+  const meta = readable ? pageMeta(html, res.final_url || target) : {};
+  const own = readable ? htmlToText(html) : { text: "" };
+  let page = clean(own.text) && quality(own.text) !== "blocked page" ? { title: clean(meta.title), text: own.text } : null;
+  page ??= await readWithMagellan(target);
+  if (!page) throw new Error((readable ? "La página pide verificación o no tiene texto que leer." : pageProblem(res)) + PASTE_HINT);
+  try {
+    const extracted = await llmJson(extractPrompt(page.text, target), { temperature: 0.2 });
+    if (clean(extracted?.title)) return { offer: { ...extracted, ...base }, read_from: "model" };
+  } catch { /* no model configured or it failed: the page itself is still useful */ }
+  return { offer: { title: page.title || base.source, company: clean(meta.site_name || meta.siteName),
+    description: page.text.slice(0, MAX_DESCRIPTION).trim(), ...base }, read_from: "page" };
+}
+
 /** Save the posting at `url` (or the pasted `text`) in the tracker. Throws a sentence for the person when it cannot be read. */
 export async function ingestPosting({ url = "", text = "" } = {}) {
-  let target = String(url || "").trim();
-  if (target && !/^[a-z][a-z0-9+.-]*:/i.test(target)) target = `https://${target}`;
+  const target = webAddress(url);
   const source = target ? hostLabel(target) || "web" : "pegado";
   let raw = String(text || "");
   if (!raw && target) {

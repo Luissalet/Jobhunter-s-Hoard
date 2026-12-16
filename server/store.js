@@ -40,8 +40,11 @@ const DEFAULT_SETTINGS = {
 };
 
 let db = null;
-let scheduleChanged;
+let scheduleChanged, jobDeleted;
 
+export function onJobDeleted(listener) {
+  jobDeleted = listener;
+}
 export function onJobScheduleChange(listener) {
   scheduleChanged = listener;
 }
@@ -287,10 +290,7 @@ export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
   )
     throw new Error("Estado desconocido.");
   const before = rollbackOnFailure ? structuredClone(job) : null;
-  const previous = (job.familyAgendaLinks || job.familyAgendaPending) && {
-    nextActionAt: job.nextActionAt, interviewAt: job.interviewAt,
-    familyAgendaLinks: job.familyAgendaLinks, familyAgendaPending: job.familyAgendaPending,
-  };
+  const previous = (job.familyAgendaLinks || job.familyAgendaPending) && { ...job, history: [...(job.history || [])] };
   if (patch.reviewCompleted && patch.nextActionAt === null && (job.familyAgendaLinks?.review || job.familyAgendaPending?.review)) {
     patch.familyAgendaChanges = { ...job.familyAgendaChanges, review: { start: job.nextActionAt, state: "done" } };
   }
@@ -402,10 +402,22 @@ export function deleteJob(id) {
   ensureLoaded();
   const i = db.jobs.findIndex((j) => j.id === id);
   if (i === -1) return false;
-  db.jobs.splice(i, 1);
+  const [deleted] = db.jobs.splice(i, 1);
   if (db.fitHistory) db.fitHistory = db.fitHistory.filter(row => row.jobId !== id);
   save();
+  jobDeleted?.(deleted);
   return true;
+}
+
+/** Cancellations of deleted applications that the family agenda has not confirmed yet. */
+export function agendaWithdrawals() {
+  ensureLoaded();
+  return db.agendaWithdrawals || [];
+}
+export function saveAgendaWithdrawals(entries) {
+  ensureLoaded();
+  db.agendaWithdrawals = entries;
+  save();
 }
 
 export function listContexts() {
