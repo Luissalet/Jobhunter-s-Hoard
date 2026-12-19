@@ -19,7 +19,7 @@ import {
   recordEmployerResponse,
 } from "./applications.js";
 import { presentAgendaSync } from "./agenda-send.js";
-import { callTool, TOOLS, AGENT_INSTRUCTIONS } from "./agent-tools.js";
+import { callTool, TOOLS, AGENT_INSTRUCTIONS, LINK_HEALTH } from "./agent-tools.js";
 import * as family from "./hoard-link.js";
 import { makeAgentRoutes } from "./hoard-commons/express.js";
 import { readOrCreateToken } from "./hoard-commons/server.js";
@@ -61,6 +61,7 @@ export function installWorkspaceRoutes(app, port) {
     instructions: AGENT_INSTRUCTIONS,
     capLimit: 500_000,
     recordCall(tool, ok, ms, details) {
+      if (tool === LINK_HEALTH) return;
       if (ok) lastCallAt = new Date().toISOString();
       family.recordCall(tool, ok, ms, details);
     },

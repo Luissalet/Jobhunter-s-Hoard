@@ -65,6 +65,8 @@ const tool = (name, description, schema, readOnly, run, idempotent = readOnly) =
   },
   run,
 });
+export const LINK_HEALTH = "jobhunter_link_health";
+
 export const TOOLS = [
   scheduleJobReviewsTool,
   completeJobReview,
@@ -98,6 +100,8 @@ export const TOOLS = [
   unlinkApplicationReference,
   applyAgendaChange,
   familyDeliveryGet,
+  tool(LINK_HEALTH, "Check the HTTP tool connection. Comprobar la conexión HTTP de herramientas.",
+    z.strictObject({}), true, () => ({ ok: true, app: "jobhunter", status: "ready" })),
   tool('export_job_calendar', 'Exportar a ICS las fechas guardadas de candidaturas elegidas: interview para entrevista o review para próxima revisión. Devuelve el mismo snapshot de eventos, omisiones e ICS. Offset/Z como instante UTC, sin zona como hora flotante, fecha sola como día completo. Sin duración, alarmas, invitaciones ni escritura de datos.',
     z.object({ jobIds: z.array(id).min(1), kind: z.enum(['interview', 'review']) }), true,
     ({ jobIds, kind }) => Object.defineProperty(exportJobCalendar(jobIds, kind), '__uncapped', { value: true })),

@@ -129,3 +129,5 @@ npm audit
 ```
 
 Tests use temporary directories and an isolated UI fixture.
+
+The read-only `jobhunter_link_health` tool takes no arguments. Its authenticated HTTP call returns the app ID and status without reading applications or contacting job sites.

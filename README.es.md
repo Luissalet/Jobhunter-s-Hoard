@@ -129,3 +129,5 @@ npm audit
 ```
 
 Las pruebas usan directorios temporales y un fixture de interfaz aislado.
+
+La herramienta de solo lectura `jobhunter_link_health` acepta una llamada HTTP autenticada sin argumentos. Devuelve el ID y el estado de la app sin leer candidaturas ni consultar portales de empleo.
