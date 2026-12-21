@@ -48,9 +48,11 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 Necesita Node.js 22.13 o posterior. En Windows abre **Iniciar Jubhunter's Hoard.cmd**, o ejecuta:
 
 ```sh
+git clone https://github.com/Luissalet/Jobhunter-s-Hoard.git
+cd Jobhunter-s-Hoard
 npm install
 npm run build
-npm start
+npm start   # http://127.0.0.1:5178
 ```
 
 El servidor escucha en `127.0.0.1`, usa el puerto `5178` por defecto y muestra el puerto elegido. Con `npm start`, `PORT` fija el puerto preferido y el servidor puede probar hasta 100 puertos superiores. Usa `PORT_STRICT=1` para exigir el puerto indicado. `npm run dev` arranca la API con un proxy de Vite y usa `VITE_PORT=5173` por defecto para la interfaz. `node scripts/ui-fixture.mjs` sirve una demostración con datos ficticios en un directorio temporal.
