@@ -4,9 +4,11 @@ import SalaryRange from './SalaryRange.jsx';
 import { Field } from "./WorkspaceTab.jsx";
 import { modeLabel } from "./ApplicationsTab.jsx";
 import Icon from "./Icon.jsx";
-import { localDateValue, localDateTimeValue } from "../job-insights.js";
+import { localDateValue, localDateTimeValue, nextDate, shortDay, wasSubmitted } from "../job-insights.js";
 import { confirmDiscard, useUnsavedChanges } from "../useUnsavedChanges.js";
-import { useOpenDialog } from "../useDialog.js";
+import { MenuButton } from "./Menu.jsx";
+import ApplicationInterview from "./ApplicationInterview.jsx";
+import { ChangedValue, Decide, Marked, ProposalsBar, useProposals } from "../proposals.jsx";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, draftToSave, clip, clipFields } from "../copilot-context.js";
 import EmployerResponseForm from './EmployerResponseForm.jsx';
@@ -16,34 +18,17 @@ import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
 import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
 import FitComparison from "./FitComparison.jsx";
-import InterviewNotes from "./InterviewNotes.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
-import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress } from "../family-address.js";
+import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress, jobUri } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import ApplicationContacts from "./ApplicationContacts.jsx";
 import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
 import PublishJobToMemory from "./PublishJobToMemory.jsx";
 import { FamilyLinks, FamilyRelated, familyCopy, familyLanguage, useFamilyArrival, useRelatedCount } from "../family.js";
 
-const IMPORTANCE_LABELS = {
-  critical: "Crítico",
-  high: "Alto",
-  meaningful: "Medio",
-  preferred: "Deseable",
-  low_signal: "Bajo",
-};
-const MATCH_LABELS = {
-  strong: "Cumple",
-  partial: "Parcial",
-  missing: "Falta",
-  na: "No aplica",
-};
-const MATCH_CLASS = {
-  strong: "fit-strong",
-  partial: "fit-partial",
-  missing: "fit-missing",
-  na: "fit-na",
-};
+
+const IMPORTANCE_LABELS = { critical: familyCopy("Crítico", "Critical"), high: familyCopy("Alto", "High"), meaningful: familyCopy("Medio", "Medium"), preferred: familyCopy("Deseable", "Preferred"), low_signal: familyCopy("Bajo", "Low") };
+const MATCH_LABELS = { strong: familyCopy("Sí", "Yes"), partial: familyCopy("En parte", "Partly"), missing: familyCopy("No", "No"), na: familyCopy("No aplica", "Not applicable") };
 
 // The draft as the form shows it: the saved one, or the tailored texts when nothing was saved yet.
 const draftOf = (job) =>
@@ -56,8 +41,7 @@ const draftOf = (job) =>
   };
 const offerForm = (job) => ({ title: job.title, company: job.company || "", location: job.location || "", workMode: job.workMode || "unknown", salary: job.salary || "", url: job.url || "", description: job.description || "", appliedAt: localDateValue(job.appliedAt) });
 export default function ApplicationDetail({ job, close, notify, refresh, replaceJob, arrival, onDirty }) {
-  const dialog = useRef(null),
-    relatedSection = useRef(null),
+  const relatedSection = useRef(null),
     [tab, setTab] = useState(arrival?.section || "offer"),
     [busy, setBusy] = useState(""),
     [notes, setNotes] = useState(job.notes || ""),
@@ -80,7 +64,11 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
   const requestClose = () => {
     if (confirmDiscard(pending)) close();
   };
-  useOpenDialog(dialog, requestClose);
+  useEffect(() => {
+    const leave = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !document.querySelector("dialog[open]") && !event.target.closest?.("input,textarea,select,[role=menu]")) requestClose(); };
+    window.addEventListener("keydown", leave);
+    return () => window.removeEventListener("keydown", leave);
+  });
   useEffect(() => {
     onDirty?.(pending);
     return () => onDirty?.(false);
@@ -160,566 +148,157 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
       setBusy('');
     }
   }
+  const changes = useProposals(jobUri(job.id), { onApplied: refresh, onSelect: (path) => setTab(/^draft/.test(path) ? "draft" : /^interview/.test(path) ? "interview" : "offer") });
+  const count = (start) => changes.waiting.filter((c) => start.some((s) => c.path === s || c.path.startsWith(s + "/"))).length;
+  const proposed = { draft: count(["draft"]), interview: count(["interview", "interviewAt"]), activity: count(["tasks"]), offer: 0 };
+  proposed.offer = changes.waiting.length - proposed.draft - proposed.interview - proposed.activity;
+  const facts = changes.waiting.filter((c) => !/^(draft|interview|tasks)(\/|$)/.test(c.path));
+  const status = (e) => action("status", () => api.patchJob(job.id, { status: e.target.value }));
+  const next = nextDate(job), hasInterview = !!(job.interviewAt || job.interviewQuestions?.length || job.status === "interview" || proposed.interview);
+  const tabs = [["offer", familyCopy("Oferta", "Offer")], ["draft", familyCopy("CV y carta", "CV and letter")], ["interview", familyCopy("Entrevista", "Interview")], ["activity", familyCopy("Actividad", "Activity")]];
+  const text = (key, label, rows) => {
+    const list = changes.at("draft/" + key);
+    return <section className="escrito"><div className="fila"><h3 className="h-crece">{label}</h3>{!list.length && draft[key] && <small className="tenue">{draft[key].trim().split(/\s+/).length} {familyCopy("palabras", "words")}</small>}</div>
+      {list.length ? <><Decide list={list} changes={changes} /><div className="h-hoja preserve-lines" data-look="content"><Marked text={draftOf(job)[key] || ""} list={list} /></div></>
+        : <textarea className="h-hoja" data-look="content" aria-label={label} rows={rows} value={draft[key]} onChange={(e) => edit(key, e.target.value)} />}</section>;
+  };
   return (
-    <>
-    <div className="dialog-scrim" aria-hidden="true" />
-    <dialog
-      ref={dialog}
-      className="detail-dialog"
-      aria-labelledby="application-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        requestClose();
-      }}
-    >
-      <div className="detail-header">
-        <div className="section-heading">
-          <span className={`status-badge ${job.status}`}>
-            {statusLabel(job.status)}
-          </span>
-          <button
-            className="icon-button"
-            onClick={requestClose}
-            aria-label="Cerrar candidatura"
-          >
-            <Icon name="close" />
-          </button>
-        </div>
-        <h2 id="application-title" ref={arrival?.section === "offer" ? arrived.ref : null} {...arrived.props}>{job.title}</h2>
+    <div className="flex-col lleno">
+      <div className="h-herr" data-hoard-thing={jobUri(job.id)} data-hoard-type="task" data-hoard-title={[job.title, job.company].filter(Boolean).join(", ")}>
+        <button type="button" className="h-btn h-btn-0 h-btn-i" onClick={requestClose} aria-label={familyCopy("Volver a la lista", "Back to the list")}><Icon name="back" /></button>
+        <h1 className="h-crece truncar" id="application-title" ref={arrival?.section === "offer" ? arrived.ref : null} {...arrived.props} title={job.title}>{job.title}<span className="tenue">{job.company && "  " + job.company}</span></h1>
         <span className="sr-only" role="status">{arrived.message || responseArrival.message}</span>
-        {tab === "offer" && relatedCount > 0 && (
-          <button type="button" className="text-action" onClick={() => {
-            relatedSection.current.scrollIntoView({ block: "center" });
-            relatedSection.current.focus({ preventScroll: true });
-          }}>{familyCopy("Relacionado", "Related")} ({relatedCount})</button>
-        )}
-        <p>
-          {job.company} · {job.location || modeLabel(job.workMode)}
-        </p>
-        <div className="detail-actions">
-          <PinApplication job={job} replaceJob={replaceJob} notify={notify} />
-          {(job.applyUrl || job.url) && (
-            <a
-              className="btn-primary"
-              href={job.applyUrl || job.url}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Abrir oferta
-              <Icon name="external" />
-            </a>
-          )}
-          <select
-            aria-label="Estado de la candidatura"
-            value={job.status}
-            disabled={!!busy}
-            onChange={(e) =>
-              action("status", () =>
-                api.patchJob(job.id, { status: e.target.value }),
-              )
-            }
-          >
-            {STATUSES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-          <CopyFamilyAddress address={jobAddress(job.id, tab)}
-            actionLabel={familyCopy("Copiar dirección de familia", "Copy family address")}
-            copiedLabel={familyCopy("Dirección de esta pestaña copiada.", "Address of this tab copied.")}
-            fieldLabel={familyCopy("Dirección de esta pestaña", "Address of this tab")} />
-        </div>
+        <select className="h-sel" aria-label={familyCopy("Estado de la candidatura", "Application status")} value={job.status} disabled={!!busy} onChange={status}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
+        {(job.applyUrl || job.url) && <a className="h-btn" href={job.applyUrl || job.url} target="_blank" rel="noreferrer"><span className="solo-ancho">{familyCopy("Ver la oferta", "See the offer")}</span><Icon name="external" /></a>}
+        <PinApplication job={job} replaceJob={replaceJob} notify={notify} />
+        <MenuButton label={familyCopy("Más acciones", "More actions")} items={[
+          { label: familyCopy("Editar los datos", "Edit the details"), onSelect: () => { setTab("offer"); offerBase.current = offerForm(job); setOfferEdit(offerForm(job)); } },
+          { label: familyCopy("Copiar la dirección", "Copy the address"), onSelect: () => void navigator.clipboard.writeText(jobAddress(job.id, tab)).then(() => notify(familyCopy("Dirección copiada.", "Address copied."), "info")).catch(() => notify(jobAddress(job.id, tab), "info")) },
+          { label: "", separator: true },
+          { label: familyCopy("Borrar la candidatura", "Delete the application"), danger: true, onSelect: async () => { if (!confirm(familyCopy(`¿Borrar «${job.title}»? No se puede deshacer.`, `Delete “${job.title}”? This cannot be undone.`))) return; await api.deleteJob(job.id); close(); await refresh(); } }]} />
       </div>
-      <div className="section-tabs">
-        {[
-          ["offer", "Oferta"],
-          ["draft", "Preparación"],
-          ["activity", "Actividad"],
-        ].map(([id, label]) => (
-          <button
-            key={id}
-            className={tab === id ? "selected" : ""}
-            ref={arrival?.section === id && id !== "offer" ? arrived.ref : null}
-            aria-pressed={tab === id}
-            onClick={() => setTab(id)}
-          >
-            {label}
-          </button>
+      <ProposalsBar changes={changes} />
+      <div className="h-tabs" role="tablist" aria-label={job.title}>
+        {tabs.filter(([id]) => id !== "interview" || hasInterview || tab === "interview" || wasSubmitted(job)).map(([id, label]) => (
+          <button key={id} type="button" role="tab" ref={arrival?.section === id && id !== "offer" ? arrived.ref : null} aria-selected={tab === id} onClick={() => setTab(id)}>{label}{proposed[id] > 0 && <span className="h-ins h-ins-on">{proposed[id]}</span>}</button>
         ))}
       </div>
-      <div className="detail-body">
-        <div hidden={tab !== 'offer'}><SalaryRange key={job.id} job={job} refresh={refresh} onPending={setSalaryPending} /></div>
+      <div className="con-ficha">
+        <div className="h-rueda cuerpo">
+        <div hidden={tab !== "offer"}>
+          {facts.map((c) => <section key={c.id} className="bloque"><h3>{c.label}</h3><ChangedValue list={[c]} changes={changes} show={(v) => c.path === "status" ? statusLabel(v) : c.path === "workMode" ? modeLabel(v) : Array.isArray(v) ? v.join(", ") : /At$/.test(c.path) ? shortDay(v) : typeof v === "boolean" ? familyCopy(v ? "sí" : "no", v ? "yes" : "no") : String(v)} /></section>)}
+        </div>
         {tab === "offer" && (
           <>
-            <div className="section-heading"><h3>Datos de la oferta</h3>{!offerEdit && <button className="btn-ghost" onClick={() => { offerBase.current = offerForm(job); setOfferEdit(offerForm(job)); }}>Editar datos</button>}</div>
-            {offerEdit && <form className="offer-editor inline-panel" onSubmit={(e) => { e.preventDefault(); action("offer", async () => { const body = changedFields(offerBase.current, offerEdit); if ("appliedAt" in body) body.appliedAt = body.appliedAt ? body.appliedAt + "T12:00:00" : null; if (Object.keys(body).length) await api.patchJob(job.id, body); setOfferEdit(null); offerBase.current = null; }); }}>
-              <Field label="Puesto" required value={offerEdit.title} onChange={(e) => setOfferEdit({ ...offerEdit, title: e.target.value })} />
-              <Field label="Empresa" value={offerEdit.company} onChange={(e) => setOfferEdit({ ...offerEdit, company: e.target.value })} />
-              <div className="form-grid"><Field label="Modalidad"><select value={offerEdit.workMode} onChange={(e) => setOfferEdit({ ...offerEdit, workMode: e.target.value })}>{["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}</select></Field><Field label="Ubicación" value={offerEdit.location} onChange={(e) => setOfferEdit({ ...offerEdit, location: e.target.value })} /></div>
-              <Field label="Salario publicado" value={offerEdit.salary} onChange={(e) => setOfferEdit({ ...offerEdit, salary: e.target.value })} />
-              <Field label="Enlace original" type="url" value={offerEdit.url} onChange={(e) => setOfferEdit({ ...offerEdit, url: e.target.value })} />
-              <Field label="Fecha de envío" type="date" hint="Déjala vacía si no conoces la fecha real." value={offerEdit.appliedAt} onChange={(e) => setOfferEdit({ ...offerEdit, appliedAt: e.target.value })} />
-              <Field label="Descripción"><textarea rows="7" value={offerEdit.description} onChange={(e) => setOfferEdit({ ...offerEdit, description: e.target.value })} /></Field>
-              <div className="form-actions"><button className="btn-primary" disabled={!!busy || !offerEdit.title.trim()}>{busy === "offer" ? "Guardando…" : "Guardar datos"}</button><button className="btn-ghost" type="button" disabled={!!busy} onClick={() => { setOfferEdit(null); offerBase.current = null; }}>Cancelar</button></div>
+            {tab === "offer" && relatedCount > 0 && <button type="button" className="h-btn h-btn-0" onClick={() => { relatedSection.current.scrollIntoView({ block: "center" }); relatedSection.current.focus({ preventScroll: true }); }}>{familyCopy("Lo que ya se sabe de la empresa", "What is already known about the company")} ({relatedCount})</button>}
+            {offerEdit && <form className="bloque offer-editor" onSubmit={(e) => { e.preventDefault(); action("offer", async () => { const body = changedFields(offerBase.current, offerEdit); if ("appliedAt" in body) body.appliedAt = body.appliedAt ? body.appliedAt + "T12:00:00" : null; if (Object.keys(body).length) await api.patchJob(job.id, body); setOfferEdit(null); offerBase.current = null; }); }}>
+              <div className="form-grid">
+                <Field label={familyCopy("Puesto", "Role")} required value={offerEdit.title} onChange={(e) => setOfferEdit({ ...offerEdit, title: e.target.value })} />
+                <Field label={familyCopy("Empresa", "Company")} value={offerEdit.company} onChange={(e) => setOfferEdit({ ...offerEdit, company: e.target.value })} />
+                <Field label={familyCopy("Modalidad", "Work mode")}><select value={offerEdit.workMode} onChange={(e) => setOfferEdit({ ...offerEdit, workMode: e.target.value })}>{["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}</select></Field>
+                <Field label={familyCopy("Lugar", "Place")} value={offerEdit.location} onChange={(e) => setOfferEdit({ ...offerEdit, location: e.target.value })} />
+                <Field label={familyCopy("Salario que publica", "Published salary")} value={offerEdit.salary} onChange={(e) => setOfferEdit({ ...offerEdit, salary: e.target.value })} />
+                <Field label={familyCopy("Enviada el", "Sent on")} type="date" value={offerEdit.appliedAt} onChange={(e) => setOfferEdit({ ...offerEdit, appliedAt: e.target.value })} />
+              </div>
+              <Field label={familyCopy("Enlace", "Link")} type="url" value={offerEdit.url} onChange={(e) => setOfferEdit({ ...offerEdit, url: e.target.value })} />
+              <Field label={familyCopy("Descripción", "Description")}><textarea rows="9" value={offerEdit.description} onChange={(e) => setOfferEdit({ ...offerEdit, description: e.target.value })} /></Field>
+              <div className="fila"><button className="h-btn h-btn-1" disabled={!!busy || !offerEdit.title.trim()}>{familyCopy("Guardar", "Save")}</button><button className="h-btn h-btn-0" type="button" disabled={!!busy} onClick={() => { setOfferEdit(null); offerBase.current = null; }}>{familyCopy("Cancelar", "Cancel")}</button></div>
             </form>}
-            <Field label={familyCopy("Fecha límite para presentarte", "Application deadline")} type="date"
-              value={job.deadlineAt || ""} disabled={!!busy}
-              onChange={(event) => action("deadline", () => api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/deadline",
-                "POST", { deadlineAt: event.target.value || null }))} />
-            <div className="job-facts">
-              <span>
-                <small>Modalidad</small>
-                {modeLabel(job.workMode)}
-              </span>
-              <span>
-                <small>Salario</small>
-                {job.salary || "No indicado"}
-              </span>
-              <span>
-                <small>Fuente</small>
-                {job.source}
-              </span>
-            </div>
-            <section>
-              <h3>Descripción</h3>
-              <FamilyLinks as="p" className="preserve-lines">
-                {job.description ||
-                  "Todavía no hay descripción. Tu asistente puede leer la oferta y añadir sus requisitos."}
-              </FamilyLinks>
+            {!offerEdit && <section className="bloque"><FamilyLinks as="p" className="preserve-lines">
+                {job.description || familyCopy("Todavía sin descripción.", "No description yet.")}
+              </FamilyLinks></section>}
+            <section className="bloque">
+              <div className="fila"><h3 className="h-crece">{familyCopy("Encaje", "Fit")}{job.fit && <b className="cifra">{job.fit.score}<small> / 100, {job.fit.decisionLabel.toLowerCase()}</small></b>}</h3>
+                <button type="button" className="h-btn h-btn-s" disabled={!!busy} onClick={() => action("fit", () => api.fit(job.id))}>{busy === "fit" ? familyCopy("Analizando", "Analysing") : job.fit ? familyCopy("Volver a analizar", "Analyse again") : familyCopy("Analizar con el modelo", "Analyse with the model")}</button></div>
+              {job.fit ? <>
+                {job.fit.revision > 1 && <FitComparison key={job.id + ":" + job.fit.revision} jobId={job.id} matchLabels={MATCH_LABELS} />}
+                <table className="h-tabla encaje"><colgroup><col style={{ width: "30%" }} /><col className="solo-ancho" style={{ width: 84 }} /><col style={{ width: 84 }} /><col /></colgroup>
+                  <thead><tr><th>{familyCopy("Piden", "They ask for")}</th><th className="solo-ancho">{familyCopy("Peso", "Weight")}</th><th>{familyCopy("Cumples", "You meet it")}</th><th>{familyCopy("Lo que lo sostiene", "What supports it")}</th></tr></thead>
+                  <tbody>{job.fit.criteria.map((c, n) => <tr key={n}><td title={c.jdSignal && `«${c.jdSignal}»`}>{c.requirement}</td><td className="tenue solo-ancho">{IMPORTANCE_LABELS[c.importance] || c.importance}</td>
+                    <td className={{ strong: "bien", partial: "aviso", missing: "mal" }[c.match] || "tenue"}>{MATCH_LABELS[c.match] || c.match}</td><td>{c.cvEvidence}{c.gap && <span className="tenue">{c.cvEvidence && ". "}{c.gap}</span>}{c.mitigation && <span className="tenue">. {c.mitigation}</span>}</td></tr>)}</tbody></table>
+                {job.fit.plan.length > 0 && <><h4>{familyCopy("Qué hacer", "What to do")}</h4><ol className="llana numerada">{job.fit.plan.map((s, n) => <li key={n}>{s}</li>)}</ol></>}
+                {job.fit.downgraded.length > 0 && <p className="tenue">{familyCopy("Peso rebajado porque la oferta no lo dice: ", "Weight lowered because the offer does not say it: ")}{job.fit.downgraded.join(", ")}</p>}
+              </> : job.scoreDetails ? <><p><b>{job.score} / 100</b>, {job.scoreDetails.verdict}</p><ul className="llana">{[...(job.scoreDetails.strengths || []), ...(job.scoreDetails.gaps || [])].map((s, n) => <li key={n}>{s}</li>)}</ul></>
+                : <p className="tenue">{familyCopy("Cada cosa que piden, con lo que la sostiene en tu CV y lo que falta.", "Each thing they ask for, with what supports it in your CV and what is missing.")}</p>}
+              {!job.fit && <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={!!busy} onClick={() => action("score", () => api.score(job.id))}>{busy === "score" ? familyCopy("Puntuando", "Scoring") : familyCopy("Solo una nota rápida", "Just a quick score")}</button>}
             </section>
-            <section>
-              <div className="section-heading">
-                <h3>Encaje con tu perfil</h3>
-                <button
-                  className="btn-ghost"
-                  disabled={!!busy}
-                  onClick={() => action("score", () => api.score(job.id))}
-                >
-                  {busy === "score" ? "Analizando…" : "Analizar encaje"}
-                </button>
-              </div>
-              {job.scoreDetails ? (
-                <>
-                  <strong>
-                    {job.score}/100 · {job.scoreDetails.verdict}
-                  </strong>
-                  <ul>
-                    {job.scoreDetails.strengths?.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                  {job.scoreDetails.gaps?.length > 0 && (
-                    <p>Por revisar: {job.scoreDetails.gaps.join(" · ")}</p>
-                  )}
-                </>
-              ) : (
-                <p>
-                  Tu IA conectada puede evaluar la oferta. El análisis desde
-                  este botón usa el proveedor configurado en Ajustes.
-                </p>
-              )}
-            </section>
-            <section>
-              <div className="section-heading">
-                <h3>Encaje por criterio</h3>
-                <button
-                  className="btn-ghost"
-                  disabled={!!busy}
-                  onClick={() => action("fit", () => api.fit(job.id))}
-                >
-                  {busy === "fit" ? "Analizando…" : job.fit ? "Repuntuar criterios" : "Analizar por criterio"}
-                </button>
-              </div>
-              {job.fit ? (
-                <>
-                  <p>
-                    <strong>{job.fit.score}/100</strong> · {job.fit.decisionLabel}
-                  </p>
-                  {job.fit.revision > 1 && <FitComparison key={job.id + ':' + job.fit.revision}
-                    jobId={job.id} matchLabels={MATCH_LABELS} />}
-                  <table className="fit-table">
-                    <thead>
-                      <tr>
-                        <th>Requisito</th>
-                        <th>Peso</th>
-                        <th>Encaje</th>
-                        <th>Evidencia</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {job.fit.criteria.map((c, i) => (
-                        <tr key={i}>
-                          <td>{c.requirement}</td>
-                          <td>{IMPORTANCE_LABELS[c.importance] || c.importance}</td>
-                          <td className={MATCH_CLASS[c.match] || ""}>{MATCH_LABELS[c.match] || c.match}</td>
-                          <td>
-                            {c.cvEvidence || c.gap || "—"}
-                            {c.jdSignal && <small>Oferta: «{c.jdSignal}»</small>}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {job.fit.blocking.length > 0 && (
-                    <>
-                      <h4>Carencias que pesan</h4>
-                      <ul>
-                        {job.fit.blocking.map((b, i) => (
-                          <li key={i}>
-                            {b.requirement}: {b.gap || "sin evidencia en el perfil"}
-                            {b.mitigation && ` · ${b.mitigation}`}
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {job.fit.plan.length > 0 && (
-                    <>
-                      <h4>Plan de candidatura</h4>
-                      <ol>
-                        {job.fit.plan.map((s, i) => (
-                          <li key={i}>{s}</li>
-                        ))}
-                      </ol>
-                    </>
-                  )}
-                  {job.fit.downgraded.length > 0 && (
-                    <p>
-                      Peso corregido por falta de respaldo en la oferta:{" "}
-                      {job.fit.downgraded.join(" · ")}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p>
-                  Cada requisito con su peso, la cita del CV que lo sostiene y
-                  lo que falta. La puntuación se calcula con los pesos, no la
-                  escribe el modelo.
-                </p>
-              )}
-            </section>
-            <Field label="Notas">
-              <textarea
-                rows="4"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-              />
-            </Field>
-            <button
-              className="btn-ghost"
-              disabled={!!busy}
-              onClick={() =>
-                action("notes", () => api.patchJob(job.id, { notes }))
-              }
-            >
-              Guardar notas
-            </button>
-            {!!job.familyOfferSources?.length && <section>
-              <h3>{familyCopy("Origen en la familia", "Family source")}</h3>
-              <ul>{job.familyOfferSources.map(({ reference }) => {
-                const address = reference.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference.uri;
-                return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>;
-              })}</ul>
-            </section>}
-            {!offerEdit && <ApplicationLabels job={job} replaceJob={replaceJob} notify={notify} />}
-            {!offerEdit && <LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} />}
-            {!offerEdit && <ApplicationContacts job={job} refresh={refresh} />}
-            {!offerEdit && <PublishJobToMemory job={job} />}
             {!offerEdit && <FamilyRelated job={job} container={relatedSection} />}
           </>
         )}
+        <div hidden={tab !== "offer"}><SalaryRange key={job.id} job={job} refresh={refresh} onPending={setSalaryPending} /></div>
         {tab === "draft" && (
           <>
-            <div className="section-heading">
-              <h3>CV y carta para esta oferta</h3>
-              <button
-                className="btn-ghost"
-                disabled={!!busy || dirty}
-                onClick={() =>
-                  action("tailor", () => api.tailor(job.id, draft.lang))
-                }
-              >
-                {busy === "tailor" ? "Preparando…" : "Generar con mi proveedor"}
-              </button>
+            <div className="h-herr dentro">
+              <select className="h-sel" aria-label={familyCopy("Idioma", "Language")} value={draft.lang} onChange={(e) => edit("lang", e.target.value)}><option value="es">{familyCopy("En español", "In Spanish")}</option><option value="en">{familyCopy("En inglés", "In English")}</option></select>
+              <button type="button" className="h-btn" disabled={!!busy || dirty} onClick={() => action("tailor", () => api.tailor(job.id, draft.lang))}>{busy === "tailor" ? familyCopy("Escribiendo", "Writing") : familyCopy("Escribir con el modelo", "Write with the model")}</button>
+              <span className="h-crece" />
+              {job.tailored?.cvMarkdown && <a className="h-btn h-btn-0" target="_blank" rel="noreferrer" href={`/api/jobs/${job.id}/cv.html`}>{familyCopy("Imprimir CV", "Print CV")}</a>}
+              {job.tailored?.letterMarkdown && <a className="h-btn h-btn-0" target="_blank" rel="noreferrer" href={`/api/jobs/${job.id}/letter.html`}>{familyCopy("Imprimir carta", "Print letter")}</a>}
+              {job.application?.draft && !dirty && <button type="button" className="h-btn" disabled={!!busy || !!draft.missing.length || job.application.approvedDraftAt === job.application.draft.savedAt} title={draft.missing.length ? familyCopy("Faltan datos por completar", "Some details are missing") : undefined} onClick={() => action("approve", () => api.workspace(`/api/jobs/${job.id}/approve`, "POST", {}))}>
+                {job.application.approvedDraftAt === job.application.draft.savedAt ? familyCopy("Dada por buena", "Approved") : familyCopy("Dar por buena", "Approve")}</button>}
+              {dirty && <button type="button" className="h-btn h-btn-1" disabled={!!busy} onClick={() => action("save", async () => {
+                // The server replaces the whole draft: lay only the changed fields over the draft as it is now.
+                const fresh = (await api.state()).jobs.find((j) => j.id === job.id) || job;
+                await api.workspace(`/api/jobs/${job.id}/draft`, "PUT", draftToSave(draftOf(fresh), draftBase.current, draft));
+                setDirty(false);
+              })}>{familyCopy("Guardar", "Save")}</button>}
             </div>
-            <p>
-              Tu asistente conectado puede redactarlos aquí con tu contexto.
-              Revisa el contenido y las respuestas antes de aprobar.
-            </p>
-            <Field label="Idioma">
-              <select
-                value={draft.lang}
-                onChange={(e) => edit("lang", e.target.value)}
-              >
-                <option value="es">Español</option>
-                <option value="en">Inglés</option>
-              </select>
-            </Field>
-            <Field label="CV adaptado">
-              <textarea
-                rows="10"
-                value={draft.cvMarkdown}
-                onChange={(e) => edit("cvMarkdown", e.target.value)}
-              />
-            </Field>
-            <Field label="Carta de presentación">
-              <textarea
-                rows="9"
-                value={draft.letterMarkdown}
-                onChange={(e) => edit("letterMarkdown", e.target.value)}
-              />
-            </Field>
+            <div className="escritos">{text("cvMarkdown", "CV", 26)}{text("letterMarkdown", familyCopy("Carta", "Letter"), 16)}</div>
+            <section className="bloque">
+              <Field label={familyCopy("Lo que falta por saber, uno por línea", "What is still unknown, one per line")}><textarea rows="2" value={draft.missing.join("\n")} onChange={(e) => edit("missing", e.target.value.split("\n").filter(Boolean))} /></Field>
+              {changes.at("draft/missing").length > 0 && <ChangedValue list={changes.at("draft/missing")} changes={changes} show={(v) => (Array.isArray(v) ? v.join(", ") : String(v))} />}
+            </section>
+            {(draft.answers.length > 0 || changes.at("draft/answers").length > 0) && <section className="bloque"><h3>{familyCopy("Preguntas del formulario", "Questions of the form")}</h3>
+              {draft.answers.map((a, n) => <Field key={n} label={a.question} hint={a.source || undefined}><textarea rows="2" value={a.answer} onChange={(e) => edit("answers", draft.answers.map((x, k) => (k === n ? { ...x, answer: e.target.value } : x)))} /></Field>)}
+              {changes.at("draft/answers").map((c) => <div key={c.id}><h4>{c.label}</h4><ChangedValue list={[c]} changes={changes} show={(v) => (v && typeof v === "object" ? v.answer : String(v))} /></div>)}
+            </section>}
             <ArchiveApplicationDraft job={job} dirty={dirty} refresh={refresh} />
-            {draft.answers.map((a, i) => (
-              <Field
-                key={i}
-                label={a.question}
-                hint={a.source ? `Referencia: ${a.source}` : undefined}
-              >
-                <textarea
-                  rows="3"
-                  value={a.answer}
-                  onChange={(e) =>
-                    edit(
-                      "answers",
-                      draft.answers.map((x, n) =>
-                        n === i ? { ...x, answer: e.target.value } : x,
-                      ),
-                    )
-                  }
-                />
-              </Field>
-            ))}
-            <Field label="Datos pendientes (uno por línea)">
-              <textarea
-                rows="3"
-                value={draft.missing.join("\n")}
-                onChange={(e) =>
-                  edit("missing", e.target.value.split("\n").filter(Boolean))
-                }
-              />
-            </Field>
-            <div className="form-actions">
-              <button
-                className="btn-primary"
-                disabled={!!busy || !dirty}
-                onClick={() =>
-                  action("save", async () => {
-                    // The server replaces the whole draft: lay only the changed fields over the draft as it is now.
-                    const fresh = (await api.state()).jobs.find((j) => j.id === job.id) || job;
-                    await api.workspace(
-                      `/api/jobs/${job.id}/draft`,
-                      "PUT",
-                      draftToSave(draftOf(fresh), draftBase.current, draft),
-                    );
-                    setDirty(false);
-                  })
-                }
-              >
-                Guardar borrador
-              </button>
-              {job.application?.draft && (
-                <button
-                  className="btn-ghost"
-                  disabled={
-                    !!busy ||
-                    dirty ||
-                    !!draft.missing.length ||
-                    job.application.approvedDraftAt ===
-                      job.application.draft.savedAt
-                  }
-                  onClick={() =>
-                    action("approve", () =>
-                      api.workspace(`/api/jobs/${job.id}/approve`, "POST", {}),
-                    )
-                  }
-                >
-                  {job.application.approvedDraftAt ===
-                  job.application.draft.savedAt
-                    ? "Borrador aprobado"
-                    : "Aprobar para solicitar"}
-                </button>
-              )}
-            </div>
-            <div className="document-links">
-              {job.tailored?.cvMarkdown && (
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`/api/jobs/${job.id}/cv.html`}
-                >
-                  Ver CV / imprimir PDF
-                  <Icon name="external" />
-                </a>
-              )}
-              {job.tailored?.letterMarkdown && (
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`/api/jobs/${job.id}/letter.html`}
-                >
-                  Ver carta / imprimir PDF
-                  <Icon name="external" />
-                </a>
-              )}
-            </div>
           </>
         )}
+        {tab === "interview" && <ApplicationInterview job={job} refresh={refresh} notify={notify} arrival={arrival} changes={changes} busy={!!busy} onModel={() => action("prep", () => api.prep(job.id, draft.lang))} />}
         {tab === "activity" && (
           <>
-            <div className="form-grid">
-              <Field
-                label="Próxima acción"
-                type="date"
-                value={localDateValue(job.nextActionAt)}
-                disabled={!!busy}
-                onChange={(e) =>
-                  action("date", () =>
-                    api.patchJob(job.id, {
-                      nextActionAt: e.target.value || null,
-                    }),
-                  )
-                }
-              />
-              <Field
-                label="Entrevista"
-                type="datetime-local"
-                value={localDateTimeValue(job.interviewAt)}
-                disabled={!!busy}
-                onChange={(e) =>
-                  action("interview", () =>
-                    api.rescheduleInterview(job.id, e.target.value || null),
-                  )
-                }
-              />
-            </div>
-            {(job.nextActionAt || job.interviewAt || job.deadlineAt || job.agendaSync) && <section>
-              <h3>{familyCopy("Agenda de la familia", "Family agenda")}</h3>
-              <div className="form-grid">
-                <AgendaMilestoneAction job={job} kind="review" refresh={refresh} />
-                <AgendaMilestoneAction job={job} kind="interview" refresh={refresh} />
-                <AgendaMilestoneAction job={job} kind="deadline" refresh={refresh} />
-              </div>
-            </section>}
             <ApplicationTasks job={job} refresh={refresh} arrival={arrival} />
-            <InterviewNotes key={job.id} job={job} refresh={refresh} arrival={arrival} />
-            <h3>Intentos del asistente</h3>
-            {!job.application?.attempts?.length ? (
-              <p>
-                Sin intentos registrados. Preparar documentos no equivale a
-                enviar una solicitud.
-              </p>
-            ) : (
-              job.application.attempts.map((a) => (
-                <div className="activity-entry" key={a.id}>
-                  <strong>
-                    {
-                      {
-                        submitted: "Enviada",
-                        blocked: "Bloqueada",
-                        unknown: "Envío por comprobar",
-                        in_progress: "En curso",
-                      }[a.state]
-                    }
-                  </strong>
-                  <time>{new Date(a.startedAt).toLocaleString("es-ES")}</time>
-                  <p>
-                    {a.evidence ||
-                      "Pendiente de resultado. Si la sesión se interrumpió, comprueba el portal antes de reintentar."}
-                  </p>
-                  {a.notes && <FamilyLinks as="p">{a.notes}</FamilyLinks>}
-                </div>
-              ))
-            )}
-            <h3>Respuestas de la empresa</h3>
-            <EmployerResponseForm draft={responseDraft} timezone={timezone} busy={!!busy} error={responseError} message={responseMessage}
-              onChange={value => {setResponseDraft(value); setResponseDirty(true); setResponseMessage('');}}
-              onSubmit={saveResponse}/>
-            {!!arrival?.responseId && !matchingResponse && <p role="status">
-              {familyCopy("La respuesta ya no está en esta candidatura.", "The response is no longer in this application.")}
-            </p>}
-            {!job.responses?.length ? (
-              <p>Sin respuestas registradas todavía.</p>
-            ) : (
-              job.responses.map((r) => (
-                <div className="activity-entry" key={r.id}
-                  ref={matchingResponse?.id === r.id ? responseArrival.ref : undefined}
-                  {...(matchingResponse?.id === r.id ? responseArrival.props : {})}>
-                  <strong>{responseLabel(r.kind, familyLanguage())}</strong>
-                  <time>{new Date(r.receivedAt).toLocaleString("es-ES")}</time>
-                  <p className="preserve-lines">
-                    {r.evidence.length > 280
-                      ? `${r.evidence.slice(0, 280)}…`
-                      : r.evidence}
-                  </p>
-                  {r.evidence.length > 280 && <details className="response-evidence"><summary>Leer respuesta completa</summary><p className="preserve-lines">{r.evidence}</p></details>}
-                  {r.source ? <p className="response-reference break-all">
-                    {familyCopy("Origen de la respuesta", "Message source")}{" "}
-                    <FamilyLinks as="span">{familyReferenceAddress(r.source)}</FamilyLinks>
-                  </p> : r.externalId && <p className="response-reference">Referencia: {r.externalId}</p>}
-                  {r.interviewAt && (
-                    <p>
-                      Entrevista: {new Date(r.interviewAt).toLocaleString("es-ES")}
-                      {r.timezone ? ` (${r.timezone})` : ""}
-                    </p>
-                  )}
-                  {r.notes && <p>{r.notes}</p>}
-                  <div className="mt-2">
-                    <CopyFamilyAddress address={jobResponseAddress(job.id, r.id)}
-                      actionLabel={familyCopy("Copiar enlace de la respuesta", "Copy response address")}
-                      copiedLabel={familyCopy("Enlace de la respuesta copiado.", "Response address copied.")}
-                      fieldLabel={familyCopy("Enlace de la respuesta", "Response address")} />
-                  </div>
-                </div>
-              ))
-            )}
-            <h3>Historial de candidatura</h3>
-            {job.history.map((h, i) => (
-              <div className="history-row" key={i}>
-                <span>{statusLabel(h.status)}</span>
-                <time>{new Date(h.at).toLocaleString("es-ES")}</time>
-              </div>
-            ))}
-            <div className="form-actions">
-              <button
-                className="btn-ghost"
-                disabled={!!busy}
-                onClick={() =>
-                  action("prep", () => api.prep(job.id, draft.lang))
-                }
-              >
-                {busy === "prep" ? "Preparando…" : "Preparar entrevista"}
-              </button>
-              {job.interviewPrep && (
-                <a
-                  target="_blank"
-                  rel="noreferrer"
-                  href={`/api/jobs/${job.id}/prep.html`}
-                >
-                  Ver preparación
-                </a>
-              )}
-              <button
-                className="btn-ghost"
-                disabled={!!busy}
-                onClick={() =>
-                  action("followup", () => api.followup(job.id, draft.lang))
-                }
-              >
-                Redactar seguimiento
-              </button>
-            </div>
-            {job.followup && (
-              <section>
-                <h3>{job.followup.subject}</h3>
-                <p className="preserve-lines">{job.followup.body}</p>
-              </section>
-            )}
+            <section className="bloque"><h3>{familyCopy("Respuestas de la empresa", "Employer responses")}</h3>
+              {!!arrival?.responseId && !matchingResponse && <p role="status">{familyCopy("La respuesta ya no está en esta candidatura.", "The response is no longer in this application.")}</p>}
+              {(job.responses || []).map((r) => (
+                <div className="activity-entry" key={r.id} ref={matchingResponse?.id === r.id ? responseArrival.ref : undefined} {...(matchingResponse?.id === r.id ? responseArrival.props : {})}>
+                  <div className="fila"><b className="h-crece">{responseLabel(r.kind, familyLanguage())}</b><time className="tenue">{shortDay(r.receivedAt)}</time><CopyFamilyAddress address={jobResponseAddress(job.id, r.id)} actionLabel={familyCopy("Copiar enlace", "Copy link")} copiedLabel={familyCopy("Copiado", "Copied")} fieldLabel={familyCopy("Enlace de la respuesta", "Response address")} /></div>
+                  <p className="preserve-lines" data-look="content">{r.evidence}</p>
+                  {r.notes && <FamilyLinks as="p" className="tenue">{r.notes}</FamilyLinks>}
+                  {r.source && <p className="tenue">{familyCopy("Origen", "Source")} <FamilyLinks as="span">{familyReferenceAddress(r.source)}</FamilyLinks></p>}
+                </div>))}
+              <EmployerResponseForm draft={responseDraft} timezone={timezone} busy={!!busy} error={responseError} message={responseMessage}
+                onChange={value => {setResponseDraft(value); setResponseDirty(true); setResponseMessage('');}}
+                onSubmit={saveResponse}/>
+            </section>
+            <section className="bloque"><div className="fila"><h3 className="h-crece">{familyCopy("Mensaje de seguimiento", "Follow-up message")}</h3><button type="button" className="h-btn h-btn-s" disabled={!!busy} onClick={() => action("followup", () => api.followup(job.id, draft.lang))}>{busy === "followup" ? familyCopy("Escribiendo", "Writing") : familyCopy("Escribir con el modelo", "Write with the model")}</button></div>
+              {job.followup && <><h4>{job.followup.subject}</h4><p className="preserve-lines" data-look="content">{job.followup.body}</p></>}</section>
+            {!!job.application?.attempts?.length && <section className="bloque"><h3>{familyCopy("Envíos del asistente", "Sendings by the assistant")}</h3>
+              {job.application.attempts.map((a) => <div className="activity-entry" key={a.id}><div className="fila"><b className={"h-crece " + ({ blocked: "mal", unknown: "aviso" }[a.state] || "")}>{{ submitted: familyCopy("Enviada", "Sent"), blocked: familyCopy("Parada", "Blocked"), unknown: familyCopy("Por comprobar", "To be checked"), in_progress: familyCopy("En curso", "In progress") }[a.state]}</b><time className="tenue">{new Date(a.startedAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</time></div>
+                <p>{a.evidence || familyCopy("Sin resultado todavía. Antes de repetirlo, comprueba la web de la oferta.", "No result yet. Check the offer's site before trying again.")}</p>{a.notes && <FamilyLinks as="p">{a.notes}</FamilyLinks>}</div>)}</section>}
+            <section className="bloque"><h3>{familyCopy("Recorrido", "History")}</h3><ul className="llana">{[...(job.history || [])].reverse().map((h, n) => <li key={n}><span className="fecha tenue">{shortDay(h.at)}</span>{statusLabel(h.status)}</li>)}</ul></section>
           </>
         )}
+        </div>
+        <aside className="ficha debajo h-panel">
+          <section className="ficha-cuerpo"><h3>{familyCopy("Fechas", "Dates")}</h3>
+            <Field label={familyCopy("Plazo para presentarte", "Application deadline")} type="date" value={job.deadlineAt || ""} disabled={!!busy} onChange={(event) => action("deadline", () => api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/deadline", "POST", { deadlineAt: event.target.value || null }))} />
+            <Field label={familyCopy("Volver a mirarla", "Look at it again")} type="date" value={localDateValue(job.nextActionAt)} disabled={!!busy} onChange={(e) => action("date", () => api.patchJob(job.id, { nextActionAt: e.target.value || null }))} />
+            <Field label={familyCopy("Entrevista", "Interview")} type="datetime-local" value={localDateTimeValue(job.interviewAt)} disabled={!!busy} onChange={(e) => action("interview", () => api.rescheduleInterview(job.id, e.target.value || null))} />
+            {next && <p className={next.late ? "mal" : next.soon ? "aviso" : "tenue"}>{next.label} {next.day}</p>}
+            {(job.nextActionAt || job.interviewAt || job.deadlineAt || job.agendaSync) && <div className="enviar-agenda"><AgendaMilestoneAction job={job} kind="review" refresh={refresh} /><AgendaMilestoneAction job={job} kind="interview" refresh={refresh} /><AgendaMilestoneAction job={job} kind="deadline" refresh={refresh} /></div>}
+          </section>
+          <section className="ficha-cuerpo"><Field label={familyCopy("Notas", "Notes")}><textarea rows="4" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
+            {notes !== (job.notes || "") && <button type="button" className="h-btn h-btn-s" disabled={!!busy} onClick={() => action("notes", () => api.patchJob(job.id, { notes }))}>{familyCopy("Guardar notas", "Save notes")}</button>}</section>
+          <div className="ficha-cuerpo"><ApplicationContacts job={job} refresh={refresh} /></div>
+          <div className="ficha-cuerpo"><LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} /></div>
+          <div className="ficha-cuerpo"><ApplicationLabels job={job} replaceJob={replaceJob} notify={notify} /></div>
+          {!!job.familyOfferSources?.length && <section className="ficha-cuerpo"><h3>{familyCopy("De dónde vino", "Where it came from")}</h3>
+            <ul className="llana">{job.familyOfferSources.map(({ reference }) => { const address = reference.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference.uri; return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>; })}</ul></section>}
+          <div className="ficha-cuerpo"><PublishJobToMemory job={job} /></div>
+        </aside>
       </div>
-    </dialog>
-    </>
+    </div>
   );
 }

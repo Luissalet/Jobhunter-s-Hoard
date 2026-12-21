@@ -2,9 +2,8 @@ import { useState } from "react";
 import { api, statusLabel } from "../api.js";
 import { agendaGroups, localDateValue } from "../job-insights.js";
 import { followupToday } from "../followup-today.js";
-import { agendaAddress, interviewNotesLocator } from "../family-address.js";
-import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
-import Icon from "./Icon.jsx";
+import { agendaAddress, interviewNotesLocator, jobUri } from "../family-address.js";
+import { MenuButton } from "./Menu.jsx";
 import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { applicationResponses } from "../employer-response.js";
@@ -20,7 +19,8 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
   const reads = useResponseReads({ openDetail, replaceJob });
   const groups = { ...agendaGroups(jobs), responses: applicationResponses(jobs) };
   useCopilotContext(() => ({ view: { page: "agenda", agenda: { list: view, due: groups.due.length, interviews: groups.interviews.length, future: groups.future.length, unplanned: groups.unplanned.length } } }));
-  const tabs = [["today", familyCopy("Hoy", "Today")], ["due", "Hoy y atrasadas"], ["interviews", "Entrevistas"], ["responses", familyCopy("Respuestas", "Responses")], ["deadlines", familyCopy("Plazos", "Deadlines")], ["future", "Programadas"], ["unplanned", "Sin próxima acción"]];
+  const tabs = [["today", familyCopy("Hoy", "Today")], ["due", familyCopy("Por revisar", "To review")], ["interviews", familyCopy("Entrevistas", "Interviews")], ["responses", familyCopy("Respuestas", "Responses")], ["deadlines", familyCopy("Plazos", "Deadlines")], ["future", familyCopy("Más adelante", "Later")], ["unplanned", familyCopy("Sin fecha", "No date")]];
+  const [exporting, setExporting] = useState(false);
   const save = async (id, operation, apply = replaceJob) => {
     setBusy((b) => ({ ...b, [id]: true }));
     try {
@@ -47,39 +47,40 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     const date = new Date(); date.setDate(date.getDate() + days);
     return patch(id, { nextActionAt: localDateValue(date) + "T09:00:00" });
   };
-  return <div className="agenda-workspace">
-    <div className="form-actions">
-      <a className="btn-ghost inline-flex min-h-11 items-center gap-2" href="/api/agenda/open-family" target="_blank" rel="noopener">
-        <Icon name="external" />{familyCopy("Abrir agenda de la familia", "Open family agenda")}
-      </a>
-      <CopyFamilyAddress address={agendaAddress(view)}
-        actionLabel={familyCopy("Copiar enlace de esta lista", "Copy this list address")}
-        copiedLabel={familyCopy("Enlace de la lista copiado.", "List address copied.")}
-        fieldLabel={familyCopy("Enlace de la lista", "List address")} />
+  const label = tabs.find(([id]) => id === view)[1];
+  const list = groups[view] || [];
+  const empty = { due: ["Nada por revisar", "Nothing to review"], interviews: ["Sin entrevistas próximas", "No upcoming interviews"], future: ["Nada más adelante", "Nothing later"], unplanned: ["Todas tienen fecha", "They all have a date"] }[view];
+  return <div className="flex-col lleno">
+    <div className="h-herr">
+      <h1 className="h-crece">{label}</h1>
+      {view === "unplanned" && list.length > 1 && <button type="button" className="h-btn" onClick={async () => { for (const [n, job] of list.entries()) await postpone(job.id, 1 + Math.floor(n / 4)); }}>{familyCopy("Repartir en los próximos días", "Spread over the next days")}</button>}
+      <MenuButton label={familyCopy("Más acciones", "More actions")} items={[
+        { label: familyCopy("Abrir la agenda", "Open the agenda"), href: "/api/agenda/open-family" },
+        { label: familyCopy("Copiar la dirección", "Copy the address"), onSelect: () => void navigator.clipboard.writeText(agendaAddress(view)).then(() => notify(familyCopy("Dirección copiada.", "Address copied."), "info")).catch(() => notify(agendaAddress(view), "info")) },
+        ...(["due", "interviews", "future"].includes(view) && list.length ? [{ label: familyCopy("Llevar a otro calendario", "Take to another calendar"), onSelect: () => setExporting(true) }] : [])]} />
     </div>
+    <div className="h-rueda">
     <PendingAgenda jobs={jobs} contextId={contextId} refresh={refresh} openDetail={openDetail} />
-    {view !== "today" && view !== "responses" && view !== "deadlines" && <AgendaCalendar key={view} refresh={refresh} jobs={groups[view]} view={view} label={tabs.find(([id]) => id === view)[1]} />}
-    {view !== "today" && groups.unplanned.length > 0 && <div className="context-notice"><Icon name="calendar" /><div><strong>{groups.unplanned.length} candidaturas abiertas sin próxima acción</strong><p>Una candidatura importada puede no tener fecha de envío. Planifica cuándo revisarla para que aparezca en tu agenda.</p></div><button className="btn-ghost" onClick={() => setView("unplanned")}>Planificar</button></div>}
-    <div className="filter-tabs agenda-tabs" aria-label="Vistas de seguimiento">{tabs.map(([id, label]) => <button key={id} className={view === id ? "selected" : ""} aria-pressed={view === id} onClick={() => setView(id)}>{label}{id !== "today" && <span>{groups[id].length}</span>}</button>)}</div>
+    {exporting && <AgendaCalendar key={view} refresh={refresh} jobs={list} view={view} label={label} />}
     {view === "today" ? <FollowupToday summary={followupToday(jobs, groups, groups.responses)} openDetail={openDetail} reads={reads}
       busy={busy} onComplete={complete} onPostpone={(id) => postpone(id, 1)}
       onTaskDone={(id, taskId) => save(id, () => api.applicationTasks(id, { action: "complete", taskId }), refresh)} />
       : view === "responses" ? <EmployerResponseInbox jobs={jobs} responses={groups.responses} reads={reads} />
-      : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} refresh={refresh} /> : <>
-    <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
-    {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id}>
-      <button className="agenda-identity job-open" onClick={() => openDetail(job.id, "activity")}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
-      {view === "interviews" ? (
-        <InterviewSchedule job={job} busy={busy[job.id]} onSave={(interviewAt) => patch(job.id, { interviewAt })} />
-      ) : <div className="agenda-date">
-        <label><span>Próxima revisión</span><input type="date" aria-label={"Próxima revisión de " + (job.company || job.title)} disabled={busy[job.id]} value={localDateValue(job.nextActionAt)} onChange={(e) => patch(job.id, { nextActionAt: e.target.value ? e.target.value + "T09:00:00" : null })} /></label>
-      </div>}
-      <div className="agenda-actions">
-        {view === "due" && <><button className="btn-ghost" disabled={busy[job.id]} onClick={() => draft(job)}>Redactar mensaje</button><button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job.id, 5)}>Posponer 5 días</button><button className="text-action" disabled={busy[job.id]} onClick={() => complete(job.id)}>Hecho</button></>}
-        {view === "unplanned" && <button className="btn-ghost" disabled={busy[job.id]} onClick={() => postpone(job.id, 1)}>Revisar mañana</button>}
-        {view === "interviews" && <button className="btn-ghost min-h-11" onClick={() => openDetail(job.id, "activity", interviewNotesLocator)}>{familyCopy("Preparar entrevista", "Prepare interview")}</button>}
-      </div>
-    </article>)}</div> : <div className="section-empty"><Icon name="calendar" width="28" height="28" /><h2>{view === "due" ? "Hoy no tienes revisiones programadas" : view === "interviews" ? "Sin entrevistas próximas" : view === "future" ? "Tu agenda está por organizar" : "Todas tienen un próximo paso"}</h2><p>{view === "interviews" ? "Añade la fecha de una entrevista desde Actividad, dentro de la candidatura." : "Puedes programar una revisión en Sin próxima acción o desde el detalle de una candidatura."}</p>{groups.unplanned.length > 0 && view !== "unplanned" && <button className="btn-ghost" onClick={() => setView("unplanned")}>Organizar candidaturas abiertas</button>}</div>}
-    </>}
+      : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} refresh={refresh} />
+      : !list.length ? <div className="h-vacio"><b>{familyCopy(...empty)}</b></div>
+      : <table className="h-tabla tabla-fija seguimiento">
+        <colgroup><col style={{ width: view === "interviews" ? 236 : 176 }} /><col /><col className="solo-ancho" style={{ width: 180 }} /><col className="solo-ancho" style={{ width: 110 }} /><col style={{ width: 250 }} /></colgroup>
+        <thead><tr><th>{view === "interviews" ? familyCopy("Día y hora", "Day and time") : familyCopy("Volver a mirarla", "Look again")}</th><th>{familyCopy("Puesto", "Role")}</th><th className="solo-ancho">{familyCopy("Empresa", "Company")}</th><th className="solo-ancho">{familyCopy("Estado", "Status")}</th><th /></tr></thead>
+        <tbody>{list.map((job) => <tr key={job.id} data-hoard-thing={jobUri(job.id)} data-hoard-type="task" data-hoard-title={[job.title, job.company].filter(Boolean).join(", ")} tabIndex={0} onDoubleClick={() => openDetail(job.id, "activity")}>
+          <td>{view === "interviews" ? <InterviewSchedule job={job} busy={busy[job.id]} onSave={(interviewAt) => patch(job.id, { interviewAt })} />
+            : <input className="h-campo" type="date" aria-label={familyCopy("Próxima revisión de ", "Next review of ") + (job.company || job.title)} disabled={busy[job.id]} value={localDateValue(job.nextActionAt)} onChange={(e) => patch(job.id, { nextActionAt: e.target.value ? e.target.value + "T09:00:00" : null })} />}</td>
+          <td><button type="button" className="enlace" onClick={() => openDetail(job.id, view === "interviews" ? "interview" : "activity")}><b>{job.title}</b></button></td>
+          <td className="solo-ancho">{job.company}</td><td className="solo-ancho tenue">{statusLabel(job.status)}</td>
+          <td className="h-num">
+            {view === "due" && <><button type="button" className="h-btn h-btn-s" disabled={busy[job.id]} onClick={() => complete(job.id)}>{familyCopy("Hecha", "Done")}</button><button type="button" className="h-btn h-btn-0 h-btn-s" disabled={busy[job.id]} onClick={() => postpone(job.id, 5)}>{familyCopy("En 5 días", "In 5 days")}</button><button type="button" className="h-btn h-btn-0 h-btn-s solo-ancho" disabled={busy[job.id]} onClick={() => draft(job)}>{familyCopy("Escribir", "Write")}</button></>}
+            {view === "unplanned" && <button type="button" className="h-btn h-btn-s" disabled={busy[job.id]} onClick={() => postpone(job.id, 1)}>{familyCopy("Mañana", "Tomorrow")}</button>}
+            {view === "interviews" && <button type="button" className="h-btn h-btn-s" onClick={() => openDetail(job.id, "interview", interviewNotesLocator)}>{familyCopy("Preparar", "Prepare")}</button>}
+          </td></tr>)}</tbody></table>}
+    </div>
   </div>;
 }

@@ -46,8 +46,8 @@ export function renderDocPage({ title, markdown, subtitle }) {
 <body>
   <div class="toolbar no-print">
     <span>${esc(title)}${subtitle ? ' · ' + esc(subtitle) : ''}</span>
-    <button onclick="window.print()">🖨 Imprimir / Guardar como PDF</button>
-    <button onclick="navigator.clipboard.writeText(document.getElementById('md').textContent).then(()=>this.textContent='✓ Copiado')">📋 Copiar markdown</button>
+    <button onclick="window.print()">Imprimir o guardar en PDF</button>
+    <button onclick="navigator.clipboard.writeText(document.getElementById('md').textContent).then(()=>this.textContent='Copiado')">Copiar el texto</button>
   </div>
   <div class="page"><hoard-links>${body}</hoard-links></div>
 <script type="module" src="/api/family/uri-links.js"></script>

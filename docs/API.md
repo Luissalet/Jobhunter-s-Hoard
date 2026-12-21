@@ -14,6 +14,17 @@ The catalogue includes `read_offer_address`, `capture_offer_address`, `send_agen
 
 The native tool router targets a 500,000-byte JSON limit and can report truncated results. Calendar export bypasses that limit so its snapshot and ICS stay complete; the exception applies only to its own result, and its internal marker is never included in UI, API or MCP responses. The separate `read_source` page limit is 20,000 characters, with a default of 12,000.
 
+## Interview
+
+- `GET /api/jobs/:id/interview/questions` (`interview_get`) returns the questions with their answers, the date, the people and the practice.
+- `POST /api/jobs/:id/interview/questions` (`interview_prepare`) works them out from the offer and the profile, or edits the given `questions` (`{id?, question, answer?, remove?}`). `kind`: `offer`, `gap` (nothing in the profile supports it), `you`, `ask` (for the person to ask), `model`, `own`.
+- `POST /api/jobs/:id/interview/practise` (`interview_practise`) sends the answered ones to the study app as cards whose source is the application, or makes it compare them again. `look: true` only reads the progress.
+
+## Proposals and materials
+
+- `/api/family/proposals` keeps what an agent changes in a `job` or a `context` until each change is kept or discarded (`docs/commons/proposals.md` of the Hub).
+- `/api/family/things`, `/api/family/things/preview` and `/api/family/material` list, show and export applications, CVs, letters, templates and searches (`docs/commons/materials.md` of the Hub).
+
 ## Source reading and backup
 
 `GET /api/contexts/:id/search?query=…` uses the same bounded search as `search_context`. `GET /api/contexts/:id/sources/:sourceId/files` lists readable files inside a linked folder. `GET /api/contexts/:id/sources/:sourceId/read` uses `read_source` with optional `file`, `offset` and `limit` query parameters. For a folder, `file` is the relative path. Offsets count UTF-16 code units. Use the returned `nextOffset` for the next fragment, or stop when it is `null`.

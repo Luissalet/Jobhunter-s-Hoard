@@ -6,58 +6,42 @@ A local workspace for job searching with an assistant: a reusable personal profi
 
 ## What it is
 
-Jobhunter's Hoard keeps the record of your job search on your computer. You describe yourself and what you are looking for once; an assistant of your choice (with its own model and browser) reads offers, prepares applications from your real documents and records what happened, through MCP tools. The app supplies the context and the application record; it never logs in to portals, solves CAPTCHAs, accepts agreements or clicks for itself. The interface is in Spanish.
+Jobhunter's Hoard keeps the record of your job search on your computer. You describe yourself and what you are looking for once; an assistant of your choice (with its own model and browser) reads offers, prepares applications from your real documents and records what happened, through MCP tools. The app supplies the context and the application record; it never logs in to portals, solves CAPTCHAs, accepts agreements or clicks for itself. The interface is in Spanish and English.
 
 ## What it does
 
-**Profile and contexts**
-- **My context → Personal profile**: contact information, work history, availability and links, shared across searches.
-- **What I am looking for**: roles, locations, work mode, salary goals, excluded companies and priorities.
-- **Instructions**: how offers should be assessed and applications written. Each search context has its own instructions, preferences and sources. Switching contexts leaves existing applications in their own search.
-- **Sources**: link folders, files and web references or add notes. PDF, DOCX, Markdown, text, CSV/TSV and supported code files are read from their current version. Hidden files, dependency folders and common credential names are excluded. Saving a web reference keeps its URL without fetching the page. PDF extraction tries Kafka through the Hub first, with OCR for scans. The local fallback reads the PDF's existing text layer.
-- **View** a source to read the extracted text in fragments with its origin, modification date and extraction notes when available. **Search linked sources** looks for the first literal match in the local text of each enabled source or file, ignoring case. It scans up to 60 items and the first 20,000 characters of each, with excerpts and coverage information. For web references, it searches only the text saved with the link.
-- **Answers**: save verified responses to recurring questions and leave unknown answers pending. The library keeps scope (profile or application), provenance, original offer and date, groups variants of a question, can filter pending ones and recover answers from drafts. See [docs/ANSWER-LIBRARY.md](docs/ANSWER-LIBRARY.md).
-- **Cartas**: cover-letter templates per context with Spanish/English text and `{{puesto}}` and `{{empresa}}` variables, a preview and copy of the prepared letter.
+**Today and follow-up**
+- **Today** joins the interviews, this week's deadlines, tasks, unread responses and the applications due for another look. Each row is settled right there: done, tomorrow, read.
+- **Interviews**, **Responses**, **Deadlines**, **To review**, **Later** and **No date** are the same applications by what comes next. Those without a date can be spread over the next days at once.
+- Dates go to the family agenda, or to another calendar as an ICS file. A change made in the agenda comes back to the application.
 
 **Applications**
-- A list with search, exact **Estado** and **Modalidad** filters, sorting, status changes per row or in bulk, and **Compare offers** side by side (location, work mode, salary, status, fit score, follow-up dates and notes, copyable as text; no new score or currency conversion).
-- **Fit by criterion**: the saved analysis records each requirement's weight, the basis for that weight, how well the CV meets the requirement, evidence from the offer and CV, and any gap. The app computes the weighted score. Inferred weights are capped at medium. A weight marked `stated` becomes structural if `jdSignal` is missing, empty or whitespace-only. The check only tests whether that field contains text. The job detail shows the criterion table, blocking gaps and an application plan with actions such as evidence to lead with and gaps to address. Use `rank_jobs_by_fit` over MCP to order offers with saved fit analyses.
-- **Compare fit revisions** after saving a second criterion analysis. Choose any two revisions to see changes to scores, weights and quotations. The comparison flags changes to the posting or profile text and shows the line of each uniquely located excerpt. History retains the criteria and their quotations without copying the entire CV.
-- Each offer has editable data, including the actual submission date and a **saved salary range** with minimum, maximum, currency and period. Unknown amounts can stay blank. The offer keeps notes, a draft with CV, letter, answers with their sources and missing information, and an **Activity** history of attempts and responses.
-- **Record employer response** under **Activity**: log an acknowledgment, information request, rejection, interview, offer or unclassified message with evidence, reception date and time, optional interview date and message reference. Reusing the reference avoids a duplicate. An acknowledgment leaves the status unchanged. Expand the saved entry to read long evidence.
-- Family addresses open a specific application, context, source, answer or letter. An application can open on a specific tab, and a text source can open at a fragment. **Copiar dirección de familia** (Copy family address) copies a link to the current tab.
-- Offers sent by other apps retain a **Family source** link. When the application already exists, the source is added and the saved application data is kept.
-- In **Añadir una oferta** (Add an offer), paste the page link or the `hoard://` address of a link saved in another app and press **Rellenar desde el enlace** (Fill in from the link). Title, company, location, work mode, salary range, deadline and description come from the data the page states; otherwise from the configured model or, without one, from the page title and text. When a direct download fails, the page is read through Magellan's browser. Review the fields before saving; what you had already typed is kept.
-- **Contactos de la candidatura** (Application contacts) lets you find and link people from the family address book and open their original records. You can log a conversation from the application and open it in the address book.
-- Add, reschedule, complete or reopen application tasks from **Actividad** (Activity). Follow-up opens tasks due today or overdue directly. You can share a task as a commitment with a linked contact and open the record in their address book.
-- Add application labels from the details. Select a label in the list to filter and save it as a view.
-- Pin applications from their row or details, then use **Fijadas** (Pinned) as a filter or save it as a view.
-- From **Preparación** (Preparation), archive a saved copy of the CV or cover letter. The copy links back to the application and appears under **Documentos vinculados**.
-- **Documentos vinculados** (Linked documents) displays references received from other apps. Paste a family address or link a memory result from the application itself. Each reference opens at its source and can be unlinked from the list. The delivery address or the address copied from the attachment focuses that document in the application.
-- **Guardar oferta en la memoria central** (Save job to central memory) publishes the selected job title and company with a link back to its application.
-- **Buscar en la memoria central** (Search central memory) finds companies or topics, previews excerpts, and opens results in their original app. Press Ctrl+K in the applications list to focus the search. **Continuar en el Hub** (Continue in the Hub) opens the same query in a separate tab.
-- **Vistas guardadas** (Saved views) restores the filters, search text and order for each application context.
-- Application search matches words in the role and company in any order, with or without accents. **Limpiar filtros** (Clear filters) restores the full list.
-- In **Candidaturas**, select several applications and choose **Programar revisiones** to set their next review at 09:00. The result reports how many dates changed and how many already matched.
-- **Seguimiento → Hoy** (Follow-up → Today) brings together today's interviews, due reviews, overdue or upcoming deadlines within seven days, and unread responses. Each row opens the matching item. You can move a review to tomorrow or complete it from Today. Preview responses and mark them as read from the same list. Copy a list address and return to it after closing an item or reloading.
-- The **application deadline** appears in Applications, **Seguimiento → Plazos** (Follow-up → Deadlines), and as an all-day family agenda item. It leaves the open deadlines when the application is submitted or closed.
-- **Seguimiento → Respuestas** (Follow-up → Responses) lists recorded employer messages newest first and opens the exact message in its application. Opening from the inbox marks it as read. Responses received from another app include a link to the original message. Search by company, role, type or words in the message and combine the search with the unread filter. Copy a response address from **Actividad** (Activity) to open the same message from family apps.
-- **Compartir fechas en la agenda familiar** (Share dates in the family agenda) shares interviews, reviews or deadlines from the current Follow-up view together.
-- **Envíos de agenda** (Agenda deliveries) in Follow-up lists pending milestones for the current context and lets you retry them together or open an application. While the app runs, pending deliveries are retried on their own every few minutes.
-- From **Actividad** (Activity), send the review, the interview or the application deadline to the destination agenda. Each one is a single reminder: changes to the date, title or company update it, and moving or closing the reminder in the agenda changes the application. Submitting the application marks its deadline as done; closing or deleting it cancels its open appointments.
-- **Abrir agenda de la familia** (Open family agenda) shows active job reviews and interviews alongside dates from other apps. Each date links to its application activity. Changes received through the agenda integration update that same date.
-- In **Seguimiento → Entrevistas** (Follow-up → Interviews), reschedule in the same row or open the interview notes in the application's Activity tab. The family agenda also opens these notes, where you can save your preparation and debrief.
-- **Follow-up**: schedule the next review, draft a follow-up message to send yourself, and preview and download an ICS for the interviews or review dates in the current view. The export uses saved dates for manual import into a calendar. Offset timestamps become UTC, times without a zone remain floating, and date-only entries are all-day.
-- **Resultados**: rejections, interview and offer milestones, comparison by status, work mode, eight-week activity and source. Undated submissions count in totals but not in weekly activity.
-- **Find offers**: search public job sources, save queries, filter results by publication date and import selected offers. One optional search source requires credentials configured in **Settings**. You can also add an offer manually.
-- **Review before sending** or **advance automatically** modes. Automatic checks cover work mode, relocation, comparable annual salary minimum, excluded companies, basic data, draft and a daily limit; free-text criteria need the assistant's judgement. A pending or uncertain attempt blocks another submission, even after a restart. A confirmation is evidence declared by the assistant, not independent verification of the portal.
-- **Preparation**: draft a CV and cover letter in Spanish or English, or generate them with the provider configured in **Settings**. The generated CV, letter and interview preparation have printable HTML views.
+- A table with status, work mode, fit, what is next and the sending date, and the card of the chosen one on the right. Search takes words in any order and without accents; filters can be kept as views; several can be changed, dated or compared at once.
+- **Offer**: what the posting says, the confirmed salary and the **fit**, requirement by requirement: how much it weighs, which line of the CV supports it and what is missing. The app computes the score from the weights. A second analysis is compared with the first.
+- **CV and letter**: both texts on paper, what is still unknown and the questions of the form. They can be printed, archived in the documents app and approved before sending.
+- **Interview**: the questions that come from the offer, each with the line of your profile that answers it. Those with nothing to support them stay blank, on top. They are edited in place, you add the ones you expect, and there are some for you to ask. One button takes them to Hypatia to practise, with the interview date as the exam; if you change an answer later, the correction shows up there. It needs no model.
+- **Activity**: tasks, employer responses with their text, follow-up message, sendings by the assistant and history.
+- Always at hand beside it: dates, notes, contacts from the people app, linked documents and labels.
+- **Add an offer** reads a page, or a link kept in another app, and fills in role, company, place, work mode, salary, deadline and description. **Import a sheet** brings the ones you had, without repeating them.
 
-**Import and export**
-- **Importar hoja**: paste a Google Sheet range or load CSV/TSV (link, company, role, type, status, location, notes, date). A preview shows duplicates and unrecognised states. Import keeps the first row of each duplicate and skips jobs already tracked. For rows without a link, company and role matching ignores differences in case and spacing and preserves accents. Missing historical dates stay unknown. Up to 2,000 rows per import; no continuous sync.
-- CSV export includes work mode and context and neutralises formulas. **Settings** can download and restore a JSON backup with the full application record, settings (including saved provider credentials), profile and contexts. The backup excludes linked source files and the MCP credential.
+**What an assistant suggests**
+- A connected assistant can change an application without touching it: the CV, the letter, the details and the questions are marked where they go, and each change is kept, discarded or undone.
 
-On mobile, Applications and Follow-up stay in the top navigation. Open **Más** (More) for the other sections. In Applications, **Filtros y vistas** (Filters and views) expands the additional filters and saved views.
+**Profile and searches**
+- You describe yourself once: details, career and languages. Each search also has what you want, its instructions, its sources, its answers and its letters.
+- **Sources**: folders, files, links and notes. PDF, DOCX, Markdown, text, CSV and code files are read as they are now; scans go through the documents app. You can search them and see where each text comes from.
+- **Answers** keeps what you answer in forms and leaves pending what you do not know. See [docs/ANSWER-LIBRARY.md](docs/ANSWER-LIBRARY.md).
+- **Letters**: templates in Spanish or English with `{{puesto}}` and `{{empresa}}`.
+
+**Finding offers and results**
+- Searches public job sources, keeps the searches and turns offers into applications.
+- **Results**: how many you send each week against your goal, how many answer and how far they go.
+
+**With the rest of the family**
+- Applications, CVs, letters and searches can be seen and used from the other apps: a CV becomes a document, an interview becomes study cards. Links, tables, documents and people come in.
+- Space shows what is selected, Ctrl K acts on it or goes anywhere, and rows can be dragged to other apps.
+- Two sending modes: **review before sending** or **advance automatically**, with the conditions of the search, the pending details and a daily limit. A sending in progress or uncertain stops the next ones. The confirmation is the one the assistant declares.
+- **Settings** keeps the model of the buttons that write, the job sources, the weekly goal and a full backup. The CSV export neutralises formulas.
 
 ## How to run it
 
@@ -91,6 +75,9 @@ Tools:
 | `read_offer_address`, `capture_offer_address` | read an offer from its page or from another app's address, and save it with its source |
 | `remember_answer` | save a question and its answer (or leave it pending) without overwriting variants |
 | `save_application_draft`, `start_application`, `record_application_result` | save documents, reserve an attempt after checking conditions, review and daily limit, and record a visible confirmation, block or uncertain result |
+| `interview_prepare`, `interview_get`, `interview_practise`, `application_interview_notes` | prepare the interview questions from the offer and the profile, read them, practise them in the study app and keep the notes |
+| `import_applications` | bring applications from a table |
+| `proposal_open`, `proposal_ready`, `proposal_get`… | make the changes apart, for the person to keep or discard each one |
 | `record_employer_response` | record an employer message by id, idempotently |
 | `export_job_calendar` | ICS of interview or review dates for the given applications |
 

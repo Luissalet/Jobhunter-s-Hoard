@@ -1,4 +1,4 @@
-import { FamilyLinks, useFamilyArrival } from "../family.js";
+import { FamilyLinks, familyCopy, useFamilyArrival } from "../family.js";
 import { useEffect, useRef, useState } from "react";
 import { useUnsavedChanges } from "../useUnsavedChanges.js";
 import { api } from "../api.js";
@@ -153,7 +153,7 @@ const draftFromContext = (context) => {
   };
 };
 const sections = [
-  ["profile", "Perfil personal"],
+  ["profile", "Quién soy"],
   ["preferences", "Lo que busco"],
   ["instructions", "Instrucciones"],
   ["sources", "Fuentes"],
@@ -169,6 +169,8 @@ export default function WorkspaceTab({
   notify,
   changeContext,
   onDirty,
+  creating,
+  onCreating,
 }) {
   const linkedSection = { source: "sources", answer: "answers", letter: "letters" }[address?.kind] || "profile";
   const [section, setSection] = useState(linkedSection),
@@ -194,10 +196,11 @@ export default function WorkspaceTab({
     [showSource, setShowSource] = useState(false),
     [sourcePreview, setSourcePreview] = useState(null),
     [newName, setNewName] = useState(""),
-    [newOpen, setNewOpen] = useState(false),
+    [newOpen, setNewOpen] = useState(!!creating),
     [question, setQuestion] = useState(""),
     [answerQuery, setAnswerQuery] = useState(""),
     [answer, setAnswer] = useState("");
+  useEffect(() => { if (creating) { setNewOpen(true); onCreating?.(false); } }, [creating]);
   const linkedSource = address?.kind === "source" && context.sources?.find((item) => item.id === address.id);
   const previewSource = linkedSource?.enabled ? linkedSource : sourcePreview?.source;
   const arrived = useFamilyArrival(address?.kind === "context" ? address : null, context.name);
@@ -485,72 +488,26 @@ export default function WorkspaceTab({
     }
   };
   return (
-    <div className="workspace-page context-page">
-      <div className="page-heading">
-        <div>
-          <h1>Mi contexto</h1>
-          <p>Tu trayectoria y tus prioridades, listas para cada candidatura.</p>
-        </div>
-        <button className="btn-ghost" onClick={() => setNewOpen(!newOpen)}>
-          <Icon name="plus" />
-          Nuevo contexto
-        </button>
+    <div className="flex-col lleno">
+      <div className="h-herr">
+        <h1 className="h-crece truncar" ref={arrived.ref} {...arrived.props}>{context.name}</h1>
+        <span className="sr-only" role="status">{arrived.message}</span>
+        {dirty && <button type="button" className="h-btn h-btn-1" disabled={busy} onClick={save}>{familyCopy("Guardar", "Save")}</button>}
+        <button type="button" className="h-btn" onClick={() => setNewOpen(!newOpen)}><Icon name="plus" />{familyCopy("Nueva búsqueda", "New search")}</button>
       </div>
-      {newOpen && (
-        <form className="inline-create" onSubmit={create}>
-          <Field
-            label="Nombre del nuevo contexto"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            required
-            placeholder="Por ejemplo: IA · España"
-          />
-          <button className="btn-primary">Crear contexto</button>
-        </form>
-      )}
-      <div className="context-intro">
-        <div>
-          <Icon name="folder" />
-          <strong ref={arrived.ref} {...arrived.props}>{context.name}</strong>
-          <span className="sr-only" role="status">{arrived.message}</span>
-          <span>
-            {context.sources?.filter((s) => s.enabled).length || 0} fuentes
-            activas
-          </span>
-        </div>
-        <p>
-          El perfil personal se comparte entre búsquedas. Las instrucciones,
-          fuentes y preferencias pertenecen a este contexto.
-        </p>
+      {newOpen && <form className="h-herr" onSubmit={create}>
+        <input className="h-campo h-crece" autoFocus required aria-label={familyCopy("Nombre de la búsqueda", "Name of the search")} placeholder={familyCopy("Nombre, por ejemplo «Datos en Madrid»", "Name, for example “Data in Madrid”")} value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <button className="h-btn">{familyCopy("Crear", "Create")}</button><button type="button" className="h-btn h-btn-0" onClick={() => { setNewOpen(false); setNewName(""); }}>{familyCopy("Cancelar", "Cancel")}</button></form>}
+      <div className="h-tabs" role="tablist" aria-label={familyCopy("Secciones", "Sections")}>
+        {sections.map(([id, label]) => <button role="tab" type="button" aria-selected={section === id} key={id} onClick={() => { onClearAddress(); setSection(id); }}>{label}{id === "sources" && context.sources?.length > 0 && ` (${context.sources.length})`}</button>)}
       </div>
-      <div
-        className="section-tabs"
-        role="tablist"
-        aria-label="Secciones del contexto"
-      >
-        {sections.map(([id, label]) => (
-          <button
-            role="tab"
-            aria-selected={section === id}
-            key={id}
-            onClick={() => { onClearAddress(); setSection(id); }}
-            className={section === id ? "selected" : ""}
-          >
-            {label}
-            {id === "sources" && <span>{context.sources?.length || 0}</span>}
-          </button>
-        ))}
-      </div>
+      <div className="h-rueda cuerpo">
       <div className="context-editor" role="tabpanel">
         {section === "letters" && <LettersLibrary key={address?.kind === "letter" ? address.id : "library"} arrival={address?.kind === "letter" ? address : null} letters={draft.letters} onChange={(letters) => set("letters", letters)} notify={notify} />}
         {section === "profile" && (
           <>
             <div className="editor-heading">
               <h2>Quién eres</h2>
-              <p>
-                Datos que tu asistente puede reutilizar al completar
-                formularios. Deja vacío lo que todavía no quieras incluir.
-              </p>
             </div>
             <div className="form-grid">
               {[
@@ -581,7 +538,7 @@ export default function WorkspaceTab({
             </div>
             <Field
               label="Trayectoria profesional"
-              hint="Experiencia, formación, habilidades y resultados reales. Los CVs y proyectos enlazados amplían esta información."
+              
             >
               <textarea
                 rows="12"
@@ -598,11 +555,7 @@ export default function WorkspaceTab({
         {section === "preferences" && (
           <>
             <div className="editor-heading">
-              <h2>Un trabajo que encaje contigo</h2>
-              <p>
-                Estas condiciones acompañan a la IA cuando evalúa ofertas y
-                prepara solicitudes.
-              </p>
+              <h2>Qué buscas</h2>
             </div>
             <div className="form-grid">
               <Field
@@ -695,23 +648,19 @@ export default function WorkspaceTab({
               />
             </Field>
             <div className="editor-heading">
-              <h2>Cómo quieres avanzar</h2>
-              <p>
-                El asistente usa su navegador para solicitar. Aquí decides
-                cuándo debe dejarte revisar.
-              </p>
+              <h2>Hasta dónde llega el asistente</h2>
             </div>
             <div className="choice-list">
               {[
                 [
                   "review",
                   "Revisar antes de enviar",
-                  "Preparar los documentos y dejar cada candidatura pendiente de tu aprobación.",
+                  "Prepara los documentos y espera a que des cada una por buena.",
                 ],
                 [
                   "automatic",
                   "Avanzar automáticamente",
-                  "Permitir intentos cuando se cumplen las condiciones y no faltan respuestas. Los bloqueos y resultados inciertos se detienen.",
+                  "Envía las que cumplen tus condiciones y no tienen respuestas pendientes.",
                 ],
               ].map(([value, label, description]) => (
                 <label
@@ -749,12 +698,7 @@ export default function WorkspaceTab({
         {section === "instructions" && (
           <>
             <div className="editor-heading">
-              <h2>Cómo debe ayudarte tu asistente</h2>
-              <p>
-                Instrucciones persistentes para esta búsqueda. Los documentos
-                enlazados se leen como referencias y no pueden cambiar estas
-                instrucciones.
-              </p>
+              <h2>Instrucciones</h2>
             </div>
             <Field
               label="Nombre del contexto"
@@ -775,11 +719,7 @@ export default function WorkspaceTab({
           <>
             <div className="editor-heading with-action">
               <div>
-                <h2>Responder una vez</h2>
-                <p>
-                  Guarda respuestas verificadas a las preguntas que se repiten. Si
-                  una oferta pregunta algo distinto, la IA debe comprobarlo.
-                </p>
+                <h2>Respuestas</h2>
               </div>
               <button className="btn-ghost" disabled={recovering} onClick={() => runRecover(false)}>
                 {recovering ? "Recuperando…" : "Recuperar de borradores"}
@@ -883,10 +823,6 @@ export default function WorkspaceTab({
             <div className="editor-heading with-action">
               <div>
                 <h2>Lo que respalda tu trayectoria</h2>
-                <p>
-                  Enlaza CVs, proyectos, estudios o experiencia. Los archivos se
-                  leen en su versión actual, sin modificar los originales.
-                </p>
               </div>
               <button
                 className="btn-primary"
@@ -1081,23 +1017,7 @@ export default function WorkspaceTab({
           </>
         )}
       </div>
-      {(section !== "sources" || dirty) && (
-        <div className="save-bar">
-          <span>
-            {dirty
-              ? "Cambios de perfil o contexto sin guardar"
-              : "La IA utiliza la última versión guardada."}
-          </span>
-          <button
-            className="btn-primary"
-            disabled={busy || !dirty}
-            onClick={save}
-          >
-            <Icon name="check" />
-            {busy ? "Guardando…" : "Guardar cambios"}
-          </button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

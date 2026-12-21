@@ -65,3 +65,13 @@ list_family_agenda lee revisiones y entrevistas de candidaturas abiertas. GET /a
 La ficha permite copiar la dirección completa de la pestaña abierta con su localizador section. Al pegarla en otra aplicación de la familia, el enlace lleva a esa pestaña.
 
 Cada oferta tiene la dirección `hoard://jobhunter/job/<id>` y `x-family.open` la abre en `/#/job/<id>` (la ficha de la candidatura). Las herramientas de lectura devuelven direcciones para contextos, fuentes, respuestas y cartas. Una dirección puede llevar a una pestaña de candidatura o a un fragmento de una fuente de texto. La ficha muestra «Relacionado en la familia» con lo que otras apps guardan sobre la empresa: la consulta la construye el servidor y usa solo el nombre de la empresa para buscar en todas las esferas. Cada coincidencia indica su proyecto o esfera. Las direcciones `hoard://` escritas en la descripción o en las notas de actividad se convierten en enlaces. Código: `server/related.js`, `client/src/family.js`; pruebas: `tests/related.test.js`, `tests/open-uri.test.js`.
+
+interview_prepare y POST /api/jobs/:id/interview/questions sacan de la oferta las preguntas de una entrevista, cada una con la línea del perfil que la responde. Las que no tienen respaldo quedan sin respuesta: complétalas solo con hechos del perfil o de sus fuentes. Con questions se añade, cambia (id) o quita (remove) una pregunta. Lo escrito a mano se conserva al volver a prepararlas. interview_get y GET /api/jobs/:id/interview/questions las leen.
+
+interview_practise y POST /api/jobs/:id/interview/practise llevan a Hypatia las que tienen respuesta, con la fecha de la entrevista como examen. Repetirlo hace que Hypatia compare con lo que hay aquí y deje las correcciones como propuesta. Con look solo devuelve el avance.
+
+import_applications añade las filas de una tabla como candidaturas, sin repetir las que ya están.
+
+Propuestas: con proposal_open sobre hoard://jobhunter/job/ID (o context/ID) los cambios siguientes de la sesión quedan aparte. save_application_draft, update_job_facts, interview_prepare, application_interview_notes, application_tasks, set_job_deadline, set_application_label, set_job_pin y remember_answer se ensayan y se ven en su sitio; las demás herramientas quedan como llamadas que se ejecutan al conservarlas. proposal_ready entrega la propuesta.
+
+Materiales: GET /api/family/things lista candidaturas (job), CV (cv), cartas (cover), plantillas (letter) y búsquedas (context). GET /api/family/material las exporta: una candidatura en Markdown, tarea, calendario, enlace o tarjetas (card/csv, las preguntas de su entrevista); un CV o una carta en Markdown o HTML.

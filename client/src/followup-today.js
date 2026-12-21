@@ -15,7 +15,7 @@ export function followupToday(jobs, agenda, responses, now = new Date()) {
     uri: agendaAddress("today"),
     interviews: agenda.interviews.filter((job) => localDateValue(job.interviewAt) === day)
       .map((job) => ({
-        ...datedEntry(job, job.interviewAt, "activity"),
+        ...datedEntry(job, job.interviewAt, "interview"),
         locator: interviewNotesLocator,
         uri: jobAddress(job.id, "interview"),
       })),

@@ -1,31 +1,15 @@
-﻿import { deadlineLabel, localDateValue } from "../job-insights.js";
-import { familyCopy, familyLanguage } from "../family.js";
+﻿import { localDateValue, shortDay } from "../job-insights.js";
+import { familyCopy } from "../family.js";
 import ShareAgendaDates from "./ShareAgendaDates.jsx";
 
 export default function ApplicationDeadlines({ jobs, openDetail, refresh }) {
-  const language = familyLanguage();
   const today = localDateValue(new Date());
-  if (!jobs.length) return <div className="section-empty">
-    <h2>{familyCopy("No hay plazos abiertos", "No open deadlines")}</h2>
-    <p>{familyCopy("Puedes añadir una fecha límite desde la oferta.", "Set an application deadline from its offer.")}</p>
-  </div>;
-
+  if (!jobs.length) return <div className="h-vacio"><b>{familyCopy("Ningún plazo abierto", "No open deadlines")}</b><p>{familyCopy("El plazo se pone en la ficha de cada candidatura.", "The deadline is set in each application.")}</p></div>;
   return <>
-  <ShareAgendaDates jobs={jobs} kind="deadline" refresh={refresh} />
-  <section className="agenda-list" aria-label={familyCopy("Plazos de presentación", "Application deadlines")}>
-    {jobs.map((job) => <article className="agenda-row" key={job.id}>
-      <div className="min-w-0">
-        <strong>{job.title}</strong>
-        <p>{job.company}</p>
-      </div>
-      <div>
-        <time dateTime={job.deadlineAt}>{deadlineLabel(job.deadlineAt, language)}</time>
-        {job.deadlineAt < today && <p>{familyCopy("Vencido", "Overdue")}</p>}
-      </div>
-      <button type="button" className="btn-ghost min-h-11" onClick={() => openDetail(job.id, "offer")}>
-        {familyCopy("Ver oferta", "View offer")}
-      </button>
-    </article>)}
-  </section>
+    <table className="h-tabla tabla-fija plazos"><colgroup><col style={{ width: 130 }} /><col /><col style={{ width: 200 }} /></colgroup>
+      <thead><tr><th>{familyCopy("Hasta", "Until")}</th><th>{familyCopy("Puesto", "Role")}</th><th>{familyCopy("Empresa", "Company")}</th></tr></thead>
+      <tbody>{jobs.map((job) => <tr key={job.id}><td className={job.deadlineAt < today ? "mal" : ""}>{shortDay(job.deadlineAt)}</td>
+        <td><button type="button" className="enlace" onClick={() => openDetail(job.id, "offer")}><b>{job.title}</b></button></td><td>{job.company}</td></tr>)}</tbody></table>
+    <div className="bloque"><ShareAgendaDates jobs={jobs} kind="deadline" refresh={refresh} /></div>
   </>;
 }

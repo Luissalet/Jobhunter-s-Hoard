@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Field } from "./WorkspaceTab.jsx";
+import { familyCopy } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, scrubSettings } from "../copilot-context.js";
 const presets = {
@@ -50,14 +51,12 @@ export default function SettingsTab({ state, setState, notify }) {
     }
   };
   return (
-    <div className="settings-editor">
+    <div className="flex-col lleno">
+      <div className="h-herr"><h1 className="h-crece">{familyCopy("Ajustes", "Settings")}</h1>{Object.keys(unsaved()).length > 0 && <button type="button" className="h-btn h-btn-1" disabled={busy} onClick={save}>{familyCopy("Guardar", "Save")}</button>}</div>
+      <div className="h-rueda cuerpo settings-editor">
       <section>
-        <h2>Generación desde Jubhunter's Hoard</h2>
-        <p>
-          Opcional. Configura un proveedor para los botones de análisis, CV,
-          cartas y entrevistas de esta aplicación. Un asistente conectado por
-          MCP utiliza su propio modelo.
-        </p>
+        <h2>{familyCopy("El modelo de esta app", "The model of this app")}</h2>
+        <p>{familyCopy("Lo usan los botones que analizan y escriben. Un asistente conectado trae el suyo.", "Used by the buttons that analyse and write. A connected assistant brings its own.")}</p>
         <Field label="Motor de IA">
           <select
             value={s.provider}
@@ -144,18 +143,10 @@ export default function SettingsTab({ state, setState, notify }) {
             />
           </div>
         )}
-        <p className="settings-note">
-          Al usar un proveedor externo, se le envían el perfil, las preferencias
-          y las referencias incluidas en el dossier de esa candidatura. Las
-          carpetas se consultan bajo demanda por MCP.
-        </p>
+        <p className="tenue">{familyCopy("Un proveedor externo recibe el perfil y las referencias de esa candidatura.", "An outside provider receives the profile and references of that application.")}</p>
       </section>
       <section>
-        <h2>Fuentes y objetivo</h2>
-        <p>
-          Adzuna es opcional. Las otras fuentes de búsqueda no requieren esta
-          clave.
-        </p>
+        <h2>{familyCopy("Buscar ofertas", "Finding offers")}</h2>
         <div className="form-grid">
           <Field
             label="Adzuna App ID"
@@ -183,12 +174,8 @@ export default function SettingsTab({ state, setState, notify }) {
         </div>
       </section>
       <section>
-        <h2>Copia de seguridad</h2>
-        <p>
-          Incluye perfil, contextos, fuentes enlazadas, respuestas, candidaturas
-          y ajustes. Los archivos originales de las carpetas no se incluyen en
-          la copia.
-        </p>
+        <h2>{familyCopy("Copia de seguridad", "Backup")}</h2>
+        <p>{familyCopy("Lleva todo menos los archivos enlazados, que siguen en su carpeta.", "It has everything but the linked files, which stay in their folder.")}</p>
         <div className="form-actions">
           <a className="btn-ghost" href="/api/backup">
             Descargar copia
@@ -222,11 +209,6 @@ export default function SettingsTab({ state, setState, notify }) {
           </label>
         </div>
       </section>
-      <div className="save-bar">
-        <span>Los datos de tu candidatura se editan en Mi contexto.</span>
-        <button className="btn-primary" disabled={busy} onClick={save}>
-          {busy ? "Guardando…" : "Guardar ajustes"}
-        </button>
       </div>
     </div>
   );

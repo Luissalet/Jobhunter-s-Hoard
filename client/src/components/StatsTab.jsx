@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { STATUSES } from "../api.js";
-import { jobInsights, wasSubmitted, hasResponse, validDate, localDateValue } from "../job-insights.js";
+import { jobInsights, wasSubmitted, hasResponse, validDate, localDateValue, shortDay } from "../job-insights.js";
 import { modeLabel } from "./ApplicationsTab.jsx";
-import Icon from "./Icon.jsx";
+import { familyCopy } from "../family.js";
 
 function weekStart(value) {
   const date = new Date(value); date.setDate(date.getDate() - (date.getDay() + 6) % 7);
@@ -16,31 +16,31 @@ export default function StatsTab({ jobs, settings }) {
     for (const job of jobs) if (validDate(job.appliedAt)) { const key = weekStart(job.appliedAt); if (result.has(key)) result.set(key, result.get(key) + 1); }
     return [...result];
   }, [jobs]);
-  const sources = [...new Set(jobs.map((j) => j.source || "Sin fuente"))].map((source) => {
-    const group = jobs.filter((j) => (j.source || "Sin fuente") === source);
+  const sources = [...new Set(jobs.map((j) => j.source || familyCopy("Sin fuente", "No source")))].map((source) => {
+    const group = jobs.filter((j) => (j.source || familyCopy("Sin fuente", "No source")) === source);
     return { source, total: group.length, sent: group.filter(wasSubmitted).length, replies: group.filter((j) => wasSubmitted(j) && hasResponse(j)).length };
   }).sort((a, b) => b.total - a.total);
-  const dated = stats.submitted.length - stats.missingDates.length;
-  const maxWeek = Math.max(...weeks.map(([, n]) => n), 1);
-  return <div className="insights-workspace">
-    <div className="results-overview">
-      <div><span>Candidaturas enviadas</span><strong>{stats.submitted.length}</strong><small>Incluye procesos cerrados</small></div>
-      <div><span>Con respuesta</span><strong>{stats.responses.length}</strong><small>Incluye rechazos</small></div>
-      <div><span>Llegaron a entrevista</span><strong>{stats.interviews.length}</strong><small>Según estado e historial</small></div>
-      <div><span>Ofertas recibidas</span><strong>{stats.offers.length}</strong><small>Según estado e historial</small></div>
-    </div>
-    {stats.missingDates.length > 0 && <div className="context-notice"><Icon name="calendar" /><div><strong>{stats.missingDates.length} envíos sin fecha registrada</strong><p>Se cuentan en los resultados, pero no en la actividad semanal. Puedes completar la fecha de envío en el detalle de cada candidatura.</p></div></div>}
-    <div className="insights-columns">
-      <section className="insight-section"><h2>Estado actual</h2><p>Distribución de tus {jobs.length} candidaturas.</p><div className="distribution-list">{STATUSES.map((status) => {
-        const count = jobs.filter((j) => j.status === status.id).length;
-        return <div className="distribution-row" key={status.id}><span>{status.label}</span><meter min="0" max={Math.max(jobs.length, 1)} value={count} aria-label={status.label} /><strong>{count}</strong></div>;
-      })}</div></section>
-      <section className="insight-section"><h2>Modalidad de trabajo</h2><p>Cómo se reparte tu búsqueda.</p><div className="distribution-list">{["remote", "hybrid", "onsite", "unknown"].map((mode) => {
-        const count = jobs.filter((j) => (j.workMode || "unknown") === mode).length;
-        return <div className="distribution-row" key={mode}><span>{modeLabel(mode)}</span><meter min="0" max={Math.max(jobs.length, 1)} value={count} aria-label={modeLabel(mode)} /><strong>{count}</strong></div>;
-      })}</div><p className="insight-note">{stats.submitted.length ? Math.round(stats.responses.length / stats.submitted.length * 100) + "% de los envíos tienen una respuesta registrada." : "Aún no hay envíos registrados."}</p></section>
-      <section className="insight-section"><h2>Actividad semanal</h2><p>Últimas ocho semanas · objetivo: {settings.weeklyGoal || "sin definir"} envíos por semana.</p>{dated ? <div className="distribution-list">{weeks.map(([week, count]) => <div className="distribution-row" key={week}><span>{new Date(week + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short" })}</span><meter min="0" max={maxWeek} value={count} aria-label={"Envíos en la semana del " + week} /><strong>{count}</strong></div>)}</div> : <div className="section-empty compact"><Icon name="calendar" /><h3>Faltan las fechas para mostrar tu actividad</h3><p>Los registros importados se conservan sin asignarles una fecha de envío inventada.</p></div>}</section>
-      <section className="insight-section"><h2>Por fuente</h2><p>Envios y respuestas registrados en cada origen.</p><div className="insight-table-wrap"><table className="insight-table"><thead><tr><th>Fuente</th><th>Ofertas</th><th>Enviadas</th><th>Respuestas</th></tr></thead><tbody>{sources.map((s) => <tr key={s.source}><th scope="row">{s.source}</th><td>{s.total}</td><td>{s.sent}</td><td>{s.replies}</td></tr>)}</tbody></table>{!sources.length && <p>Aún no hay candidaturas para comparar.</p>}</div></section>
+  const maxWeek = Math.max(...weeks.map(([, n]) => n), settings.weeklyGoal || 0, 1), sent = stats.submitted.length;
+  const share = (n, of) => (of ? Math.round((n / of) * 100) + " %" : "");
+  const bar = (n, of) => <span className="medida"><span className="h-prog h-neutro" style={{ "--v": of ? n / of : 0 }} />{n}</span>;
+  const steps = [[familyCopy("Enviadas", "Sent"), sent], [familyCopy("Con respuesta", "Answered"), stats.responses.length], [familyCopy("Entrevista", "Interview"), stats.interviews.length], [familyCopy("Oferta", "Offer"), stats.offers.length]];
+  const H = 130, W = 560, step = W / weeks.length;
+  return <div className="flex-col lleno">
+    <div className="h-herr"><h1 className="h-crece">{familyCopy("Resultados", "Results")}</h1></div>
+    <div className="h-rueda cuerpo">
+      <div className="resumen bloque">{steps.map(([label, n], k) => <div key={label}><b>{n}</b><span>{label}{k > 0 && sent > 0 ? `, ${share(n, sent)}` : ""}</span></div>)}</div>
+      {stats.missingDates.length > 0 && <p className="bloque tenue">{familyCopy(`${stats.missingDates.length} enviadas no tienen fecha, y no salen en las semanas.`, `${stats.missingDates.length} sent ones have no date, and are not in the weeks.`)}</p>}
+      <section className="bloque"><h2>{familyCopy("Enviadas por semana", "Sent per week")}</h2>
+        <figure className="grafico"><svg viewBox={`0 0 ${W} ${H + 18}`} role="img" aria-label={weeks.map(([d, n]) => `${shortDay(d)}: ${n}`).join(", ")}>
+          {settings.weeklyGoal > 0 && <><line className="raya meta" x1="0" x2={W} y1={H - (settings.weeklyGoal / maxWeek) * (H - 14)} y2={H - (settings.weeklyGoal / maxWeek) * (H - 14)} /><text x={W} textAnchor="end" y={H - (settings.weeklyGoal / maxWeek) * (H - 14) - 4}>{familyCopy("objetivo", "goal")} {settings.weeklyGoal}</text></>}
+          <line className="raya" x1="0" x2={W} y1={H} y2={H} />
+          {weeks.map(([d, n], k) => { const h = (n / maxWeek) * (H - 14); return <g key={d}><rect className={"barra" + (k === weeks.length - 1 ? " on" : "")} x={k * step + step * 0.2} width={step * 0.6} y={H - h} height={h}><title>{`${shortDay(d)}: ${n}`}</title></rect>{n > 0 && <text textAnchor="middle" x={k * step + step / 2} y={H - h - 4}>{n}</text>}<text textAnchor="middle" x={k * step + step / 2} y={H + 13}>{new Date(d + "T12:00:00").toLocaleDateString([], { day: "numeric", month: "numeric" })}</text></g>; })}
+        </svg></figure></section>
+      <div className="dos-tablas">
+        <table className="h-tabla"><thead><tr><th>{familyCopy("Estado", "Status")}</th><th className="h-num">{familyCopy("Candidaturas", "Applications")}</th></tr></thead><tbody>{STATUSES.map((st) => <tr key={st.id}><td>{st.label}</td><td>{bar(jobs.filter((j) => j.status === st.id).length, jobs.length)}</td></tr>)}</tbody></table>
+        <div><table className="h-tabla"><thead><tr><th>{familyCopy("Modalidad", "Work mode")}</th><th className="h-num">{familyCopy("Candidaturas", "Applications")}</th></tr></thead><tbody>{["remote", "hybrid", "onsite", "unknown"].map((mode) => <tr key={mode}><td>{modeLabel(mode)}</td><td>{bar(jobs.filter((j) => (j.workMode || "unknown") === mode).length, jobs.length)}</td></tr>)}</tbody></table>
+        <table className="h-tabla"><thead><tr><th>{familyCopy("De dónde", "Source")}</th><th className="h-num">{familyCopy("Ofertas", "Offers")}</th><th className="h-num">{familyCopy("Enviadas", "Sent")}</th><th className="h-num">{familyCopy("Respuestas", "Answers")}</th></tr></thead><tbody>{sources.map((x) => <tr key={x.source}><td>{x.source}</td><td className="h-num">{x.total}</td><td className="h-num">{x.sent}</td><td className="h-num">{x.replies}</td></tr>)}</tbody></table></div>
+      </div>
     </div>
   </div>;
 }

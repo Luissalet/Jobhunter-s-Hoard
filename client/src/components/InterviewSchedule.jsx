@@ -11,19 +11,9 @@ export default function InterviewSchedule({ job, busy, onSave }) {
     if (date && date !== saved && await onSave(date)) setDraft(null);
   };
 
-  return <form className="agenda-date" onSubmit={submit}>
-    <label>
-      <span>{familyCopy("Fecha y hora de entrevista", "Interview date and time")}</span>
-      <input type="datetime-local" value={date} onChange={(event) => setDraft(event.target.value)} disabled={busy}
-        aria-label={familyCopy("Entrevista en ", "Interview at ") + (job.company || job.title)} required />
-    </label>
-    {date !== saved && <div className="form-actions">
-      <button type="submit" className="btn-primary min-h-11" disabled={busy || !date}>
-        {busy ? familyCopy("Guardando…", "Saving…") : familyCopy("Guardar fecha", "Save date")}
-      </button>
-      <button type="button" className="btn-ghost min-h-11" disabled={busy} onClick={() => setDraft(null)}>
-        {familyCopy("Cancelar edición", "Cancel editing")}
-      </button>
-    </div>}
+  return <form className="fila" onSubmit={submit}>
+    <input className="h-campo" type="datetime-local" value={date} onChange={(event) => setDraft(event.target.value)} disabled={busy}
+      aria-label={familyCopy("Entrevista en ", "Interview at ") + (job.company || job.title)} required />
+    {date !== saved && <button type="submit" className="h-btn h-btn-s" disabled={busy || !date}>{familyCopy("Guardar", "Save")}</button>}
   </form>;
 }

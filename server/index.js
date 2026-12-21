@@ -20,7 +20,11 @@ import * as family from "./hoard-link.js";
 import { buildContext, contextPrompt, contextFor, CONTEXT_RULES } from "./context.js";
 import { scoreJobFit } from "./fit-score.js";
 import { captureJob } from "./applications.js";
-import { callTool } from "./agent-tools.js";
+import { callTool, TOOLS } from "./agent-tools.js";
+import { createJobProposals } from "./proposals.js";
+import { installProposals } from "./hoard-commons/fam-proposals.js";
+import { installJobMaterials } from "./family-materials.js";
+import { installKnown } from "./hoard-commons/fam-known.js";
 import { keepAgendaInSync, presentAgendaSync, syncLinkedAgendaChanges, withdrawAgenda } from "./agenda-send.js";
 import { scheduleJobReviewsTool } from "./job-review-tool.js";
 import { createGuard, installSpa, installErrorHandlers, runServer } from "./hoard-commons/express.js";
@@ -45,7 +49,11 @@ app.use(express.json({ limit: "5mb" }));
 store.onJobScheduleChange(syncLinkedAgendaChanges);
 store.onJobDeleted(withdrawAgenda);
 keepAgendaInSync();
-installWorkspaceRoutes(app, PORT);
+const proposals = createJobProposals(TOOLS);
+installWorkspaceRoutes(app, PORT, { proposals });
+installProposals(app, proposals);
+installJobMaterials(app);
+installKnown(app);
 app.post("/api/jobs/reviews", async (req, res, next) => {
   try {
     res.json(await callTool(scheduleJobReviewsTool.name, req.body));

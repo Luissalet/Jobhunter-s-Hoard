@@ -58,3 +58,22 @@ export function localDateTimeValue(value) {
   const time = [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
   return localDateValue(date) + "T" + time;
 }
+
+const en = () => globalThis.document?.documentElement.lang.startsWith("en");
+/** "vie 26 dic": the year only when it is another one. */
+export function shortDay(value) {
+  const date = new Date(String(value).length === 10 ? value + "T12:00:00" : value);
+  return date.toLocaleDateString(en() ? "en-GB" : "es-ES", { weekday: "short", day: "numeric", month: "short", ...(date.getFullYear() !== new Date().getFullYear() && { year: "2-digit", weekday: undefined }) }).replace(",", "");
+}
+/** What comes next in an application: its interview, its deadline or its review, whichever is first. */
+export function nextDate(job, now = new Date()) {
+  if (["rejected", "discarded"].includes(job.status)) return null;
+  const today = localDateValue(now), found = [];
+  if (validDate(job.interviewAt) && localDateValue(job.interviewAt) >= today) found.push([en() ? "Interview" : "Entrevista", job.interviewAt]);
+  if (hasOpenDeadline(job)) found.push([en() ? "Deadline" : "Plazo", job.deadlineAt]);
+  if (validDate(job.nextActionAt)) found.push([en() ? "Review" : "Revisar", job.nextActionAt]);
+  const [first] = found.sort((a, b) => localDateValue(a[1]).localeCompare(localDateValue(b[1])));
+  if (!first) return null;
+  const day = localDateValue(first[1]), days = Math.round((new Date(day + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000);
+  return { label: first[0], at: first[1], late: days < 0, soon: days <= 2, day: days === 0 ? (en() ? "today" : "hoy") : days === 1 ? (en() ? "tomorrow" : "mañana") : shortDay(first[1]) };
+}

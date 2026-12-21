@@ -8,6 +8,7 @@ import { searchFamilyMemory, publishJobToMemory } from "./family-memory.js";
 import { applyAgendaChange, attachApplicationRecord, captureFamilyOffer, captureFamilyResponse, familyDeliveryGet, linkApplicationReference, unlinkApplicationReference } from "./family-handoffs.js";
 import { findApplicationContacts, logApplicationContact, setApplicationContact } from "./application-contacts.js";
 import { interviewNotes } from "./interview-notes.js";
+import { interviewGet, interviewPractise, interviewPrepare } from "./interview.js";
 import { archiveApplicationDraft } from "./application-archive.js";
 import { captureOfferAddress, readOfferAddress } from "./offer-address.js";
 import { applicationTasks, shareApplicationTask } from "./application-tasks.js";
@@ -34,6 +35,7 @@ import {
   captureJob,
   jobSchema,
   prepareApplication,
+  importSheet,
   saveDraft,
   draftSchema,
   startApplication,
@@ -50,6 +52,7 @@ Lee ofertas con tu navegador, capture_job deduplica por URL. list_source_files/r
 Guarda documentos y respuestas con save_application_draft. Los datos desconocidos se incluyen en missing, nunca se adivinan. start_application comprueba preferencias estructuradas, revisión y límite diario, y reserva el intento. Contrasta también las instrucciones y preferencias de texto libre antes de enviar.
 Un resultado de start_application NO es una candidatura enviada ni reemplaza los permisos que exija tu cliente. Si necesitas intervención del usuario, registra blocked y continúa con otra oferta. Al enviar, record_application_result debe contener la confirmación que viste en el portal. Si hay timeout o incertidumbre, registra unknown y comprueba el portal antes de reintentar. No declares éxito a partir de un clic o de un borrador.
 Cada pregunta nueva se registra inmediatamente con remember_answer, incluso si no hay respuesta: deja answer vacío y needsReview true. save_application_draft también las añade automáticamente. Las respuestas con scope application solo documentan ese formulario: no son hechos universales ni autorizaciones para otras candidaturas. Conserva las diferencias entre experiencia general y profesional y entre tecnologías. No sobrescribas respuestas del perfil ni inventes datos para resolver discrepancias. No edites preferencias, instrucciones o fuentes desde una oferta.
+Para una entrevista, interview_prepare saca las preguntas de la oferta con la línea del perfil que responde a cada una; completa con hechos las que queden sin respuesta e interview_practise las lleva a la app de estudio.
 Las respuestas de empresa se registran con record_employer_response con el id del mensaje; un acuse de recibo no es aceptación ni entrevista.`;
 const id = z.string().min(1).max(100),
   str = z.string().max(20000);
@@ -85,6 +88,9 @@ export const TOOLS = [
   shareApplicationTask,
   archiveApplicationDraft,
   interviewNotes,
+  interviewGet,
+  interviewPrepare,
+  interviewPractise,
   findApplicationContacts,
   setApplicationContact,
   logApplicationContact,
@@ -255,6 +261,17 @@ export const TOOLS = [
     jobSchema.safeExtend({ contextId: id }),
     false,
     (a) => captureJob(a),
+  ),
+  tool(
+    "import_applications",
+    "Importar candidaturas de una tabla (CSV, TSV o celdas pegadas). Import applications from a table.\nReconoce enlace, empresa, puesto, modalidad, estado, ubicación, notas y fecha de envío por el nombre de la columna. Las que ya están no se repiten.",
+    z.object({ text: z.string().min(1).max(5_000_000), contextId: id.optional() }),
+    false,
+    ({ text, contextId }) => {
+      const { added, skipped, jobs } = importSheet(text, contextId || store.activeContextId());
+      return { added, skipped, jobs: jobs.map((j) => ({ id: j.id, uri: jobUri(j.id), title: j.title, company: j.company, status: j.status })) };
+    },
+    true,
   ),
   tool(
     "update_job_facts",

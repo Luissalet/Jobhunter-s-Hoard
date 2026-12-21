@@ -98,8 +98,19 @@ function ensureLoaded() {
     db.settings.provider = "openai";
 }
 
+let trying = false;
+/** Run `fn` on a copy: nothing it writes reaches the file or the other apps. For the changes an agent only proposes. */
+export function sandbox(fn) {
+  ensureLoaded();
+  const kept = db;
+  db = structuredClone(db);
+  trying = true;
+  try { return fn(); } finally { db = kept; trying = false; }
+}
+
 export function save() {
   ensureLoaded();
+  if (trying) return;
   writeJsonAtomic(DB_PATH, db);
 }
 
@@ -324,7 +335,7 @@ export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
     if (before) db.jobs[db.jobs.indexOf(job)] = before;
     throw error;
   }
-  if (previous) scheduleChanged?.(job, previous);
+  if (previous && !trying) scheduleChanged?.(job, previous);
   return job;
 }
 
