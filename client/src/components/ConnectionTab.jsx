@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api.js";
+import { every } from "../../../server/hoard-commons/fast.js";
 import { familyCopy } from "../family.js";
 export default function ConnectionTab({ notify }) {
   const [connection, setConnection] = useState(null),
@@ -10,9 +11,7 @@ export default function ConnectionTab({ notify }) {
         .workspace("/api/agent/config")
         .then(setConnection)
         .catch((e) => setError(e.message));
-    load();
-    const t = setInterval(load, 8000);
-    return () => clearInterval(t);
+    return every(8000, load);
   }, []);
   const copy = async (text) => {
     try {

@@ -2,6 +2,7 @@ import express from "express";
 import path from "node:path";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 import * as store from "./store.js";
 import { createRequire } from "node:module";
 import { searchAll, SOURCE_INFO } from "./sources.js";
@@ -78,15 +79,18 @@ app.get("/api/health", (req, res) => {
 });
 
 // ---------- Estado ----------
+// `?rev=` with the mark of the last answer: `{same: true}` when nothing has changed since.
 app.get("/api/state", (req, res) => {
-  res.json({
+  const state = {
     jobs: store.listJobs().map(presentAgendaSync),
     settings: store.getSettings(),
     profile: store.getProfile(),
     sources: SOURCE_INFO,
     contexts: store.listContexts(),
     activeContextId: store.activeContextId(),
-  });
+  };
+  const rev = createHash("sha1").update(JSON.stringify(state)).digest("hex").slice(0, 16);
+  res.json(req.query.rev === rev ? { same: true, rev } : { ...state, rev });
 });
 
 // ---------- Jobs CRUD ----------

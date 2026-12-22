@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import * as React from "react";
+import { useEffect, useRef, useState } from "react";
+import { longList } from "../../../server/hoard-commons/fast.js";
 import { api, statusLabel, STATUSES } from "../api.js";
 import Icon from "./Icon.jsx";
 import { nextDate, shortDay, validDate } from "../job-insights.js";
@@ -14,6 +16,7 @@ import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { hasJobLabel, labelKey, labelsInJobs } from "../application-labels.js";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyCopy, familyLanguage } from "../family.js";
+const Long = longList(React);
 export const modeLabel = (m) =>
   ({
     remote: familyCopy("Remoto", "Remote"),
@@ -179,7 +182,7 @@ export default function ApplicationsTab({
     }
   };
   const [chosenId, setChosenId] = useState(null), [more, setMore] = useState(false);
-  const chosen = visible.find((j) => j.id === chosenId) ?? visible[0];
+  const chosen = visible.find((j) => j.id === chosenId) ?? visible[0], painted = useRef(null);
   const narrowed = filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || labelFilter || query;
   const pick = (j) => (matchMedia("(max-width:760px)").matches ? openDetail(j.id) : setChosenId(j.id));
   const tick = (id, on) => setSelected((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
@@ -187,8 +190,8 @@ export default function ApplicationsTab({
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter") { openDetail(visible[at].id); return; }
     if (e.key.toLowerCase() === "x" && !e.ctrlKey && !e.metaKey) { tick(visible[at].id, !selected.includes(visible[at].id)); return; }
-    const next = visible[e.key === "ArrowDown" ? at + 1 : e.key === "ArrowUp" ? at - 1 : -1];
-    if (next) { e.preventDefault(); setChosenId(next.id); document.getElementById("job-" + next.id)?.focus(); }
+    const next = visible[{ ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: visible.length - 1 }[e.key] ?? -1];
+    if (next) { e.preventDefault(); setChosenId(next.id); painted.current?.show(visible.indexOf(next)); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("job-" + next.id)?.focus({ preventScroll: true }))); }
   };
   const head = (field, label, className) => <th className={className} aria-sort={sort.startsWith(field) ? (sort.endsWith("desc") ? "descending" : "ascending") : undefined}>
     <button type="button" onClick={() => (field === "applied" ? setSort(sort === "applied-desc" ? "applied-asc" : "applied-desc") : toggleSort(field))}>{label}{sort.startsWith(field) ? (sort.endsWith("desc") ? " ↓" : " ↑") : ""}</button></th>;
@@ -256,7 +259,7 @@ export default function ApplicationsTab({
             <colgroup><col style={{ width: 34 }} /><col /><col className="solo-ancho" style={{ width: 132 }} /><col style={{ width: 112 }} /><col className="solo-ancho" style={{ width: 86 }} /><col className="solo-ancho" style={{ width: 58 }} /><col style={{ width: 160 }} /><col className="solo-ancho" style={{ width: 90 }} /></colgroup>
             <thead><tr><th><input type="checkbox" className="h-cas" aria-label={familyCopy("Elegir todas", "Select all")} checked={selectedJobs.length === visible.length} disabled={bulkBusy} onChange={(e) => setSelected(e.target.checked ? visible.map((j) => j.id) : [])} /></th>
               <th>{familyCopy("Puesto", "Role")}</th><th className="solo-ancho">{familyCopy("Empresa", "Company")}</th>{head("status", familyCopy("Estado", "Status"))}{head("mode", familyCopy("Modalidad", "Work mode"), "solo-ancho")}<th className="h-num solo-ancho">{familyCopy("Encaje", "Fit")}</th><th>{familyCopy("Próximo", "Next")}</th>{head("applied", familyCopy("Enviada", "Sent"), "solo-ancho")}</tr></thead>
-            <tbody>{visible.map((j, at) => {
+            <Long as="tbody" items={visible} list={painted}>{(j, at) => {
               const next = nextDate(j), open = ["unknown", "blocked", "in_progress"].includes(j.application?.state);
               return <tr key={j.id} id={"job-" + j.id} tabIndex={0} aria-selected={chosen?.id === j.id} data-hoard-thing={jobUri(j.id)} data-hoard-type="task" data-hoard-title={[j.title, j.company].filter(Boolean).join(", ")}
                 onClick={() => pick(j)} onDoubleClick={() => openDetail(j.id)} onKeyDown={(e) => keys(e, at)}>
@@ -269,7 +272,7 @@ export default function ApplicationsTab({
                 <td>{open ? <span className="aviso">{{ unknown: familyCopy("Comprobar envío", "Check the sending"), blocked: familyCopy("Envío parado", "Sending stopped"), in_progress: familyCopy("Enviándose", "Sending") }[j.application.state]}</span> : next && <span className={next.late ? "mal" : next.soon ? "aviso" : ""}><span className="solo-ancho">{next.label} </span>{next.day}</span>}</td>
                 <td className="solo-ancho tenue">{validDate(j.appliedAt) ? shortDay(j.appliedAt) : ""}</td>
               </tr>;
-            })}</tbody>
+            }}</Long>
           </table>}
         </div>
         {chosen && <JobCard job={chosen} openDetail={openDetail} replaceJob={replaceJob} notify={notify} onStatus={(status) => changeStatus(chosen, status)} busy={saving[chosen.id]} onLabel={setLabelFilter} />}

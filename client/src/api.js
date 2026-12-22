@@ -22,7 +22,7 @@ async function req(url, opts = {}) {
 export const api = {
   applicationTasks: (id, body) => req("/api/jobs/" + encodeURIComponent(id) + "/tasks", { method: "POST", body }),
   workspace: (url, method = 'GET', body) => req(url, { method, body }),
-  state: () => req('/api/state'),
+  state: (rev = '') => req('/api/state' + (rev ? '?rev=' + encodeURIComponent(rev) : '')),
   search: (body) => req('/api/search', { method: 'POST', body }),
   ingest: (body) => req('/api/ingest', { method: 'POST', body }),
   importJobs: (items) => req('/api/jobs/import', { method: 'POST', body: { items } }),

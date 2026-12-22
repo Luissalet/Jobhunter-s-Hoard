@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
+import { every } from "../../server/hoard-commons/fast.js";
 import SearchTab from "./components/SearchTab.jsx";
 import AgendaTab from "./components/AgendaTab.jsx";
 import StatsTab from "./components/StatsTab.jsx";
@@ -60,15 +61,22 @@ export default function App() {
       setTab(id);
     }
   };
+  const seen = useRef("");
   const refresh = useCallback(async () => {
     const s = await api.state();
+    seen.current = s.rev;
     setState(s);
     return s;
   }, []);
   useEffect(() => {
     refresh().catch((e) => setError(e.message));
-    const t = setInterval(() => refresh().catch(() => {}), 8000);
-    return () => clearInterval(t);
+    // Somebody else may add an application: only what changed comes back, and only while the window is on show.
+    return every(8000, async () => {
+      const s = await api.state(seen.current);
+      if (s.same) return;
+      seen.current = s.rev;
+      setState(s);
+    }, { first: false });
   }, [refresh]);
   // The Faustus copilot: which tab and dialog are open, a reload when its turn ends, and a nudge when the search in use changes.
   useCopilotContext(() => ({ view: { tab, job_id: detailId, adding } }));
