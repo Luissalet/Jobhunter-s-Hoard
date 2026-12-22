@@ -175,7 +175,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
           { label: familyCopy("Editar los datos", "Edit the details"), onSelect: () => { setTab("offer"); offerBase.current = offerForm(job); setOfferEdit(offerForm(job)); } },
           { label: familyCopy("Copiar la dirección", "Copy the address"), onSelect: () => void navigator.clipboard.writeText(jobAddress(job.id, tab)).then(() => notify(familyCopy("Dirección copiada.", "Address copied."), "info")).catch(() => notify(jobAddress(job.id, tab), "info")) },
           { label: "", separator: true },
-          { label: familyCopy("Borrar la candidatura", "Delete the application"), danger: true, onSelect: async () => { if (!confirm(familyCopy(`¿Borrar «${job.title}»? No se puede deshacer.`, `Delete “${job.title}”? This cannot be undone.`))) return; await api.deleteJob(job.id); close(); await refresh(); } }]} />
+          { label: familyCopy("Eliminar la candidatura", "Delete the application"), danger: true, onSelect: async () => { if (!confirm(familyCopy(`¿Eliminar «${job.title}»? No se puede deshacer.`, `Delete “${job.title}”? This cannot be undone.`))) return; await api.deleteJob(job.id); close(); await refresh(); } }]} />
       </div>
       <ProposalsBar changes={changes} />
       <div className="h-tabs" role="tablist" aria-label={job.title}>

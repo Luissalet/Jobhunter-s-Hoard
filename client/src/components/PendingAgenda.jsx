@@ -32,14 +32,14 @@ export default function PendingAgenda({ jobs, contextId, refresh, openDetail }) 
     {!!items.length && <ul className="grid gap-2">
       {items.map(({ job, key, state }) => <li key={job.id + ":" + key}>
         <button type="button" className="h-btn h-btn-0 text-left" onClick={() => openDetail(job.id, key === "deadline" ? "offer" : "activity")}>
-          {job.title} · {milestoneLabel(key)}
+          {job.title}, {milestoneLabel(key)}
         </button>
         <span className="ml-2">{state === "sending" ? familyCopy("En curso", "Sending") : familyCopy("Pendiente", "Pending")}</span>
       </li>)}
     </ul>}
     {state?.result && <p role="status">{familyCopy(
-      state.result.sent + " sincronizados · " + state.result.items.length + " pendientes",
-      state.result.sent + " synced · " + state.result.items.length + " pending",
+      state.result.sent + " sincronizados, " + state.result.items.length + " pendientes",
+      state.result.sent + " synced, " + state.result.items.length + " pending",
     )}</p>}
     {state?.failed && <p role="alert">{familyCopy("No se pudieron reintentar los envíos.", "Deliveries could not be retried.")}</p>}
   </section>;
