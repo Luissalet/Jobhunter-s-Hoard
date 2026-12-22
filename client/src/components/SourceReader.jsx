@@ -53,13 +53,13 @@ export default function SourceReader({ contextId, contextName, source, onClose, 
       <button type="button" className="btn-ghost" disabled={busy} onClick={() => void load(failure.target)}>Reintentar lectura</button>
     </div>}
     {file === null && listing && <>
-      <p>{listing.files.length} archivos disponibles{listing.truncated ? " · listado parcial" : ""}</p>
+      <p>{listing.files.length} archivos disponibles{listing.truncated ? ", listado parcial" : ""}</p>
       <ul>{listing.files.map(name => <li key={name}><button type="button" className="text-action" onClick={() => choose(name)}>{name}</button></li>)}</ul>
       {!!listing.errors?.length && <p className="supporting-copy">No se pudieron leer estas carpetas: {listing.errors.join(", ")}</p>}
     </>}
     {page && <>
       <h4>Fragmento de texto</h4>
-      <p className="supporting-copy">Desde la posición {page.offset.toLocaleString("es-ES")} de {page.totalChars.toLocaleString("es-ES")}{page.nextOffset === null ? " · Fin del texto extraído" : " · Lectura parcial"}</p>
+      <p className="supporting-copy">Desde la posición {page.offset.toLocaleString("es-ES")} de {page.totalChars.toLocaleString("es-ES")}{page.nextOffset === null ? ", fin del texto extraído" : " · Lectura parcial"}</p>
       <p className="supporting-copy" style={{ overflowWrap: "anywhere" }}>{page.file || page.url || "Texto guardado en la fuente"}</p>
       {page.modifiedAt && <p className="supporting-copy">Modificado: <time dateTime={page.modifiedAt}>{new Date(page.modifiedAt).toLocaleString("es-ES")}</time></p>}
       {page.notice && <p className="supporting-copy">{page.notice}</p>}

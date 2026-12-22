@@ -4,7 +4,7 @@ import { useCopilotContext } from '../copilot-hooks.js';
 import Icon from './Icon.jsx';
 import ShareAgendaDates from './ShareAgendaDates.jsx';
 
-const types = { utc: 'Instante UTC', floating: 'Hora flotante · zona de la agenda de destino', date: 'Día completo' };
+const types = { utc: 'Instante UTC', floating: 'Hora flotante, zona de la agenda de destino', date: 'Día completo' };
 const reasons = { not_found: 'La candidatura ya no existe', missing_date: 'Sin fecha guardada', invalid_date: 'Fecha guardada no válida' };
 
 export default function AgendaCalendar({ jobs, view, label, refresh }) {
@@ -52,8 +52,8 @@ export default function AgendaCalendar({ jobs, view, label, refresh }) {
       {visible.loading && <p role="status">Leyendo las fechas guardadas…</p>}
       {visible.error && <div role="alert"><p>{visible.error}</p><button type="button" className="btn-ghost" onClick={prepare}>Reintentar</button></div>}
       {snapshot && <>
-        <p role="status">{snapshot.events.length} {snapshot.events.length === 1 ? 'fecha' : 'fechas'} · {snapshot.skipped.length} {snapshot.skipped.length === 1 ? 'omitida' : 'omitidas'}. Instantánea del {new Date(snapshot.generatedAt).toLocaleString('es-ES')}.</p>
-        {snapshot.events.length ? <><ol className="agenda-calendar-events">{snapshot.events.map(event => <li key={event.uid}><strong>{event.title}</strong><time dateTime={event.start}>{event.start.replace('T', ' ')} · {types[event.type]}</time>{event.original !== event.start && <small>Fecha guardada: {event.original}</small>}</li>)}</ol><button type="button" className="btn-primary" onClick={download}>Descargar estas fechas (.ics)</button></> : <p>No hay fechas válidas para exportar en esta selección.</p>}
+        <p role="status">{snapshot.events.length} {snapshot.events.length === 1 ? 'fecha' : 'fechas'}, {snapshot.skipped.length} {snapshot.skipped.length === 1 ? 'omitida' : 'omitidas'}. Instantánea del {new Date(snapshot.generatedAt).toLocaleString('es-ES')}.</p>
+        {snapshot.events.length ? <><ol className="agenda-calendar-events">{snapshot.events.map(event => <li key={event.uid}><strong>{event.title}</strong><time dateTime={event.start}>{event.start.replace('T', ' ')}, {types[event.type]}</time>{event.original !== event.start && <small>Fecha guardada: {event.original}</small>}</li>)}</ol><button type="button" className="btn-primary" onClick={download}>Descargar estas fechas (.ics)</button></> : <p>No hay fechas válidas para exportar en esta selección.</p>}
         {snapshot.skipped.length > 0 && <details open><summary>{snapshot.skipped.length === 1 ? 'Fecha omitida' : 'Fechas omitidas'} ({snapshot.skipped.length})</summary><ul>{snapshot.skipped.map(item => <li key={item.jobId}>{item.title || item.jobId}: {reasons[item.reason]}</li>)}</ul></details>}
         <p className="supporting-copy">Se descarga exactamente esta vista previa, sin sincronización automática. Las horas flotantes no tienen zona guardada: se interpretan en la zona de la agenda donde importes el archivo. No se añaden duración, alarmas ni asistentes.</p>
       </>}

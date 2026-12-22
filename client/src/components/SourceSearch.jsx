@@ -43,7 +43,7 @@ export default function SourceSearch({ context }) {
     {error && <p role="alert">{error} Puedes reintentar la búsqueda con el mismo texto.</p>}
     {result && <div aria-live="polite">
       <h4>Resultados de «{result.query}» en {context.name}</h4>
-      <p>{result.matches.length} documentos con coincidencias · {result.scanned} archivos consultados{result.truncated ? " · Cobertura parcial" : ""}</p>
+      <p>{result.matches.length} documentos con coincidencias, {result.scanned} archivos consultados{result.truncated ? " · Cobertura parcial" : ""}</p>
       <p className="supporting-copy">Para ampliar la consulta, usa Ver en la lista de fuentes. La vista previa también puede ser parcial.</p>
       {!result.matches.length && <p>No hay coincidencias en el texto consultado.</p>}
       <ul className="source-search-results">{result.matches.map((match, index) => <li key={`${match.sourceId}:${match.relativePath}:${index}`}>

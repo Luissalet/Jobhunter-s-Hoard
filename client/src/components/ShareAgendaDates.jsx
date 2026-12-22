@@ -22,7 +22,7 @@ export default function ShareAgendaDates({ jobs, kind, refresh }) {
       {delivery?.loading ? familyCopy("Compartiendo…", "Sharing…") : familyCopy("Compartir fechas en la agenda familiar", "Share dates in the family agenda")}
     </button>
     {delivery?.result && <p role="status">{familyCopy(
-      delivery.result.sent + " sincronizadas · " + delivery.result.pending + " pendientes · " + delivery.result.omitted + " omitidas",
+      delivery.result.sent + " sincronizadas, " + delivery.result.pending + " pendientes, " + delivery.result.omitted + " omitidas",
       delivery.result.sent + " synced · " + delivery.result.pending + " pending · " + delivery.result.omitted + " skipped",
     )}</p>}
     {delivery?.error && <p role="alert">{familyCopy("No se pudieron compartir las fechas.", "The dates could not be shared.")}</p>}

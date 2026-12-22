@@ -271,18 +271,18 @@ export default function ApplicationsTab({
             <div className="import-preview">
               <p>
                 <strong>{preview.filter((r) => !r.duplicate).length}</strong>{" "}
-                nuevas · {preview.filter((r) => r.duplicate).length} duplicadas
+                nuevas, {preview.filter((r) => r.duplicate).length} duplicadas
               </p>
               {preview.slice(0, 6).map((r) => (
                 <div key={r.row}>
                   <span>
-                    {r.item.company} · {r.item.title}
+                    {r.item.company}, {r.item.title}
                   </span>
                   <span>
                     {r.duplicate ? "Ya registrada" : statusLabel(r.item.status)}
                   </span>
                   {r.warnings.length > 0 && (
-                    <small>{r.warnings.join(" · ")}</small>
+                    <small>{r.warnings.join(", ")}</small>
                   )}
                 </div>
               ))}

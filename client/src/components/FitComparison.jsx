@@ -14,7 +14,7 @@ function locationText(location) {
   if (location.status === 'multiple') return 'La cita aparece varias veces';
   if (location.status === 'located') {
     const source = location.sourceId ? 'Fuente ' + location.sourceId : 'Perfil';
-    return source + ' · línea ' + location.line;
+    return source + ', línea ' + location.line;
   }
   return 'No se localizó la cita en el texto analizado';
 }
@@ -29,7 +29,7 @@ function Evidence({ label, item, matchLabels }) {
         <small>{locationText(item.cvLocation)}</small>
       </> : <small>Sin cita del CV</small>}
       {item.gap && <p>{item.gap}</p>}
-      {item.jdSignal && <small>Oferta · {item.jdSignal}</small>}
+      {item.jdSignal && <small>Oferta: {item.jdSignal}</small>}
     </> : <p>Sin correspondencia en esta revisión.</p>}
   </div>;
 }
@@ -66,7 +66,7 @@ export default function FitComparison({ jobId, matchLabels }) {
             [side + 'Revision']: Number(event.target.value),
           })}>
             {data.revisions.map(item => <option key={item.revision} value={item.revision}>
-              R{item.revision} · {item.score}/100{item.computedAt ? ' · ' + new Date(item.computedAt).toLocaleDateString('es-ES') : ''}
+              R{item.revision}, {item.score}/100{item.computedAt ? ', ' + new Date(item.computedAt).toLocaleDateString('es-ES') : ''}
             </option>)}
           </select>
         </label>)}
@@ -76,7 +76,7 @@ export default function FitComparison({ jobId, matchLabels }) {
         {comparison.profileChanged && <p>Cambió el texto analizado del perfil o del CV.</p>}
         {(comparison.offerChanged === null || comparison.profileChanged === null) &&
           <p>Faltan datos para comprobar si se usaron los mismos textos.</p>}
-        <p><strong>{comparison.scoreBefore} → {comparison.scoreAfter}</strong> · {comparison.delta > 0 ? '+' : ''}{comparison.delta} puntos</p>
+        <p><strong>{comparison.scoreBefore} → {comparison.scoreAfter}</strong>, {comparison.delta > 0 ? '+' : ''}{comparison.delta} puntos</p>
         {!comparison.changes.length && <p>Sin cambios por requisito.</p>}
         {comparison.changes.map((row, i) => <section key={i}>
           <h4>{row.requirement}</h4>

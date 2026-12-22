@@ -391,7 +391,7 @@ export function importAll(payload) {
     payload.app !== "jobhunt-copilot" ||
     !Array.isArray(payload.jobs)
   ) {
-    throw new Error("El fichero no parece un backup de Jubhunter's Hoard.");
+    throw new Error("El archivo no parece un backup de Jubhunter's Hoard.");
   }
   db.jobs = payload.jobs;
   db.fitHistory = Array.isArray(payload.fitHistory) ? payload.fitHistory : [];

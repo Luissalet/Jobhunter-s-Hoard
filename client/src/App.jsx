@@ -139,7 +139,7 @@ export default function App() {
       <div className="startup">
         <h1>JobHunter</h1>
         <p>{error || familyCopy("Abriendo", "Opening")}</p>
-        {error && <button className="h-btn h-btn-1" onClick={() => refresh().catch((e) => setError(e.message))}>{familyCopy("Reintentar", "Try again")}</button>}
+        {error && <button className="h-btn h-btn-1" onClick={() => refresh().catch((e) => setError(e.message))}>{familyCopy("Reintentar", "Retry")}</button>}
       </div>
     );
   const linkedContext = address?.contextId && state.contexts.find((c) => c.id === address.contextId);

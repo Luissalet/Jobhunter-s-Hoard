@@ -366,7 +366,7 @@ export default function WorkspaceTab({
       );
       setRecoverReport(report);
       await loadAnswers();
-      notify(`Recuperación completada: ${report.added} respuesta(s) nueva(s).`, "info");
+      notify(`Recuperación terminada. Respuestas nuevas: ${report.added}.`, "info");
     } catch (e) {
       notify(e.message);
     } finally {
@@ -728,13 +728,12 @@ export default function WorkspaceTab({
             {recoverReport && (
               <section className="inline-panel">
                 <p>
-                  {recoverReport.contexts} contexto(s) revisados · {recoverReport.jobsScanned}{" "}
-                  ofertas · {recoverReport.draftsScanned} borradores con datos guardados.
+                  {recoverReport.contexts} contextos revisados, {recoverReport.jobsScanned}{" "}
+                  ofertas, {recoverReport.draftsScanned} borradores con datos guardados.
                 </p>
                 <p>
-                  {recoverReport.added} respuesta(s) nueva(s) · {recoverReport.skippedDuplicates}{" "}
-                  ya existían · {recoverReport.skippedDeleted} se habían borrado antes y no se
-                  han repuesto.
+                  {recoverReport.added} respuestas nuevas, {recoverReport.skippedDuplicates}{" "}
+                  ya existían, {recoverReport.skippedDeleted} se habían eliminado antes y no se han repuesto.
                 </p>
                 <p className="source-picker-path">Copia de seguridad: {recoverReport.backup}</p>
                 {recoverReport.added === 0 && (
@@ -909,7 +908,7 @@ export default function WorkspaceTab({
                     onChange={(e) =>
                       setSource((s) => ({ ...s, label: e.target.value }))
                     }
-                    placeholder="CV actualizado · español"
+                    placeholder="CV actualizado, español"
                   />
                   <Field label="Contenido">
                     <select

@@ -17,7 +17,7 @@ export default function ConnectionTab({ notify }) {
   const copy = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
-      notify("Copiado al portapapeles.", "info");
+      notify("Copiado.", "info");
     } catch {
       notify("No se pudo copiar. Selecciona el texto y cópialo manualmente.");
     }

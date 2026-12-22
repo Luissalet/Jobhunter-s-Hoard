@@ -15,7 +15,7 @@ export default function EmployerResponseForm({draft, onChange, onSubmit, busy, e
           <Field label="Recibida el" type="datetime-local" required value={draft.receivedAt}
             onChange={event => edit('receivedAt', event.target.value)}/>
         </div>
-        <p className="response-timezone">Las fechas y horas de este formulario se interpretan en la zona del ordenador: <strong>{timezone}</strong>.</p>
+        <p className="response-timezone">Las fechas y horas de este formulario se interpretan en la zona del PC: <strong>{timezone}</strong>.</p>
         <Field label="Texto o evidencia del mensaje"><textarea required maxLength={10000} rows={5} value={draft.evidence}
           placeholder="Copia el fragmento recibido que quieres conservar." onChange={event => edit('evidence', event.target.value)}/></Field>
         {draft.kind === 'interview' && <Field label="Fecha y hora de entrevista (opcional)" hint="Si aún no te han dado fecha, puedes dejarla vacía."

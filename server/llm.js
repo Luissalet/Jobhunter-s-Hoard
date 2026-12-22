@@ -103,7 +103,7 @@ async function callOpenAICompat(prompt, { temperature = 0.4, jsonMode = true } =
   if (res.status === 400 && jsonMode) {
     return callOpenAICompat(prompt, { temperature, jsonMode: false });
   }
-  if (res.status === 401) throw new Error('API key inválida o caducada. Revisa Ajustes.');
+  if (res.status === 401) throw new Error('La clave de la API no vale o ha caducado. Revísala en Ajustes.');
   if (!res.ok) throw new Error(`LLM ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const data = await res.json();
   const text = data?.choices?.[0]?.message?.content || '';
