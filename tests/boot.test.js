@@ -104,7 +104,7 @@ test("routes keep answering 400 with the message, unknown API paths are a JSON 4
   const broken = await json(app.base + "/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{nope" });
   assert.equal(broken.status, 400);
   assert.equal(broken.body.code, "invalid_json");
-  const huge = await json(app.base + "/api/restore", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: "a".repeat(5.5 * 1024 * 1024) }) });
+  const huge = await json(app.base + "/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ x: "a".repeat(5.5 * 1024 * 1024) }) });
   assert.equal(huge.status, 413);
 });
 
@@ -129,6 +129,20 @@ test("SIGTERM closes the server and exits 0", { skip: process.platform === "win3
   const { code } = await app.exited;
   assert.equal(code, 0);
   await assert.rejects(() => fetch(app.base + "/api/health"));
+});
+
+test("a backup of any size comes back, and what it replaces stays beside it", async (t) => {
+  const app = await startServer();
+  t.after(() => app.stop());
+  const empty = (await json(app.base + "/api/backup")).body;
+  const jobs = Array.from({ length: 400 }, (_, n) => ({ id: `j${n}`, title: `Puesto ${n} ñ`, company: "Faro", status: "saved", contextId: empty.activeContextId, description: "ñ".repeat(9000) }));
+  assert.equal((await post(app.base + "/api/restore", { ...empty, jobs })).body.jobs, 400);
+  const kept = (await json(app.base + "/api/backup")).body;
+  assert.equal(kept.jobs.length, 400);
+  const second = await post(app.base + "/api/restore", { ...empty, jobs: jobs.slice(0, 1) });
+  assert.equal(JSON.parse(await fs.readFile(second.body.before, "utf8")).jobs.length, 400);
+  assert.equal((await post(app.base + "/api/restore", kept)).body.jobs, 400);
+  assert.deepEqual((await json(app.base + "/api/backup")).body.jobs, kept.jobs);
 });
 
 test("the MCP bridge defaults to the app's own port (PORT), not a made-up one", async (t) => {

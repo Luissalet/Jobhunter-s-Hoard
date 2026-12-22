@@ -44,7 +44,8 @@ const PORT = envFlag("PORT_STRICT", false)
 // Host, Origin and Sec-Fetch-Site checks of the shared guard; JOBHUNT_ALLOWED_HOSTS adds names (a LAN name, a tunnel) on top of
 // localhost, 127.0.0.1 and [::1].
 app.use(createGuard({ port: PORT, allowedHosts: process.env.JOBHUNT_ALLOWED_HOSTS }));
-app.use(express.json({ limit: "5mb" }));
+const readJson = express.json({ limit: "5mb" }), readBackup = express.json({ limit: "1gb" }); // a backup is as large as what it keeps
+app.use((req, res, next) => (req.path === "/api/restore" ? readBackup : readJson)(req, res, next));
 
 store.onJobScheduleChange(syncLinkedAgendaChanges);
 store.onJobDeleted(withdrawAgenda);
@@ -305,7 +306,8 @@ app.get("/api/backup", (req, res) => {
 
 app.post("/api/restore", (req, res) => {
   try {
-    res.json(store.importAll(req.body));
+    const before = store.listJobs().length ? store.backupNow() : null; // what there was stays beside, in case the file was not that one
+    res.json({ ...store.importAll(req.body), ...(before ? { before } : {}) });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
