@@ -39,8 +39,21 @@ function applyJob({ id, parts }, after) {
   if (!job) throw Object.assign(new Error("La candidatura no existe."), { status: 404, code: "not_found", expose: true });
   if (parts.at(-1) === AFTER) return null; // a list keeps the order it has
   const [head, ...rest] = parts;
+  if (head === "status") {
+    // Changing the status also sets or clears the next review and the day of applying: taking it back brings those back too.
+    const was = { from: job.status, to: after, nextActionAt: job.nextActionAt || null, appliedAt: job.appliedAt || null };
+    const changes = job.statusChanges || [], last = changes.at(-1);
+    if (last && last.from === after && last.to === job.status && last.left === (job.nextActionAt || null)) {
+      store.updateJob(id, { status: after, nextActionAt: last.nextActionAt, appliedAt: last.appliedAt, statusChanges: changes.slice(0, -1) }, { rollbackOnFailure: true });
+    } else {
+      store.updateJob(id, { status: after }, { rollbackOnFailure: true });
+      store.updateJob(id, { statusChanges: [...changes, { ...was, left: store.getJob(id).nextActionAt || null }].slice(-20) });
+    }
+    return null;
+  }
   if (JOB_FIELDS.includes(head)) {
-    store.updateJob(id, { [head]: rest.length ? placeIn(job[head], rest, after) : after ?? (head === "labels" ? [] : head === "pinned" ? false : null) }, { rollbackOnFailure: true });
+    const nothing = head === "labels" ? [] : head === "pinned" ? false : typeof job[head] === "string" && !/At$/.test(head) ? "" : null;
+    store.updateJob(id, { [head]: rest.length ? placeIn(job[head], rest, after) : after ?? nothing }, { rollbackOnFailure: true });
     return null;
   }
   const doc = placeIn(loadJob(id), parts, after);

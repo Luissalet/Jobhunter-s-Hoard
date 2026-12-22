@@ -91,6 +91,31 @@ test("an agent's draft and questions wait as changes, and each one is kept or di
   assert.equal(now.application.draft.cvMarkdown, "# Vera\n\nHe llevado un obrador.");
 });
 
+test("undoing a proposed status brings back the review and the day it changed by the way", async (t) => {
+  const app = await startServer();
+  t.after(() => app.stop());
+  const job = (await post(app.base + "/api/jobs", { title: "Panadera", company: "Horno Sol", description: OFFER })).body;
+  const state = async () => { const j = (await json(app.base + "/api/state")).body.jobs.find((x) => x.id === job.id); return [j.status, j.nextActionAt || null, j.appliedAt || null, j.notes]; };
+  const change = async (path, after) => {
+    const pid = (await post(app.base + "/api/family/proposals", { uri: `hoard://jobhunter/job/${job.id}`, request: "x", changes: [{ path, after }] })).body;
+    const id = pid.id || pid.proposal.id;
+    await post(`${app.base}/api/family/proposals/${id}/decide`, { keep: "all" });
+    return () => post(`${app.base}/api/family/proposals/${id}/undo`, {});
+  };
+  const first = await state();
+  const undoApplied = await change("status", "applied");
+  const applied = await state();
+  assert.ok(applied[1] && applied[2]);
+  const undoRejected = await change("status", "rejected");
+  assert.equal((await state())[1], null);
+  await undoRejected();
+  assert.deepEqual(await state(), applied);
+  await undoApplied();
+  assert.deepEqual((await state()).slice(0, 2), first.slice(0, 2));
+  await (await change("notes", "Preguntar por el turno"))();
+  assert.equal((await state())[3], "");
+});
+
 test("applications, their documents and their questions can be seen and taken by the other apps", async (t) => {
   const data = await scratch();
   const app = await startServer({ data });
