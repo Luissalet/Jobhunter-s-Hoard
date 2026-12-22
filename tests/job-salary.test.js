@@ -13,7 +13,7 @@ test('salary edits preserve zero/null, partial fields and later draft; native fa
   process.env.JOBHUNT_DATA_DIR=directory;process.env.HOARD_EVENTS='0';process.env.HOARD_HUB_URL='http://127.0.0.1:9';
   try {
     const code=buildSync({entryPoints:[path.resolve('client/src/components/SalaryRange.jsx')],bundle:true,write:false,platform:'node',format:'cjs',external:['react']}).outputFiles[0].text;
-    const module={exports:{}};vm.runInNewContext(code,{module,exports:module.exports,process,require:createRequire(import.meta.url)});
+    const module={exports:{}};vm.runInNewContext(code,{module,exports:module.exports,require:createRequire(import.meta.url)});
     const {salaryForm,salaryPatch,acknowledgeSalary,salaryLabel}=module.exports;
     const store=await import('../server/store.js');const {callTool}=await import('../server/agent-tools.js');
     const a=store.addJob({title:'Mensual QA',salary:'Texto publicado intacto',salaryMin:2500,salaryMax:3200,salaryCurrency:'USD',salaryPeriod:'month'});
@@ -25,7 +25,7 @@ test('salary edits preserve zero/null, partial fields and later draft; native fa
     assert.equal(saved.salaryMin,null);assert.equal(saved.salaryMax,0);assert.equal(saved.salaryCurrency,'USD');assert.equal(saved.salaryPeriod,'month');
     const later={...submitted,salaryMax:'3300'};
     const ack=acknowledgeSalary(later,submitted,salaryForm(saved));assert.equal(ack.salaryMax,'3300');assert.equal(ack.salaryMin,'');
-    assert.equal(salaryLabel({...saved,salaryMax:null}),null);assert.match(salaryLabel(saved),/Hasta 0 USD al mes/);
+    assert.equal(salaryLabel({...saved,salaryMax:null}),'Por confirmar');assert.match(salaryLabel(saved),/Hasta 0 USD \/ mes/);
     assert.deepEqual(store.getJob(b.id),other);
     for(const key of Object.keys(original).filter(k=>!['salaryMin','salaryMax','updatedAt','application'].includes(k)))assert.deepEqual(saved[key],original[key]);
     assert.deepEqual(saved.application,{...original.application,approvedDraftAt:null});

@@ -29,5 +29,5 @@ test("interview preparation and debrief can be edited separately without changin
   const today = await json(app.base + "/api/family/agenda?from=2030-07-04&to=2030-07-04");
   assert.equal(today.body.items[0].start, interviewAt);
   assert.deepEqual(targetFromHash(new URL(today.body.items[0].url).hash),
-    { id: job.id, kind: "job", section: "interview", interviewNotes: true });
+    { id: job.id, kind: "job", section: "activity", interviewNotes: true });
 });
