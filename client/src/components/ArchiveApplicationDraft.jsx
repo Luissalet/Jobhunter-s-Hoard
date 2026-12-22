@@ -28,7 +28,7 @@ export default function ArchiveApplicationDraft({ job, dirty, refresh }) {
     <h3>{familyCopy("Copias en el archivo de documentos", "Copies in the document archive")}</h3>
     {dirty && <p className="supporting-copy">{familyCopy("Se archiva la versión guardada.", "The saved version will be archived.")}</p>}
     <div className="form-actions">
-      {Object.entries(parts).map(([kind, [es, en, field]]) => <button key={kind} type="button" className="btn-ghost min-h-11"
+      {Object.entries(parts).map(([kind, [es, en, field]]) => <button key={kind} type="button" className="h-btn"
         disabled={delivery?.state === "sending" || !draft?.[field]?.trim()} onClick={() => void archive(kind)}>
         {familyCopy(es, en)}
       </button>)}

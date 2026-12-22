@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { useCopilotContext } from '../copilot-hooks.js';
+import { familyCopy as t } from '../family.js';
+import { shortDay } from '../job-insights.js';
 import Icon from './Icon.jsx';
 import ShareAgendaDates from './ShareAgendaDates.jsx';
 
-const types = { utc: 'Instante UTC', floating: 'Hora flotante, zona de la agenda de destino', date: 'Día completo' };
-const reasons = { not_found: 'La candidatura ya no existe', missing_date: 'Sin fecha guardada', invalid_date: 'Fecha guardada no válida' };
+const reasons = { not_found: ['ya no existe', 'no longer exists'], missing_date: ['sin fecha', 'no date'], invalid_date: ['la fecha no es válida', 'the date is not valid'] };
+const when = event => `${shortDay(event.start)}${event.type === 'date' ? '' : ' ' + (event.type === 'utc' ? new Date(event.start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : event.start.slice(11, 16))}`;
 
-export default function AgendaCalendar({ jobs, view, label, refresh }) {
+export default function AgendaCalendar({ jobs, view, label, refresh, onClose }) {
   const [state, setState] = useState(null);
   const sequence = useRef(0);
   const signature = JSON.stringify([view, jobs.map(job => [job.id, job.updatedAt, job.nextActionAt, job.interviewAt])]);
@@ -33,30 +35,22 @@ export default function AgendaCalendar({ jobs, view, label, refresh }) {
       if (current.current === scope && sequence.current === id) setState({ signature: scope, error: error.message, loading: false });
     }
   };
-  const close = () => { sequence.current++; setState(null); };
   const download = () => {
     const url = URL.createObjectURL(new Blob([snapshot.ics], { type: 'text/calendar;charset=utf-8' }));
     const link = document.createElement('a'); link.href = url; link.download = `jobhunter-${kind}.ics`;
     document.body.append(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+  useEffect(() => { if (jobs.length) void prepare(); }, [signature]);
   if (view === 'unplanned') return null;
-  return <section className="agenda-calendar" aria-label="Exportar fechas al calendario">
-    <div className="agenda-calendar-heading">
-      <div><strong>Fechas de {label.toLocaleLowerCase('es-ES')}</strong><p className="supporting-copy">{jobs.length} {jobs.length === 1 ? 'candidatura visible' : 'candidaturas visibles'}. Sólo se exporta {kind === 'interview' ? 'la fecha de entrevista' : 'la próxima revisión'} guardada.</p></div>
-      <button type="button" className="btn-ghost" disabled={!jobs.length || visible?.loading} onClick={prepare}><Icon name="calendar" />{visible?.loading ? 'Preparando…' : 'Llevar estas fechas al calendario'}</button>
-    </div>
-    <ShareAgendaDates jobs={jobs} kind={kind} refresh={refresh} />
-    {visible && <div className="agenda-calendar-preview">
-      <div className="agenda-calendar-heading"><h2>Vista previa del archivo</h2><button type="button" className="text-action" onClick={close}>Cerrar vista previa</button></div>
-      {visible.loading && <p role="status">Leyendo las fechas guardadas…</p>}
-      {visible.error && <div role="alert"><p>{visible.error}</p><button type="button" className="btn-ghost" onClick={prepare}>Reintentar</button></div>}
-      {snapshot && <>
-        <p role="status">{snapshot.events.length} {snapshot.events.length === 1 ? 'fecha' : 'fechas'}, {snapshot.skipped.length} {snapshot.skipped.length === 1 ? 'omitida' : 'omitidas'}. Instantánea del {new Date(snapshot.generatedAt).toLocaleString('es-ES')}.</p>
-        {snapshot.events.length ? <><ol className="agenda-calendar-events">{snapshot.events.map(event => <li key={event.uid}><strong>{event.title}</strong><time dateTime={event.start}>{event.start.replace('T', ' ')}, {types[event.type]}</time>{event.original !== event.start && <small>Fecha guardada: {event.original}</small>}</li>)}</ol><button type="button" className="btn-primary" onClick={download}>Descargar estas fechas (.ics)</button></> : <p>No hay fechas válidas para exportar en esta selección.</p>}
-        {snapshot.skipped.length > 0 && <details open><summary>{snapshot.skipped.length === 1 ? 'Fecha omitida' : 'Fechas omitidas'} ({snapshot.skipped.length})</summary><ul>{snapshot.skipped.map(item => <li key={item.jobId}>{item.title || item.jobId}: {reasons[item.reason]}</li>)}</ul></details>}
-        <p className="supporting-copy">Se descarga exactamente esta vista previa, sin sincronización automática. Las horas flotantes no tienen zona guardada: se interpretan en la zona de la agenda donde importes el archivo. No se añaden duración, alarmas ni asistentes.</p>
-      </>}
-    </div>}
+  return <section className="agenda-calendar" aria-label={t('Llevar a otro calendario', 'Take to another calendar')}>
+    <div className="fila"><h2 className="h-crece">{label}{t(' en tu calendario', ' in your calendar')}</h2>
+      <ShareAgendaDates jobs={jobs} kind={kind} refresh={refresh} />
+      <button type="button" className="h-btn h-btn-1" disabled={!snapshot?.events.length} onClick={download}>{t('Descargar .ics', 'Download .ics')}</button>
+      <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={t('Cerrar', 'Close')} title={t('Cerrar', 'Close')} onClick={onClose}><Icon name="close" /></button></div>
+    {visible?.loading && <p role="status" className="tenue">{t('Cargando…', 'Loading…')}</p>}
+    {visible?.error && <p role="alert">{visible.error} <button type="button" className="h-btn h-btn-s" onClick={prepare}>{t('Reintentar', 'Retry')}</button></p>}
+    {snapshot && <ul className="llana agenda-calendar-events">{snapshot.events.map(event => <li key={event.uid}><time className="fecha tenue" dateTime={event.start}>{when(event)}</time>{event.title}</li>)}
+      {snapshot.skipped.map(item => <li key={item.jobId} className="tenue">{item.title || item.jobId}: {t(...reasons[item.reason])}</li>)}</ul>}
   </section>;
 }

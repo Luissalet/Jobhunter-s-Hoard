@@ -16,11 +16,10 @@ import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyCopy, familyLanguage } from "../family.js";
 export const modeLabel = (m) =>
   ({
-    remote: "Remoto",
-    hybrid: "Híbrido",
-    onsite: "Presencial",
-    unknown: "Por confirmar",
-  })[m] || "Por confirmar";
+    remote: familyCopy("Remoto", "Remote"),
+    hybrid: familyCopy("Híbrido", "Hybrid"),
+    onsite: familyCopy("Presencial", "On site"),
+  })[m] || familyCopy("Sin decir", "Not stated");
 const filters = [
   ["all", "Todas", "All"],
   ["inbox", "Por explorar", "To explore"],
@@ -136,7 +135,7 @@ export default function ApplicationsTab({
       catch { failed.push(job.id); }
     }
     try { await refresh(); }
-    catch { notify("Cambios enviados. No se pudo recargar la lista; vuelve a cargar la página."); }
+    catch { notify(familyCopy("Está hecho, pero la lista no se ha podido actualizar. Recarga la página.", "It is done, but the list could not be updated. Refresh the page.")); }
     setSelected(failed);
     setBulkBusy(false);
     notify(failed.length ? `${changed} actualizadas; ${failed.length} no se pudieron guardar. Puedes reintentarlo.` : `${changed} candidaturas actualizadas.`, failed.length ? "error" : "info");
@@ -149,7 +148,7 @@ export default function ApplicationsTab({
       await refresh();
       notify(`${job.company || job.title}: ${statusLabel(status)}`, "info");
     } catch (error) {
-      notify(`No se pudo actualizar el estado. ${error.message}`);
+      notify(familyCopy("No se ha podido cambiar el estado. ", "The status could not be changed. ") + error.message);
     } finally {
       setSaving((current) => ({ ...current, [job.id]: false }));
     }
@@ -224,90 +223,16 @@ export default function ApplicationsTab({
         <FamilyMemorySearch language={language} focusRequest={memoryFocus} /></section>}
       {importing && (
         <section className="inline-panel">
-          <div className="section-heading">
-            <h2>Trae tu registro de candidaturas</h2>
-            <button
-              className="icon-button"
-              aria-label="Cerrar importación"
-              onClick={() => setImporting(false)}
-            >
-              <Icon name="close" />
-            </button>
-          </div>
-          <p>
-            Copia las celdas de Google Sheets con sus cabeceras, o carga un CSV.
-            Reconocemos LINK, EMPRESA, PUESTO, TIPO y ESTADO.
-          </p>
-          <label className="field">
-            <span>Contenido de la hoja</span>
-            <textarea
-              rows="5"
-              value={raw}
-              onChange={(e) => {
-                setRaw(e.target.value);
-                setPreview(null);
-              }}
-              placeholder="LINK&#9;EMPRESA&#9;PUESTO&#9;TIPO&#9;ESTADO"
-            />
-          </label>
-          <label className="file-input">
-            Cargar CSV o TSV
-            <input
-              type="file"
-              accept=".csv,.tsv,.txt"
-              onChange={async (e) => {
-                try {
-                  if (e.target.files[0]) {
-                    setRaw(await e.target.files[0].text());
-                    setPreview(null);
-                  }
-                } catch (err) {
-                  notify(err.message);
-                }
-              }}
-            />
-          </label>
-          {preview && (
-            <div className="import-preview">
-              <p>
-                <strong>{preview.filter((r) => !r.duplicate).length}</strong>{" "}
-                nuevas, {preview.filter((r) => r.duplicate).length} duplicadas
-              </p>
-              {preview.slice(0, 6).map((r) => (
-                <div key={r.row}>
-                  <span>
-                    {r.item.company}, {r.item.title}
-                  </span>
-                  <span>
-                    {r.duplicate ? "Ya registrada" : statusLabel(r.item.status)}
-                  </span>
-                  {r.warnings.length > 0 && (
-                    <small>{r.warnings.join(", ")}</small>
-                  )}
-                </div>
-              ))}
-              {preview.length > 6 && (
-                <small>Y {preview.length - 6} filas más.</small>
-              )}
-            </div>
-          )}
-          <div className="form-actions">
-            <button
-              className="btn-ghost"
-              disabled={busy || !raw.trim()}
-              onClick={() => importAction(false)}
-            >
-              Comprobar filas
-            </button>
-            {preview && (
-              <button
-                className="btn-primary"
-                disabled={busy || !preview.some((r) => !r.duplicate)}
-                onClick={() => importAction(true)}
-              >
-                {busy ? "Importando…" : "Importar candidaturas"}
-              </button>
-            )}
+          <div className="fila"><h2 className="h-crece">{familyCopy("Importar una hoja", "Import a sheet")}</h2><button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={familyCopy("Cerrar", "Close")} title={familyCopy("Cerrar", "Close")} onClick={() => setImporting(false)}><Icon name="close" /></button></div>
+          <label className="field"><span>{familyCopy("Pega las celdas, con la fila de cabeceras", "Paste the cells, with the header row")}</span>
+            <textarea rows="5" value={raw} onChange={(e) => { setRaw(e.target.value); setPreview(null); }} placeholder="LINK&#9;EMPRESA&#9;PUESTO&#9;TIPO&#9;ESTADO" /></label>
+          {preview && <><p><b>{preview.filter((r) => !r.duplicate).length}</b> {familyCopy("nuevas", "new")}{preview.some((r) => r.duplicate) && familyCopy(`, ${preview.filter((r) => r.duplicate).length} ya están`, `, ${preview.filter((r) => r.duplicate).length} already here`)}</p>
+            <ul className="llana">{preview.slice(0, 6).map((r) => <li key={r.row}>{[r.item.title, r.item.company].filter(Boolean).join(", ")} <span className="tenue">{r.duplicate ? familyCopy("ya está", "already here") : statusLabel(r.item.status)}</span>{r.warnings.length > 0 && <small className="aviso"> {r.warnings.join(". ")}</small>}</li>)}
+              {preview.length > 6 && <li className="tenue">{familyCopy(`y ${preview.length - 6} más`, `and ${preview.length - 6} more`)}</li>}</ul></>}
+          <div className="fila">
+            {preview ? <button type="button" className="h-btn h-btn-1" disabled={busy || !preview.some((r) => !r.duplicate)} onClick={() => importAction(true)}>{familyCopy("Importar", "Import")}</button>
+              : <button type="button" className="h-btn h-btn-1" disabled={busy || !raw.trim()} onClick={() => importAction(false)}>{familyCopy("Comprobar", "Check")}</button>}
+            <label className="h-btn">{familyCopy("Elegir un CSV…", "Choose a CSV…")}<input type="file" className="hidden" accept=".csv,.tsv,.txt" onChange={async (e) => { try { if (e.target.files[0]) { setRaw(await e.target.files[0].text()); setPreview(null); } } catch (err) { notify(err.message); } }} /></label>
           </div>
         </section>
       )}

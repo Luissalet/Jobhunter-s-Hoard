@@ -29,6 +29,7 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 
 **Perfil y búsquedas**
 - Te describes una vez: datos, trayectoria e idiomas. Cada búsqueda tiene además lo que buscas, sus instrucciones, sus fuentes, sus respuestas y sus cartas.
+- La interfaz está en español o en inglés: Ajustes, Idioma.
 - **Fuentes**: carpetas, archivos, enlaces y notas. Los PDF, DOCX, Markdown, texto, CSV y archivos de código se leen en su versión actual; los escaneos pasan por la app de documentos. Se busca en ellas y se ve de dónde sale cada texto.
 - **Respuestas** guarda lo que contestas en los formularios y deja pendiente lo que no sabes. Véase [docs/ANSWER-LIBRARY.md](docs/ANSWER-LIBRARY.md).
 - **Cartas**: plantillas en español o inglés con `{{puesto}}` y `{{empresa}}`.

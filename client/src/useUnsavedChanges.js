@@ -1,9 +1,10 @@
+import { familyCopy } from "./family.js";
 import { useEffect } from "react";
 
 export function confirmDiscard(dirty) {
   return (
     !dirty ||
-    window.confirm("Hay cambios sin guardar. ¿Quieres descartarlos y salir?")
+    window.confirm(familyCopy("Hay cambios sin guardar. ¿Descartarlos y salir?", "There are unsaved changes. Discard them and leave?"))
   );
 }
 

@@ -1,3 +1,5 @@
+import { familyCopy } from './family.js';
+
 async function req(url, opts = {}) {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -41,15 +43,15 @@ export const api = {
 };
 
 export const STATUSES = [
-  { id: 'inbox', label: 'Pendiente', color: 'bg-slate-600' },
-  { id: 'interested', label: 'Me interesa', color: 'bg-sky-600' },
-  { id: 'tailored', label: 'CV listo', color: 'bg-violet-600' },
-  { id: 'applied', label: 'Enviada', color: 'bg-indigo-600' },
-  { id: 'answered', label: 'En proceso', color: 'bg-amber-600' },
-  { id: 'interview', label: 'Entrevista', color: 'bg-emerald-600' },
-  { id: 'offer', label: 'Oferta', color: 'bg-green-500' },
-  { id: 'rejected', label: 'Rechazada', color: 'bg-rose-800' },
-  { id: 'discarded', label: 'Descartada', color: 'bg-slate-800' },
+  { id: 'inbox', get label() { return familyCopy('Pendiente', 'To look at'); }, color: 'bg-slate-600' },
+  { id: 'interested', get label() { return familyCopy('Me interesa', 'Interested'); }, color: 'bg-sky-600' },
+  { id: 'tailored', get label() { return familyCopy('CV listo', 'CV ready'); }, color: 'bg-violet-600' },
+  { id: 'applied', get label() { return familyCopy('Enviada', 'Sent'); }, color: 'bg-indigo-600' },
+  { id: 'answered', get label() { return familyCopy('En proceso', 'In progress'); }, color: 'bg-amber-600' },
+  { id: 'interview', get label() { return familyCopy('Entrevista', 'Interview'); }, color: 'bg-emerald-600' },
+  { id: 'offer', get label() { return familyCopy('Oferta', 'Offer'); }, color: 'bg-green-500' },
+  { id: 'rejected', get label() { return familyCopy('Rechazada', 'Rejected'); }, color: 'bg-rose-800' },
+  { id: 'discarded', get label() { return familyCopy('Descartada', 'Discarded'); }, color: 'bg-slate-800' },
 ];
 
 export const statusLabel = (id) => STATUSES.find((s) => s.id === id)?.label || id;

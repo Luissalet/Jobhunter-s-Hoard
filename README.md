@@ -29,6 +29,7 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 
 **Profile and searches**
 - You describe yourself once: details, career and languages. Each search also has what you want, its instructions, its sources, its answers and its letters.
+- The interface is in Spanish or English: Settings, Language.
 - **Sources**: folders, files, links and notes. PDF, DOCX, Markdown, text, CSV and code files are read as they are now; scans go through the documents app. You can search them and see where each text comes from.
 - **Answers** keeps what you answer in forms and leaves pending what you do not know. See [docs/ANSWER-LIBRARY.md](docs/ANSWER-LIBRARY.md).
 - **Letters**: templates in Spanish or English with `{{puesto}}` and `{{empresa}}`.

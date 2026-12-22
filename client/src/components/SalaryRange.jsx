@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { changedFields, rebaseForm } from '../copilot-context.js';
 import { useCopilotContext } from '../copilot-hooks.js';
+import { familyCopy as t, familyLanguage } from '../family.js';
 import { Field } from './WorkspaceTab.jsx';
 
 export const salaryForm = job => ({ salaryMin: job.salaryMin == null ? '' : String(job.salaryMin), salaryMax: job.salaryMax == null ? '' : String(job.salaryMax), salaryCurrency: job.salaryCurrency ?? '', salaryPeriod: job.salaryPeriod ?? '' });
@@ -10,11 +11,14 @@ export const salaryPatch = (base, form) => changedFields(values(base), values(fo
 export function acknowledgeSalary(current, submitted, saved) {
   return Object.fromEntries(Object.keys(current).map(key => [key, current[key] === submitted[key] ? saved[key] : current[key]]));
 }
-const periods = { year: 'año', month: 'mes', hour: 'hora' };
+const periods = { year: ['año', 'year', 'al año', 'a year'], month: ['mes', 'month', 'al mes', 'a month'], hour: ['hora', 'hour', 'por hora', 'an hour'] };
+/** «40.000 a 50.000 EUR al año», or null when the range is not known. */
 export function salaryLabel(job) {
-  const min = job.salaryMin, max = job.salaryMax;
-  if (min == null && max == null) return 'Por confirmar';
-  return `${min != null && max != null ? `${min}–${max}` : min != null ? `Desde ${min}` : `Hasta ${max}`} ${job.salaryCurrency || 'moneda por confirmar'} / ${periods[job.salaryPeriod] || 'periodo por confirmar'}`;
+  const min = job.salaryMin, max = job.salaryMax, n = value => Number(value).toLocaleString(familyLanguage() === 'en' ? 'en-GB' : 'es-ES', { useGrouping: 'always' });
+  if (min == null && max == null) return null;
+  const range = min != null && max != null ? t(`${n(min)} a ${n(max)}`, `${n(min)} to ${n(max)}`) : min != null ? t(`Desde ${n(min)}`, `From ${n(min)}`) : t(`Hasta ${n(max)}`, `Up to ${n(max)}`);
+  const period = periods[job.salaryPeriod];
+  return [range, job.salaryCurrency, period && t(period[2], period[3])].filter(Boolean).join(' ');
 }
 
 export default function SalaryRange({ job, refresh, onPending }) {
@@ -44,27 +48,28 @@ export default function SalaryRange({ job, refresh, onPending }) {
         const next = salaryForm(saved);
         base.current = next;
         setForm(current => acknowledgeSalary(current, submitted, next));
-        setMessage('Rango guardado. Los datos enviados ya están registrados.');
+        setEditing(false);
       }
       try { await refresh(); }
-      catch { if (live.current) setMessage('Rango guardado. No se pudo recargar la candidatura; los cambios enviados siguen registrados.'); }
+      catch { if (live.current) setMessage(t('Guardado. Recarga la página para verlo.', 'Saved. Refresh the page to see it.')); }
     } catch (cause) { if (live.current) setError(cause.message); }
     finally { if (live.current) setBusy(false); }
   };
-  return <section aria-label="Rango salarial guardado">
-    <div className="section-heading"><h3>Rango salarial guardado</h3>{!editing && <button className="btn-ghost" onClick={() => {setForm(salaryForm(job)); base.current = salaryForm(job); setEditing(true); setError(''); setMessage('');}}>Editar rango</button>}</div>
-    <p>{salaryLabel(job)}</p>
-    <p className="supporting-copy">Datos confirmados de la oferta, independientes del salario publicado. No se estiman ni se convierten monedas o periodos.</p>
-    {editing && <form className="inline-panel" onSubmit={save}>
+  const known = salaryLabel(job), close = () => { setEditing(false); setForm(salaryForm(job)); setError(''); setMessage(''); };
+  return <section className="bloque" aria-label={t('Salario', 'Salary')}>
+    <div className="fila"><h3 className="h-crece">{t('Salario', 'Salary')}</h3>{!editing && <button type="button" className="h-btn h-btn-s" onClick={() => {setForm(salaryForm(job)); base.current = salaryForm(job); setEditing(true); setError(''); setMessage('');}}>{known ? t('Cambiar', 'Change') : t('Anotar el rango', 'Note the range')}</button>}</div>
+    {!editing && (known || job.salary) && <p>{known || job.salary}{known && job.salary && <span className="tenue">. {t('En la oferta', 'In the offer')}: {job.salary}</span>}</p>}
+    {!editing && message && <p role="status" className="tenue">{message}</p>}
+    {editing && <form className="flex-col" style={{ gap: 10, marginTop: 8 }} onSubmit={save}>
       <div className="form-grid">
-        <Field label="Mínimo guardado" type="number" min="0" step="any" value={form.salaryMin} onChange={e => edit('salaryMin', e.target.value)} hint="Vacío: desconocido. Cero se guarda como cero." />
-        <Field label="Máximo guardado" type="number" min="0" step="any" value={form.salaryMax} onChange={e => edit('salaryMax', e.target.value)} />
-        <Field label="Código de moneda" required minLength="3" maxLength="3" value={form.salaryCurrency} onChange={e => edit('salaryCurrency', e.target.value)} hint="Tres caracteres, por ejemplo EUR o USD." />
-        <Field label="Periodo"><select value={form.salaryPeriod} onChange={e => edit('salaryPeriod', e.target.value)} required><option value="">Por confirmar</option>{Object.entries(periods).map(([value,label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
+        <Field label={t('Desde', 'From')} type="number" min="0" step="any" autoFocus value={form.salaryMin} onChange={e => edit('salaryMin', e.target.value)} />
+        <Field label={t('Hasta', 'Up to')} type="number" min="0" step="any" value={form.salaryMax} onChange={e => edit('salaryMax', e.target.value)} />
+        <Field label={t('Moneda', 'Currency')} required minLength="3" maxLength="3" placeholder="EUR" value={form.salaryCurrency} onChange={e => edit('salaryCurrency', e.target.value.toUpperCase())} />
+        <Field label={t('Cada', 'Per')}><select value={form.salaryPeriod} onChange={e => edit('salaryPeriod', e.target.value)} required><option value="" />{Object.entries(periods).map(([value, label]) => <option key={value} value={value}>{t(label[0], label[1])}</option>)}</select></Field>
       </div>
-      <p className="supporting-copy">Actualizar hechos conserva los documentos y deja sin vigencia su revisión previa. No se puede modificar un intento en curso.</p>
-      {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-      <div className="form-actions"><button className="btn-primary" disabled={busy || !dirty.length}>{busy ? 'Guardando rango…' : 'Guardar rango'}</button><button className="btn-ghost" type="button" disabled={busy} onClick={() => { setEditing(false); setForm(salaryForm(job)); setError(''); setMessage(''); }}>Cerrar editor de rango</button></div>
+      {job.application?.approvedDraftAt && <p className="tenue">{t('Tendrás que volver a dar por buena la candidatura.', 'You will have to approve the application again.')}</p>}
+      {error && <p role="alert">{error}</p>}
+      <div className="fila"><button className="h-btn h-btn-1" disabled={busy || !dirty.length}>{t('Guardar', 'Save')}</button><button className="h-btn h-btn-0" type="button" disabled={busy} onClick={close}>{t('Cancelar', 'Cancel')}</button></div>
     </form>}
   </section>;
 }

@@ -31,7 +31,7 @@ export default function SearchTab({ settings, sources, addJobs, notify, saveSear
       const out = await api.search({ query: q, location: loc, sources: srcs });
       setResults(out.results);
       setErrors(out.errors || []);
-      if (!out.results.length) notify('Sin resultados. Prueba términos más genéricos o en inglés.', 'info');
+      if (!out.results.length) notify(familyCopy("Sin resultados. Prueba con menos palabras, o en inglés.", "No results. Try fewer words."), "info");
     } catch (e2) {
       notify(e2.message);
     } finally {
@@ -47,7 +47,7 @@ export default function SearchTab({ settings, sources, addJobs, notify, saveSear
   };
 
   const saveCurrent = () => {
-    const name = window.prompt('Nombre para esta búsqueda:', query.slice(0, 30));
+    const name = window.prompt(familyCopy("Nombre de la búsqueda", "Name of the search"), query.slice(0, 30));
     if (!name) return;
     saveSearches([...savedSearches, { name, query, location, sources: [...chosen] }]).catch((e) => notify(e.message));
   };
@@ -83,7 +83,7 @@ export default function SearchTab({ settings, sources, addJobs, notify, saveSear
     try {
       const out = await api.importJobs(items);
       addJobs(out.jobs);
-      notify(`Importadas ${out.added} ofertas${out.skipped ? ` (${out.skipped} ya estaban)` : ''}`, 'info');
+      notify(familyCopy(`${out.added} guardadas${out.skipped ? `, ${out.skipped} ya estaban` : ""}`, `${out.added} kept${out.skipped ? `, ${out.skipped} already here` : ""}`), 'info');
       setResults((rs) => rs.map((r) => (items.includes(r) ? { ...r, alreadyTracked: true } : r)));
       setSelected(new Set());
     } catch (e) {

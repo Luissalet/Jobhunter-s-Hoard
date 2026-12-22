@@ -39,7 +39,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     api.workspace("/api/jobs/" + encodeURIComponent(id) + "/review/complete", "POST", {}));
   const draft = async (job) => {
     setBusy((b) => ({ ...b, [job.id]: true }));
-    try { replaceJob(await api.followup(job.id, job.lang)); openDetail(job.id, "activity"); notify("Borrador listo en Actividad.", "info"); }
+    try { replaceJob(await api.followup(job.id, job.lang)); openDetail(job.id, "activity"); notify(familyCopy("El mensaje está en Actividad", "The message is in Activity"), "info"); }
     catch (e) { notify(e.message); }
     finally { setBusy((b) => ({ ...b, [job.id]: false })); }
   };
@@ -61,7 +61,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     </div>
     <div className="h-rueda">
     <PendingAgenda jobs={jobs} contextId={contextId} refresh={refresh} openDetail={openDetail} />
-    {exporting && <AgendaCalendar key={view} refresh={refresh} jobs={list} view={view} label={label} />}
+    {exporting && <AgendaCalendar key={view} refresh={refresh} jobs={list} view={view} label={label} onClose={() => setExporting(false)} />}
     {view === "today" ? <FollowupToday summary={followupToday(jobs, groups, groups.responses)} openDetail={openDetail} reads={reads}
       busy={busy} onComplete={complete} onPostpone={(id) => postpone(id, 1)}
       onTaskDone={(id, taskId) => save(id, () => api.applicationTasks(id, { action: "complete", taskId }), refresh)} />

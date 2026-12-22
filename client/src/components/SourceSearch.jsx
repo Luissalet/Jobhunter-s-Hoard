@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
+import { familyCopy as t } from "../family.js";
+import { shortDay } from "../job-insights.js";
 
 export default function SourceSearch({ context }) {
   const [query, setQuery] = useState("");
@@ -31,30 +33,20 @@ export default function SourceSearch({ context }) {
       if (current === request.current) setBusy(false);
     }
   }
-  return <section className="source-search" aria-labelledby="source-search-title">
-    <h3 id="source-search-title">Buscar en fuentes enlazadas</h3>
-    <p className="supporting-copy">Consulta texto de las fuentes activadas de {context.name}. Los enlaces se buscan sólo en su texto pegado; no se descargan páginas.</p>
-    <form onSubmit={search} className="source-search-form">
-      <label className="field"><span>Texto que quieres encontrar</span><input type="search" value={query} minLength={2} maxLength={200} required onChange={e => changeQuery(e.target.value)} /></label>
-      <button className="btn-primary" disabled={busy || query.trim().length < 2}>{busy ? "Buscando…" : "Buscar en fuentes"}</button>
+  const found = result?.matches.length;
+  return <section className="source-search" aria-label={t("Buscar en las fuentes", "Search the sources")}>
+    <form onSubmit={search} className="fila">
+      <input type="search" className="h-campo h-crece" aria-label={t("Buscar en las fuentes", "Search the sources")} placeholder={t("Buscar en las fuentes", "Search the sources")} value={query} minLength={2} maxLength={200} required onChange={e => changeQuery(e.target.value)} />
+      <button className="h-btn" disabled={busy || query.trim().length < 2}>{busy ? t("Buscando", "Searching") : t("Buscar", "Search")}</button>
     </form>
-    <p className="supporting-copy">Primera coincidencia por documento, sin distinguir mayúsculas. Hasta 60 archivos y sus primeros 20.000 caracteres; puede haber coincidencias fuera de esa cobertura.</p>
-    {busy && <p role="status">Buscando en {context.name}…</p>}
-    {error && <p role="alert">{error} Puedes reintentar la búsqueda con el mismo texto.</p>}
+    {error && <p role="alert">{error}</p>}
     {result && <div aria-live="polite">
-      <h4>Resultados de «{result.query}» en {context.name}</h4>
-      <p>{result.matches.length} documentos con coincidencias, {result.scanned} archivos consultados{result.truncated ? " · Cobertura parcial" : ""}</p>
-      <p className="supporting-copy">Para ampliar la consulta, usa Ver en la lista de fuentes. La vista previa también puede ser parcial.</p>
-      {!result.matches.length && <p>No hay coincidencias en el texto consultado.</p>}
-      <ul className="source-search-results">{result.matches.map((match, index) => <li key={`${match.sourceId}:${match.relativePath}:${index}`}>
-        <strong>{match.label}</strong>
-        <p className="source-search-meta">{match.relativePath || "Texto de la fuente"}{match.modifiedAt && <> · Modificado: <time dateTime={match.modifiedAt}>{new Date(match.modifiedAt).toLocaleString("es-ES")}</time></>}</p>
-        <pre>{match.excerpt}</pre>
-      </li>)}</ul>
-      {!!result.errors.length && <details className="source-search-errors" open>
-        <summary>{result.errors.length === 1 ? "1 fuente o archivo no se pudo consultar" : `${result.errors.length} fuentes o archivos no se pudieron consultar`}</summary>
-        <ul>{result.errors.map((item, index) => <li key={index}>{context.sources?.find(source => source.id === item.sourceId)?.label || item.sourceId}{item.file ? ` · ${item.file}` : ""}: {item.error}</li>)}</ul>
-      </details>}
+      <p className="tenue">{found ? t(`${found} de ${result.scanned} archivos`, `${found} of ${result.scanned} files`) : t(`Nada sobre «${result.query}» en ${result.scanned} archivos`, `Nothing about “${result.query}” in ${result.scanned} files`)}{result.truncated && t(". Hay más de los que se han podido mirar", ". There are more than could be looked at")}</p>
+      <ul className="llana source-search-results">{result.matches.map((match, index) => <li key={`${match.sourceId}:${match.relativePath}:${index}`}>
+        <b>{match.relativePath || match.label}</b> <span className="tenue">{match.relativePath && match.label}{match.modifiedAt && <time dateTime={match.modifiedAt}>{match.relativePath && ", "}{shortDay(match.modifiedAt)}</time>}</span>
+        <p className="preserve-lines" data-look="content">{match.excerpt}</p></li>)}</ul>
+      {!!result.errors.length && <details open><summary className="aviso">{result.errors.length === 1 ? t("1 no se ha podido leer", "1 could not be read") : t(`${result.errors.length} no se han podido leer`, `${result.errors.length} could not be read`)}</summary>
+        <ul className="llana">{result.errors.map((item, index) => <li key={index}>{[context.sources?.find(source => source.id === item.sourceId)?.label || item.sourceId, item.file].filter(Boolean).join(", ")}: {item.error}</li>)}</ul></details>}
     </div>}
   </section>;
 }

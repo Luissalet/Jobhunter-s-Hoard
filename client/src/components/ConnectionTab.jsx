@@ -17,13 +17,14 @@ export default function ConnectionTab({ notify }) {
   const copy = async (text) => {
     try {
       await navigator.clipboard.writeText(text);
-      notify("Copiado.", "info");
+      notify(familyCopy("Copiado", "Copied"), "info");
     } catch {
-      notify("No se pudo copiar. Selecciona el texto y cópialo manualmente.");
+      notify(familyCopy("El navegador no deja copiar. Selecciona el texto.", "The browser does not allow copying. Select the text."));
     }
   };
-  const prompt =
-    "Usa Jubhunter's Hoard para consultar mis contextos y preferencias. Lee mi perfil y las fuentes pertinentes. Busca ofertas que encajen, lee su descripción con tu navegador y regístralas sin duplicados. Prepara cartas y respuestas basadas en mis datos reales. Respeta el modo de revisión del contexto. Registra cada intento y marca enviada solo cuando veas la confirmación del portal. Si falta información, deja la candidatura pendiente y continúa con otra.";
+  const prompt = familyCopy(
+    "Usa JobHunter para leer mis búsquedas, mi perfil y las fuentes que hagan falta. Busca ofertas que encajen, lee cada una en tu navegador y guárdalas sin repetir. Prepara el CV, la carta y las respuestas con mis datos de verdad. Respeta hasta dónde te deja llegar cada búsqueda. Anota cada intento y pon una candidatura como enviada solo cuando veas la confirmación. Si falta un dato, déjala pendiente y sigue con otra.",
+    "Use JobHunter to read my searches, my profile and whatever sources you need. Find offers that fit, read each one in your browser and keep them without repeating any. Prepare the CV, the letter and the answers with my real details. Respect how far each search lets you go. Note every attempt and mark an application as sent only when you see the confirmation. If something is missing, leave it pending and go on with another.");
   return (
     <div className="flex-col lleno">
       <div className="h-herr"><h1 className="h-crece">{familyCopy("Conectar un asistente", "Connect an assistant")}</h1>

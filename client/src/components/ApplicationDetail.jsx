@@ -123,7 +123,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
     try {
       await fn();
       await refresh();
-      notify("Cambios guardados.", "info");
+      notify(familyCopy("Guardado", "Saved"), "info");
     } catch (e) {
       notify(e.message);
     } finally {
@@ -141,7 +141,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
       const saved = await api.recordResponse(job.id, responsePayload(responseDraft, timezone));
       await refresh();
       setResponseDraft(newResponseDraft()); setResponseDirty(false);
-      setResponseMessage(saved.applied ? 'Respuesta registrada. El historial ya está actualizado.' : 'Esta referencia ya estaba registrada. Se mantiene la respuesta existente.');
+      setResponseMessage(saved.applied ? familyCopy("Guardada", "Saved") : familyCopy("Ya estaba anotada con ese identificador.", "It was already noted with that identifier."));
     } catch (cause) {
       setResponseError(cause.message);
     } finally {
@@ -169,13 +169,13 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
         <h1 className="h-crece truncar" id="application-title" ref={arrival?.section === "offer" ? arrived.ref : null} {...arrived.props} title={job.title}>{job.title}<span className="tenue">{job.company && "  " + job.company}</span></h1>
         <span className="sr-only" role="status">{arrived.message || responseArrival.message}</span>
         <select className="h-sel" aria-label={familyCopy("Estado de la candidatura", "Application status")} value={job.status} disabled={!!busy} onChange={status}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
-        {(job.applyUrl || job.url) && <a className="h-btn" href={job.applyUrl || job.url} target="_blank" rel="noreferrer"><span className="solo-ancho">{familyCopy("Ver la oferta", "See the offer")}</span><Icon name="external" /></a>}
+        {(job.applyUrl || job.url) && <a className="h-btn" aria-label={familyCopy("Ver la oferta", "See the offer")} href={job.applyUrl || job.url} target="_blank" rel="noreferrer"><span className="solo-ancho">{familyCopy("Ver la oferta", "See the offer")}</span><Icon name="external" /></a>}
         <PinApplication job={job} replaceJob={replaceJob} notify={notify} />
         <MenuButton label={familyCopy("Más acciones", "More actions")} items={[
           { label: familyCopy("Editar los datos", "Edit the details"), onSelect: () => { setTab("offer"); offerBase.current = offerForm(job); setOfferEdit(offerForm(job)); } },
           { label: familyCopy("Copiar la dirección", "Copy the address"), onSelect: () => void navigator.clipboard.writeText(jobAddress(job.id, tab)).then(() => notify(familyCopy("Dirección copiada.", "Address copied."), "info")).catch(() => notify(jobAddress(job.id, tab), "info")) },
           { label: "", separator: true },
-          { label: familyCopy("Eliminar la candidatura", "Delete the application"), danger: true, onSelect: async () => { if (!confirm(familyCopy(`¿Eliminar «${job.title}»? No se puede deshacer.`, `Delete “${job.title}”? This cannot be undone.`))) return; await api.deleteJob(job.id); close(); await refresh(); } }]} />
+          { label: familyCopy("Borrar la candidatura", "Delete the application"), danger: true, onSelect: async () => { if (!confirm(familyCopy(`¿Borrar «${job.title}»? No se puede deshacer.`, `Delete “${job.title}”? This cannot be undone.`))) return; await api.deleteJob(job.id); close(); await refresh(); } }]} />
       </div>
       <ProposalsBar changes={changes} />
       <div className="h-tabs" role="tablist" aria-label={job.title}>
@@ -286,13 +286,13 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
             <Field label={familyCopy("Plazo para presentarte", "Application deadline")} type="date" value={job.deadlineAt || ""} disabled={!!busy} onChange={(event) => action("deadline", () => api.workspace("/api/jobs/" + encodeURIComponent(job.id) + "/deadline", "POST", { deadlineAt: event.target.value || null }))} />
             <Field label={familyCopy("Volver a mirarla", "Look at it again")} type="date" value={localDateValue(job.nextActionAt)} disabled={!!busy} onChange={(e) => action("date", () => api.patchJob(job.id, { nextActionAt: e.target.value || null }))} />
             <Field label={familyCopy("Entrevista", "Interview")} type="datetime-local" value={localDateTimeValue(job.interviewAt)} disabled={!!busy} onChange={(e) => action("interview", () => api.rescheduleInterview(job.id, e.target.value || null))} />
-            {next && <p className={next.late ? "mal" : next.soon ? "aviso" : "tenue"}>{next.label} {next.day}</p>}
+            {next?.late && <p className="mal">{next.label} {next.day}</p>}
             {(job.nextActionAt || job.interviewAt || job.deadlineAt || job.agendaSync) && <div className="enviar-agenda"><AgendaMilestoneAction job={job} kind="review" refresh={refresh} /><AgendaMilestoneAction job={job} kind="interview" refresh={refresh} /><AgendaMilestoneAction job={job} kind="deadline" refresh={refresh} /></div>}
           </section>
           <section className="ficha-cuerpo"><Field label={familyCopy("Notas", "Notes")}><textarea rows="4" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
             {notes !== (job.notes || "") && <button type="button" className="h-btn h-btn-s" disabled={!!busy} onClick={() => action("notes", () => api.patchJob(job.id, { notes }))}>{familyCopy("Guardar notas", "Save notes")}</button>}</section>
-          <div className="ficha-cuerpo"><ApplicationContacts job={job} refresh={refresh} /></div>
-          <div className="ficha-cuerpo"><LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} /></div>
+          <div className="ficha-cuerpo"><ApplicationContacts job={job} refresh={refresh} notify={notify} /></div>
+          <div className="ficha-cuerpo"><LinkedApplicationDocuments job={job} refresh={refresh} arrival={arrival} notify={notify} /></div>
           <div className="ficha-cuerpo"><ApplicationLabels job={job} replaceJob={replaceJob} notify={notify} /></div>
           {!!job.familyOfferSources?.length && <section className="ficha-cuerpo"><h3>{familyCopy("De dónde vino", "Where it came from")}</h3>
             <ul className="llana">{job.familyOfferSources.map(({ reference }) => { const address = reference.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference.uri; return <li key={address}><FamilyLinks as="span">{address}</FamilyLinks></li>; })}</ul></section>}
