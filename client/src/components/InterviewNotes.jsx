@@ -40,7 +40,7 @@ export default function InterviewNotes({ job, refresh, arrival }) {
           setState("");
         }} />
       </label>)}
-      <button type="submit" className="h-btn" disabled={!dirty || saving}>
+      <button type="submit" className="btn-ghost min-h-11" disabled={!dirty || saving}>
         {saving ? familyCopy("Guardando…", "Saving…") : familyCopy("Guardar notas de entrevista", "Save interview notes")}
       </button>
       {state === "saved" && <p role="status">{familyCopy("Notas de entrevista guardadas.", "Interview notes saved.")}</p>}

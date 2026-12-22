@@ -13,7 +13,7 @@ export default function CopyFamilyAddress({ address, actionLabel, copiedLabel, f
   }
 
   return <>
-    <button type="button" className="h-btn h-btn-0 h-btn-s" onClick={copyAddress}>{actionLabel}</button>
+    <button type="button" className="btn-ghost min-h-11" onClick={copyAddress}>{actionLabel}</button>
     {result?.address === address && (result.copied ? (
       <span className="block w-full" role="status">{copiedLabel}</span>
     ) : (

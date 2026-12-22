@@ -81,7 +81,7 @@ export default function AddJob({ contextId, close, onCreated, notify }) {
   };
   return (
     <>
-    <div className="dialog-scrim" aria-hidden="true" onClick={requestClose} />
+    <div className="dialog-scrim" aria-hidden="true" />
     <dialog
       ref={dialog}
       className="job-dialog"
@@ -92,25 +92,90 @@ export default function AddJob({ contextId, close, onCreated, notify }) {
       }}
     >
       <form onSubmit={submit}>
-        <div className="h-herr"><h2 id="add-job-title" className="h-crece">{familyCopy("Añadir oferta", "Add an offer")}</h2>
-          <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={familyCopy("Cerrar", "Close")} onClick={requestClose}><Icon name="close" /></button></div>
-        <div className="formulario">
-          <label className="field"><span>{familyCopy("Enlace", "Link")}</span>
-            <span className="fila junta"><input className="h-campo h-crece" type="text" inputMode="url" autoFocus placeholder="https://" value={job.url}
-              onChange={(e) => { setReading(null); set("url", e.target.value); }} onKeyDown={(e) => { if (e.key === "Enter" && !job.title && address) { e.preventDefault(); void read(); } }} />
-              <button type="button" className="h-btn" disabled={!address || reading?.loading || busy} onClick={read}>{reading?.loading ? familyCopy("Leyendo", "Reading") : familyCopy("Rellenar", "Fill in")}</button></span></label>
-          {reading?.note && <p role="status" className="tenue">{familyCopy(...readNotes[reading.note])}</p>}
-          {reading?.existing && <p role="status" className="aviso">{familyCopy("Ya la tienes: ", "You already have it: ")}<b>{reading.existing.title}</b></p>}
-          {reading?.error && <p role="alert" className="mal">{reading.error}</p>}
-          <div className="form-grid">
-            <label className="field"><span>{familyCopy("Puesto", "Role")}</span><input required value={job.title} onChange={(e) => set("title", e.target.value)} /></label>
-            <label className="field"><span>{familyCopy("Empresa", "Company")}</span><input value={job.company} onChange={(e) => set("company", e.target.value)} /></label>
-            <label className="field"><span>{familyCopy("Modalidad", "Work mode")}</span><select value={job.workMode} onChange={(e) => set("workMode", e.target.value)}>
-              <option value="unknown">{familyCopy("Por confirmar", "To be confirmed")}</option><option value="remote">{familyCopy("Remoto", "Remote")}</option><option value="hybrid">{familyCopy("Híbrido", "Hybrid")}</option><option value="onsite">{familyCopy("Presencial", "On site")}</option></select></label>
-            <label className="field"><span>{familyCopy("Plazo", "Deadline")}</span><input type="date" value={job.deadlineAt} onChange={(event) => set("deadlineAt", event.target.value)} /></label>
-          </div>
-          <label className="field"><span>{familyCopy("Lo que dice la oferta", "What the offer says")}</span><textarea rows="8" value={job.description} onChange={(e) => set("description", e.target.value)} /></label>
-          <div className="fila final"><button type="button" className="h-btn h-btn-0" onClick={requestClose}>{familyCopy("Cancelar", "Cancel")}</button><button className="h-btn h-btn-1" disabled={busy}>{familyCopy("Guardar", "Save")}</button></div>
+        <div className="section-heading">
+          <h2 id="add-job-title">Añadir una oferta</h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cerrar"
+            onClick={requestClose}
+          >
+            <Icon name="close" />
+          </button>
+        </div>
+        <p>
+          Guarda la oferta. Tu asistente podrá leerla y preparar la candidatura
+          desde aquí.
+        </p>
+        <div className="form-grid">
+          <label className="field">
+            <span>Puesto</span>
+            <input
+              required
+              autoFocus
+              value={job.title}
+              onChange={(e) => set("title", e.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>Empresa</span>
+            <input
+              value={job.company}
+              onChange={(e) => set("company", e.target.value)}
+            />
+          </label>
+        </div>
+        <label className="field">
+          <span>Enlace a la oferta</span>
+          <input
+            type="text"
+            inputMode="url"
+            placeholder="https://… / hoard://links/link/…"
+            value={job.url}
+            onChange={(e) => { setReading(null); set("url", e.target.value); }}
+          />
+        </label>
+        <div className="form-actions">
+          <button type="button" className="btn-ghost min-h-11" disabled={!address || reading?.loading || busy} onClick={read}>
+            {reading?.loading ? familyCopy("Leyendo la oferta…", "Reading the posting…") : familyCopy("Rellenar desde el enlace", "Fill in from the link")}
+          </button>
+          <span className="supporting-copy">{familyCopy("Acepta una página web o la dirección de un enlace guardado en otra aplicación.", "Takes a web page or the address of a link saved in another app.")}</span>
+        </div>
+        {reading?.note && <p role="status">{familyCopy(...readNotes[reading.note])}</p>}
+        {reading?.existing && <p role="status">{familyCopy("Ya tienes esta oferta: ", "You already have this offer: ")}<strong>{reading.existing.title}</strong>. {familyCopy("Al guardar se abrirá la que ya existe.", "Saving opens the existing one.")}</p>}
+        {reading?.error && <p role="alert">{reading.error}</p>}
+        <label className="field">
+          <span>Modalidad</span>
+          <select
+            value={job.workMode}
+            onChange={(e) => set("workMode", e.target.value)}
+          >
+            <option value="unknown">Por confirmar</option>
+            <option value="remote">Remoto</option>
+            <option value="hybrid">Híbrido</option>
+            <option value="onsite">Presencial</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>{familyCopy("Fecha límite para presentarte", "Application deadline")}</span>
+          <input type="date" value={job.deadlineAt} onChange={(event) => set("deadlineAt", event.target.value)} />
+        </label>
+        <label className="field">
+          <span>Descripción de la oferta</span>
+          <textarea
+            rows="7"
+            value={job.description}
+            onChange={(e) => set("description", e.target.value)}
+            placeholder="Responsabilidades, requisitos y condiciones…"
+          />
+        </label>
+        <div className="form-actions">
+          <button type="button" className="btn-ghost" onClick={requestClose}>
+            Cancelar
+          </button>
+          <button className="btn-primary" disabled={busy}>
+            {busy ? "Guardando…" : "Guardar oferta"}
+          </button>
         </div>
       </form>
     </dialog>

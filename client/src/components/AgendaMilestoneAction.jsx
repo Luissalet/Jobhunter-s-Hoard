@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { familyCopy } from "../family.js";
-import ThingLink from "./ThingLink.jsx";
+import { FamilyLinks, familyCopy } from "../family.js";
 
 const labels = {
   review: ["Revisión", "Review"],
@@ -33,13 +32,23 @@ export default function AgendaMilestoneAction({ job, kind, refresh }) {
   const reference = link?.reference;
   const address = reference?.locator ? reference.uri + "#" + encodeURIComponent(reference.locator) : reference?.uri;
 
-  const waiting = sync === "pending" && !sending;
-  return <div className="hito">
-    <span className="h-crece truncar tenue">{label}</span>
-    {address && <ThingLink uri={address} title={familyCopy("En la agenda", "In the agenda")} />}
-    {!(link && sync === "saved") && <button type="button" className="h-btn h-btn-s" disabled={sending} onClick={send}>{sending ? familyCopy("Enviando", "Sending") : waiting ? familyCopy("Reintentar", "Retry") : link ? familyCopy("Actualizar", "Refresh") : familyCopy("Enviar a la agenda", "Send to the agenda")}</button>}
-    {status === "unavailable" && <span role="alert">{familyCopy("La agenda no admite todavía estas fechas.", "The agenda does not take these dates yet.")}</span>}
-    {(status === "pending" || waiting) && <span role="status" className="tenue">{familyCopy("Se enviará cuando la agenda conteste.", "It will be sent when the agenda answers.")}</span>}
-    {["error", "missing", "no_date"].includes(status) && <span role="alert">{familyCopy("No se ha podido enviar.", "It could not be sent.")}</span>}
+  return <div className="grid gap-1">
+    <strong>{label}</strong>
+    <div className="form-actions">
+      <button type="button" className="btn-ghost min-h-11" disabled={sending} onClick={send}>
+        {sending ? familyCopy("Enviando…", "Sending…") : link
+          ? familyCopy("Actualizar en la agenda", "Update in agenda")
+          : familyCopy("Enviar a la agenda", "Send to agenda")}
+      </button>
+      {address && <FamilyLinks as="span">{address}</FamilyLinks>}
+    </div>
+    {sync === "pending" && !sending && <span role="status">
+      {familyCopy("Cambios pendientes de enviar. Puedes reintentarlo.", "Changes pending. You can retry.")}
+    </span>}
+    {sync === "saved" && status !== "saved" && <span role="status">{familyCopy("Sincronizado.", "Synced.")}</span>}
+    {status === "saved" && sync !== "pending" && !sending && <span role="status">{familyCopy("Agenda actualizada.", "Agenda updated.")}</span>}
+    {status === "pending" && <span role="status">{familyCopy("Envío pendiente. Puedes consultar de nuevo.", "Delivery pending. You can check again.")}</span>}
+    {status === "unavailable" && <span role="alert">{familyCopy("La agenda de destino aún no admite este envío.", "The destination agenda does not support this delivery yet.")}</span>}
+    {["error", "missing", "no_date"].includes(status) && <span role="alert">{familyCopy("No se pudo actualizar la agenda. Puedes reintentarlo.", "The agenda could not be updated. You can retry.")}</span>}
   </div>;
 }

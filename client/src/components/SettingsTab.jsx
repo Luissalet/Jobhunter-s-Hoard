@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { Field } from "./WorkspaceTab.jsx";
-import { familyCopy, familyLanguage } from "../family.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, scrubSettings } from "../copilot-context.js";
 const presets = {
@@ -43,7 +42,7 @@ export default function SettingsTab({ state, setState, notify }) {
       const options = unsaved();
       const settings = Object.keys(options).length ? await api.saveSettings(options) : state.settings;
       setState((prev) => ({ ...prev, settings }));
-      notify(familyCopy("Guardado", "Saved"), "info");
+      notify("Ajustes guardados.", "info");
     } catch (e) {
       notify(e.message);
     } finally {
@@ -51,31 +50,29 @@ export default function SettingsTab({ state, setState, notify }) {
     }
   };
   return (
-    <div className="flex-col lleno">
-      <div className="h-herr"><h1 className="h-crece">{familyCopy("Ajustes", "Settings")}</h1>{Object.keys(unsaved()).length > 0 && <button type="button" className="h-btn h-btn-1" disabled={busy} onClick={save}>{familyCopy("Guardar", "Save")}</button>}</div>
-      <div className="h-rueda cuerpo settings-editor">
+    <div className="settings-editor">
       <section>
-        <h2>{familyCopy("Idioma", "Language")}</h2>
-        <select className="h-sel" aria-label={familyCopy("Idioma", "Language")} value={familyLanguage()} onChange={(e) => { localStorage.setItem("jobhunter-language", e.target.value); window.location.reload(); }}><option value="es">Español</option><option value="en">English</option></select>
-      </section>
-      <section>
-        <h2>{familyCopy("El modelo de esta app", "The model of this app")}</h2>
-        <p>{familyCopy("Lo usan los botones que analizan y escriben. Un asistente conectado trae el suyo.", "Used by the buttons that analyse and write. A connected assistant brings its own.")}</p>
-        <Field label={familyCopy("Quién lo pone", "Who provides it")}>
+        <h2>Generación desde Jubhunter's Hoard</h2>
+        <p>
+          Opcional. Configura un proveedor para los botones de análisis, CV,
+          cartas y entrevistas de esta aplicación. Un asistente conectado por
+          MCP utiliza su propio modelo.
+        </p>
+        <Field label="Motor de IA">
           <select
             value={s.provider}
             onChange={(e) => set("provider", e.target.value)}
           >
             <option value="openai">
-              {familyCopy("Una API (Mistral, Groq, OpenRouter…)", "An API (Mistral, Groq, OpenRouter…)")}
+              API compatible (Mistral, Groq, OpenRouter…)
             </option>
-            <option value="ollama">{familyCopy("Ollama, en este PC", "Ollama, on this PC")}</option>
+            <option value="ollama">Ollama en este equipo</option>
             <option value="gemini">Gemini</option>
           </select>
         </Field>
         {s.provider === "openai" && (
           <>
-            <Field label={familyCopy("Proveedor", "Provider")}>
+            <Field label="Proveedor">
               <select
                 value={s.oaiPreset || "mistral"}
                 onChange={(e) => {
@@ -92,25 +89,25 @@ export default function SettingsTab({ state, setState, notify }) {
               >
                 {Object.entries(presets).map(([id, p]) => (
                   <option value={id} key={id}>
-                    {id === "custom" ? familyCopy("Otra", "Another") : p[0]}
+                    {p[0]}
                   </option>
                 ))}
               </select>
             </Field>
             <div className="form-grid">
               <Field
-                label={familyCopy("Dirección de la API", "Address of the API")}
+                label="URL de la API"
                 value={s.oaiBaseUrl}
                 onChange={(e) => set("oaiBaseUrl", e.target.value)}
               />
               <Field
-                label={familyCopy("Modelo", "Model")}
+                label="Modelo"
                 value={s.oaiModel}
                 onChange={(e) => set("oaiModel", e.target.value)}
               />
             </div>
             <Field
-              label={familyCopy("Clave", "Key")}
+              label="Clave de API"
               type="password"
               autoComplete="off"
               value={s.oaiKey}
@@ -121,12 +118,12 @@ export default function SettingsTab({ state, setState, notify }) {
         {s.provider === "ollama" && (
           <div className="form-grid">
             <Field
-              label={familyCopy("Dirección de Ollama", "Address of Ollama")}
+              label="URL de Ollama"
               value={s.ollamaUrl}
               onChange={(e) => set("ollamaUrl", e.target.value)}
             />
             <Field
-              label={familyCopy("Modelo", "Model")}
+              label="Modelo local"
               value={s.ollamaModel}
               onChange={(e) => set("ollamaModel", e.target.value)}
             />
@@ -135,22 +132,30 @@ export default function SettingsTab({ state, setState, notify }) {
         {s.provider === "gemini" && (
           <div className="form-grid">
             <Field
-              label={familyCopy("Clave", "Key")}
+              label="Clave de Gemini"
               type="password"
               value={s.geminiKey}
               onChange={(e) => set("geminiKey", e.target.value)}
             />
             <Field
-              label={familyCopy("Modelo", "Model")}
+              label="Modelo de Gemini"
               value={s.geminiModel}
               onChange={(e) => set("geminiModel", e.target.value)}
             />
           </div>
         )}
-        <p className="tenue">{familyCopy("Un proveedor externo recibe el perfil y las referencias de esa candidatura.", "An outside provider receives the profile and references of that application.")}</p>
+        <p className="settings-note">
+          Al usar un proveedor externo, se le envían el perfil, las preferencias
+          y las referencias incluidas en el dossier de esa candidatura. Las
+          carpetas se consultan bajo demanda por MCP.
+        </p>
       </section>
       <section>
-        <h2>{familyCopy("Buscar ofertas", "Finding offers")}</h2>
+        <h2>Fuentes y objetivo</h2>
+        <p>
+          Adzuna es opcional. Las otras fuentes de búsqueda no requieren esta
+          clave.
+        </p>
         <div className="form-grid">
           <Field
             label="Adzuna App ID"
@@ -164,12 +169,12 @@ export default function SettingsTab({ state, setState, notify }) {
             onChange={(e) => set("adzunaAppKey", e.target.value)}
           />
           <Field
-            label={familyCopy("País de Adzuna", "Adzuna country")}
+            label="País de Adzuna"
             value={s.adzunaCountry}
             onChange={(e) => set("adzunaCountry", e.target.value)}
           />
           <Field
-            label={familyCopy("Candidaturas que quieres enviar a la semana", "Applications you want to send a week")}
+            label="Objetivo semanal de candidaturas"
             type="number"
             min="0"
             value={s.weeklyGoal}
@@ -178,14 +183,18 @@ export default function SettingsTab({ state, setState, notify }) {
         </div>
       </section>
       <section>
-        <h2>{familyCopy("Copia de seguridad", "Backup")}</h2>
-        <p>{familyCopy("Lleva todo menos los archivos enlazados, que siguen en su carpeta.", "It has everything but the linked files, which stay in their folder.")}</p>
+        <h2>Copia de seguridad</h2>
+        <p>
+          Incluye perfil, contextos, fuentes enlazadas, respuestas, candidaturas
+          y ajustes. Los archivos originales de las carpetas no se incluyen en
+          la copia.
+        </p>
         <div className="form-actions">
-          <a className="h-btn" href="/api/backup">
-            {familyCopy("Descargar", "Download")}
+          <a className="btn-ghost" href="/api/backup">
+            Descargar copia
           </a>
-          <label className="h-btn">
-            {familyCopy("Restaurar…", "Restore…")}
+          <label className="btn-ghost">
+            Restaurar copia
             <input
               type="file"
               className="hidden"
@@ -195,7 +204,7 @@ export default function SettingsTab({ state, setState, notify }) {
                 if (!file) return;
                 if (
                   !window.confirm(
-                    familyCopy("¿Restaurar esta copia? Sustituye lo que hay ahora.", "Restore this copy? It replaces what is here now."),
+                    "Restaurar sustituye los datos actuales por los de esta copia. ¿Continuar?",
                   )
                 ) {
                   e.target.value = "";
@@ -213,6 +222,11 @@ export default function SettingsTab({ state, setState, notify }) {
           </label>
         </div>
       </section>
+      <div className="save-bar">
+        <span>Los datos de tu candidatura se editan en Mi contexto.</span>
+        <button className="btn-primary" disabled={busy} onClick={save}>
+          {busy ? "Guardando…" : "Guardar ajustes"}
+        </button>
       </div>
     </div>
   );

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { shortDay } from "../job-insights.js";
 import { applicationResponses, responseLabel } from "../employer-response.js";
 import { familyReferenceAddress } from "../family-address.js";
 import { FamilyLinks, familyCopy, familyLanguage } from "../family.js";
@@ -40,21 +39,49 @@ export default function EmployerResponseInbox({ jobs, responses, reads }) {
   const unread = searched.filter((entry) => !entry.readAt);
   const shown = unreadOnly ? unread : searched;
 
-  if (!responses.length) return <div className="h-vacio"><b>{familyCopy("Ninguna respuesta todavía", "No responses yet")}</b><p>{familyCopy("Las que apuntes en una candidatura salen aquí.", "The ones you record on an application appear here.")}</p></div>;
+  if (!responses.length) return <div className="section-empty">
+    <h2>{familyCopy("Todavía no hay respuestas", "No responses yet")}</h2>
+    <p>{familyCopy("Las que registres en una candidatura aparecerán aquí.", "Responses recorded on applications will appear here.")}</p>
+  </div>;
 
-  return <section aria-label={familyCopy("Respuestas de empresas", "Employer responses")}>
-    <div className="h-herr">
-      <input className="h-campo" style={{ width: 260 }} type="search" aria-label={familyCopy("Buscar respuestas", "Search responses")} placeholder={familyCopy("Empresa, puesto o palabras", "Company, role or words")} value={query} onChange={(event) => setQuery(event.target.value)} />
-      <label className="casilla"><input type="checkbox" className="h-cas" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />{familyCopy("Sin leer", "Unread")} <small>{unread.length}</small></label>
+  return <section aria-label={familyCopy("Respuestas de empresas", "Employer responses")} className="agenda-list">
+    <div className="response-inbox-tools">
+      <label className="search-field">
+        <input type="search" aria-label={familyCopy("Buscar respuestas", "Search responses")}
+          placeholder={familyCopy("Empresa, puesto o palabras del mensaje", "Company, role or words in the message")}
+          value={query} onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label className="selection-toggle min-h-11">
+        <input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
+        {familyCopy("Solo sin leer", "Unread only")} ({unread.length})
+      </label>
     </div>
-    {error && <p role="alert" className="h-aviso">{familyCopy("No se pudo cambiar el estado de lectura.", "Could not change the read status.")}</p>}
-    {!shown.length && <p role="status" className="bloque tenue">{query.trim() ? familyCopy("Ninguna con esas palabras.", "None with those words.") : familyCopy("Todo leído.", "All read.")}</p>}
-    {shown.map((entry) => <div className="linea" key={entry.uri}>
-      <span className="dia">{shortDay(entry.receivedAt)}</span>
-      <button type="button" className="enlace h-crece" onClick={() => open(entry)}>
-        {entry.readAt ? entry.company : <b>{entry.company}</b>}<span className="tenue">  {responseLabel(entry.kind, language)}, {entry.title}</span><span className="extracto">{entry.excerpt}</span></button>
-      {entry.source && <span className="tenue solo-ancho"><FamilyLinks as="span">{familyReferenceAddress(entry.source)}</FamilyLinks></span>}
-      <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={updating[entry.responseId]} onClick={() => void mark(entry, !entry.readAt)}>{entry.readAt ? familyCopy("Sin leer", "Unread") : familyCopy("Leída", "Read")}</button>
-    </div>)}
+    {error && <p role="alert">{familyCopy("No se pudo cambiar el estado de lectura.", "Could not change the read status.")}</p>}
+    {!shown.length && <p role="status">{query.trim()
+      ? familyCopy("No hay respuestas que coincidan.", "No responses match your search.")
+      : familyCopy("No quedan respuestas sin leer.", "No unread responses left.")}</p>}
+    {shown.map((entry) => <article className="agenda-row" key={entry.uri}>
+      <div className="min-w-0">
+        <strong>{responseLabel(entry.kind, language)}</strong>
+        {!entry.readAt && <span className="status-badge ml-2">{familyCopy("Sin leer", "Unread")}</span>}
+        <p>{[entry.company, entry.title].filter(Boolean).join(" · ")}</p>
+        <p className="supporting-copy break-words">{entry.excerpt}</p>
+        {entry.source && <p className="supporting-copy break-all">
+          {familyCopy("Origen", "Source")}{" "}<FamilyLinks as="span">{familyReferenceAddress(entry.source)}</FamilyLinks>
+        </p>}
+      </div>
+      <time dateTime={entry.receivedAt}>
+        {new Date(entry.receivedAt).toLocaleString(language === "es" ? "es-ES" : "en-GB", { dateStyle: "medium", timeStyle: "short" })}
+      </time>
+      <div className="agenda-actions">
+        <button type="button" className="btn-ghost min-h-11" onClick={() => open(entry)}>
+          {familyCopy("Abrir respuesta", "Open response")}
+        </button>
+        <button type="button" className="text-action min-h-11" disabled={updating[entry.responseId]}
+          onClick={() => void mark(entry, !entry.readAt)}>
+          {entry.readAt ? familyCopy("Marcar como no leída", "Mark unread") : familyCopy("Marcar como leída", "Mark read")}
+        </button>
+      </div>
+    </article>)}
   </section>;
 }

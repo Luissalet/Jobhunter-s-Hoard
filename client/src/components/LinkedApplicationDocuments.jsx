@@ -1,63 +1,103 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { familyCopy as t, familyLanguage, useFamilyArrival } from "../family.js";
+import { FamilyLinks, familyCopy, familyLanguage, useFamilyArrival } from "../family.js";
 import FamilyMemorySearch from "./FamilyMemorySearch.jsx";
+import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import { documentLocator, jobDocumentAddress } from "../family-address.js";
-import { MenuButton } from "./Menu.jsx";
-import Icon from "./Icon.jsx";
-import ThingLink, { appName } from "./ThingLink.jsx";
 
-export default function LinkedApplicationDocuments({ job, refresh, arrival, notify }) {
+export default function LinkedApplicationDocuments({ job, refresh, arrival }) {
   const [panel, setPanel] = useState("");
   const [uri, setUri] = useState("");
   const [purpose, setPurpose] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const documents = job.familyRecords || [];
-  const target = arrival?.documentLocator && documents.find(({ document }) => documentLocator(document) === arrival.documentLocator);
-  const requested = useFamilyArrival(target ? arrival : null, target?.purpose || t("Documento de la candidatura", "Document of the application"));
+  const target = arrival?.documentLocator && documents.find(({ document }) =>
+    documentLocator(document) === arrival.documentLocator);
+  const requested = useFamilyArrival(target ? arrival : null,
+    target?.purpose || familyCopy("Documento vinculado", "Linked document"));
   const endpoint = "/api/jobs/" + encodeURIComponent(job.id) + "/references";
 
-  async function save(method, body) {
-    setBusy(true);
+  async function save(method, body, action) {
+    setFeedback(null);
+    setBusy(action);
     try {
       await api.workspace(endpoint, method, body);
       await refresh();
+      setFeedback({ success: true, added: method === "POST" });
       return true;
     } catch (error) {
-      notify(error.message);
+      setFeedback({ success: false, message: error.message });
       return false;
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
+
   async function link(event) {
     event.preventDefault();
-    if (await save("POST", { document: { uri: uri.trim() }, purpose: purpose.trim() || undefined })) { setUri(""); setPurpose(""); setPanel(""); }
+    if (await save("POST", { document: { uri }, purpose: purpose.trim() || undefined }, "add")) {
+      setUri("");
+      setPurpose("");
+      setPanel("");
+    }
   }
-  const copy = (address) => navigator.clipboard.writeText(address).then(() => notify(t("Copiado", "Copied"), "info")).catch(() => notify(address, "info"));
 
-  return <section aria-label={t("Documentos", "Documents")}>
-    <div className="fila"><h3 className="h-crece">{t("Documentos", "Documents")}</h3>
-      <MenuButton label={t("Añadir documento", "Add document")} items={[
-        { label: t("Buscar en la memoria", "Search the memory"), onSelect: () => setPanel("memory") },
-        { label: t("Con su dirección", "With its address"), onSelect: () => setPanel("address") }]}><Icon name="plus" /></MenuButton></div>
+  return <section aria-label={familyCopy("Documentos vinculados", "Linked documents")}>
+    <h3>{familyCopy("Documentos vinculados", "Linked documents")}</h3>
+    <div className="form-actions">
+      <button type="button" className="btn-ghost min-h-11" aria-expanded={panel === "address"}
+        onClick={() => setPanel(panel === "address" ? "" : "address")}>
+        {familyCopy("Vincular por dirección", "Link by address")}
+      </button>
+      <button type="button" className="btn-ghost min-h-11" aria-expanded={panel === "memory"}
+        onClick={() => setPanel(panel === "memory" ? "" : "memory")}>
+        {familyCopy("Vincular desde memoria", "Link from memory")}
+      </button>
+    </div>
     {panel === "address" && <form className="inline-panel" onSubmit={link}>
-      <label className="field"><span>{t("Dirección", "Address")}</span><input autoFocus placeholder="hoard://" value={uri} onChange={(event) => setUri(event.target.value)} /></label>
-      <label className="field"><span>{t("Nombre", "Name")}</span><input value={purpose} onChange={(event) => setPurpose(event.target.value)} /></label>
-      <div className="fila"><button className="h-btn h-btn-s" disabled={!uri.trim() || busy}>{t("Añadir", "Add")}</button><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => setPanel("")}>{t("Cancelar", "Cancel")}</button></div>
+      <label className="field">
+        <span>{familyCopy("Dirección de familia", "Family address")}</span>
+        <input value={uri} onChange={(event) => setUri(event.target.value)} />
+      </label>
+      <label className="field">
+        <span>{familyCopy("Para qué sirve (opcional)", "Purpose (optional)")}</span>
+        <input value={purpose} onChange={(event) => setPurpose(event.target.value)} />
+      </label>
+      <button className="btn-primary min-h-11" disabled={!uri.trim() || !!busy}>
+        {busy === "add" ? familyCopy("Vinculando…", "Linking…") : familyCopy("Vincular documento", "Link document")}
+      </button>
     </form>}
-    {panel === "memory" && <><FamilyMemorySearch language={familyLanguage()} application={job} onLinked={refresh} /><div className="fila"><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={() => setPanel("")}>{t("Cerrar", "Close")}</button></div></>}
+    {panel === "memory" && <FamilyMemorySearch language={familyLanguage()} application={job} onLinked={refresh} />}
+    {feedback?.success && <p role="status">{feedback.added
+      ? familyCopy("Documento vinculado.", "Document linked.")
+      : familyCopy("Documento desvinculado.", "Document unlinked.")}</p>}
+    {feedback && !feedback.success && <p role="alert">{familyCopy("No se pudo actualizar el vínculo.", "Could not update the link.")} {feedback.message}</p>}
     {target && <span className="sr-only" role="status">{requested.message}</span>}
-    {arrival?.documentLocator && !target && <p role="status">{t("Ese documento ya no está en la candidatura.", "That document is no longer in the application.")}</p>}
-    {documents.length > 0 && <ul className="cosas">
+    {arrival?.documentLocator && !target && <p role="status">
+      {familyCopy("Este documento ya no está vinculado.", "This document is no longer linked.")}
+    </p>}
+    {!documents.length && <p className="supporting-copy">
+      {familyCopy("Todavía no hay documentos vinculados.", "No linked documents yet.")}
+    </p>}
+    {!!documents.length && <ul className="divide-y">
       {documents.map((record) => {
-        const { document, purpose: name } = record;
+        const { document, purpose } = record;
         const address = document.locator ? document.uri + "#" + encodeURIComponent(document.locator) : document.uri;
-        return <li key={address} ref={record === target ? requested.ref : undefined} {...(record === target ? requested.props : {})}>
-          <span className="h-crece truncar"><ThingLink uri={address} title={name || document.title} />{name && <small className="tenue">{appName(address)}</small>}</span>
-          <MenuButton label={t("Más acciones de", "More actions for") + " " + (name || address)} items={[
-            { label: t("Copiar la dirección", "Copy the address"), onSelect: () => void copy(jobDocumentAddress(job.id, document)) },
-            { label: t("Quitar", "Remove"), danger: true, disabled: busy, onSelect: () => void save("DELETE", { document }) }]} />
+        return <li key={address} className="min-w-0 py-2"
+          ref={record === target ? requested.ref : undefined} {...(record === target ? requested.props : {})}>
+          {purpose && <strong className="break-words">{purpose}</strong>}
+          <div className="break-all"><FamilyLinks as="span">{address}</FamilyLinks></div>
+          <div className="form-actions">
+            <CopyFamilyAddress address={jobDocumentAddress(job.id, document)}
+              actionLabel={familyCopy("Copiar enlace al vínculo", "Copy address of this attachment")}
+              copiedLabel={familyCopy("Enlace del vínculo copiado.", "Attachment address copied.")}
+              fieldLabel={familyCopy("Enlace del vínculo", "Attachment address")} />
+            <button type="button" className="text-action min-h-11" disabled={!!busy}
+              onClick={() => void save("DELETE", { document }, address)}>
+              {busy === address ? familyCopy("Desvinculando…", "Unlinking…") : familyCopy("Desvincular", "Unlink")}
+            </button>
+          </div>
         </li>;
       })}
     </ul>}

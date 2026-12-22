@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { api } from "../api.js";
-import { familyCopy } from "../family.js";
-import ThingLink from "./ThingLink.jsx";
+import { FamilyLinks, familyCopy } from "../family.js";
 
 const channels = {
   email: ["Correo", "Email"],
@@ -12,7 +11,8 @@ const channels = {
   other: ["Otro", "Other"],
 };
 
-export default function ContactInteraction({ jobId, personId, previous, refresh, open: expanded, onClose }) {
+export default function ContactInteraction({ jobId, personId, previous, refresh }) {
+  const [expanded, setExpanded] = useState(false);
   const [channel, setChannel] = useState("email");
   const [summary, setSummary] = useState("");
   const [outcome, setOutcome] = useState(null);
@@ -28,7 +28,7 @@ export default function ContactInteraction({ jobId, personId, previous, refresh,
       setOutcome(result);
       if (result.state === "saved") {
         setSummary("");
-        onClose();
+        setExpanded(false);
         void refresh().catch(() => {});
       }
     } catch {
@@ -36,15 +36,34 @@ export default function ContactInteraction({ jobId, personId, previous, refresh,
     }
   }
 
-  if (!expanded && !reference && !outcome) return null;
-  return <div className="conversacion">
+  return <div>
+    <button type="button" className="text-action min-h-11" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {familyCopy("Registrar conversación", "Log conversation")}
+    </button>
     {expanded && <form className="inline-panel" onSubmit={save}>
-      <label className="field"><span>{familyCopy("Cómo", "How")}</span>
-        <select value={channel} disabled={pending} onChange={(event) => setChannel(event.target.value)}>{Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{familyCopy(...label)}</option>)}</select></label>
-      <label className="field"><span>{familyCopy("De qué hablasteis", "What you talked about")}</span><input autoFocus value={summary} disabled={pending} onChange={(event) => setSummary(event.target.value)} /></label>
-      <div className="fila"><button className="h-btn h-btn-s" disabled={pending || !summary.trim()}>{familyCopy("Guardar", "Save")}</button><button type="button" className="h-btn h-btn-0 h-btn-s" onClick={onClose}>{familyCopy("Cancelar", "Cancel")}</button></div>
+      <label className="field">
+        <span>{familyCopy("Canal", "Channel")}</span>
+        <select value={channel} disabled={pending} onChange={(event) => setChannel(event.target.value)}>
+          {Object.entries(channels).map(([id, label]) => <option key={id} value={id}>{familyCopy(...label)}</option>)}
+        </select>
+      </label>
+      <label className="field">
+        <span>{familyCopy("Resumen de una línea", "One-line summary")}</span>
+        <input value={summary} disabled={pending} onChange={(event) => setSummary(event.target.value)} />
+      </label>
+      <button type="submit" className="btn-primary min-h-11" disabled={pending || !summary.trim()}>
+        {pending ? familyCopy("Registrando…", "Recording…") : familyCopy("Guardar en la agenda de contactos", "Save in the address book")}
+      </button>
     </form>}
-    {outcome?.state === "unconfirmed" && <p role="alert">{familyCopy("People no ha confirmado que lo guardara.", "People has not confirmed that it was saved.")}</p>}
-    {reference && <small className="tenue"><ThingLink uri={reference.uri} title={familyCopy("Última conversación", "Last conversation")} /></small>}
+    {outcome?.state === "unconfirmed" && <p role="alert">
+      {familyCopy("La agenda de contactos no confirmó el registro.", "The address book did not confirm the record.")}
+    </p>}
+    {outcome?.state === "saved" && <p role="status">{outcome.linked
+      ? familyCopy("Conversación registrada.", "Conversation logged.")
+      : familyCopy("Conversación registrada. El enlace solo está disponible en esta vista.", "Conversation logged. The address is available in this view.")}</p>}
+    {reference && <p className="break-all">
+      {familyCopy("Última conversación registrada", "Last conversation logged")}{" "}
+      <FamilyLinks as="span">{reference.uri}</FamilyLinks>
+    </p>}
   </div>;
 }

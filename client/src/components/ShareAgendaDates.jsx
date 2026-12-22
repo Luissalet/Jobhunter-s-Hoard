@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { api } from "../api.js";
 import { familyCopy } from "../family.js";
 
@@ -17,10 +17,14 @@ export default function ShareAgendaDates({ jobs, kind, refresh }) {
     }
   }
 
-  const { sent, pending, omitted } = delivery?.result || {};
-  return <>
-    <button type="button" className="h-btn" disabled={!jobs.length || delivery?.loading} onClick={share}>{delivery?.loading ? familyCopy("Enviando", "Sending") : familyCopy("Enviar a la agenda", "Send to the agenda")}</button>
-    {delivery?.result && <span role="status" className="tenue">{familyCopy(`${sent} enviadas${pending ? `, ${pending} en cola` : ""}${omitted ? `, ${omitted} sin fecha` : ""}`, `${sent} sent${pending ? `, ${pending} queued` : ""}${omitted ? `, ${omitted} with no date` : ""}`)}</span>}
-    {delivery?.error && <span role="alert">{familyCopy("No se han podido enviar.", "They could not be sent.")}</span>}
-  </>;
+  return <div className="agenda-share grid gap-1">
+    <button type="button" className="btn-ghost min-h-11" disabled={!jobs.length || delivery?.loading} onClick={share}>
+      {delivery?.loading ? familyCopy("Compartiendo…", "Sharing…") : familyCopy("Compartir fechas en la agenda familiar", "Share dates in the family agenda")}
+    </button>
+    {delivery?.result && <p role="status">{familyCopy(
+      delivery.result.sent + " sincronizadas · " + delivery.result.pending + " pendientes · " + delivery.result.omitted + " omitidas",
+      delivery.result.sent + " synced · " + delivery.result.pending + " pending · " + delivery.result.omitted + " skipped",
+    )}</p>}
+    {delivery?.error && <p role="alert">{familyCopy("No se pudieron compartir las fechas.", "The dates could not be shared.")}</p>}
+  </div>;
 }

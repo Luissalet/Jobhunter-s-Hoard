@@ -44,7 +44,7 @@ export function targetFromHash(hash = globalThis.location?.hash || "") {
       if (validId(responseId)) return { ...job, section: "activity", responseId };
       const taskId = locator?.startsWith("task:") && locator.slice(5);
       if (validId(taskId)) return { ...job, section: "activity", taskId };
-      if (locator === interviewNotesLocator) return { ...job, section: "interview", interviewNotes: true };
+      if (locator === interviewNotesLocator) return { ...job, section: "activity", interviewNotes: true };
       const section = locator?.startsWith("section:") && locator.slice(8);
       return { ...job, section: JOB_SECTIONS.has(section) ? section : "offer" };
     }

@@ -1,36 +1,32 @@
-import * as React from "react";
-import { useEffect, useRef, useState } from "react";
-import { longList } from "../../../server/hoard-commons/fast.js";
+import { useEffect, useState } from "react";
 import { api, statusLabel, STATUSES } from "../api.js";
 import Icon from "./Icon.jsx";
-import { nextDate, shortDay, validDate } from "../job-insights.js";
+import { deadlineLabel, hasOpenDeadline, wasSubmitted, validDate } from "../job-insights.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
 import PlanJobReviews from "./PlanJobReviews.jsx";
-import JobCard from "./JobCard.jsx";
-import { MenuButton } from "./Menu.jsx";
-import { jobUri } from "../family-address.js";
+import PinApplication from "./PinApplication.jsx";
 import SavedApplicationViews from "./SavedApplicationViews.jsx";
 import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { hasJobLabel, labelKey, labelsInJobs } from "../application-labels.js";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyCopy, familyLanguage } from "../family.js";
-const Long = longList(React);
 export const modeLabel = (m) =>
   ({
-    remote: familyCopy("Remoto", "Remote"),
-    hybrid: familyCopy("Híbrido", "Hybrid"),
-    onsite: familyCopy("Presencial", "On site"),
-  })[m] || familyCopy("Sin decir", "Not stated");
+    remote: "Remoto",
+    hybrid: "Híbrido",
+    onsite: "Presencial",
+    unknown: "Por confirmar",
+  })[m] || "Por confirmar";
 const filters = [
-  ["all", "Todas", "All"],
-  ["inbox", "Por explorar", "To explore"],
-  ["prepared", "Preparadas", "Ready"],
-  ["sent", "Enviadas", "Sent"],
-  ["closed", "Cerradas", "Closed"],
-  ["pinned", "Fijadas", "Pinned"],
-  ["attention", "Con problemas", "With trouble"],
+  ["all", "Todas"],
+  ["pinned", "Fijadas"],
+  ["inbox", "Por explorar"],
+  ["prepared", "Preparadas"],
+  ["sent", "Enviadas"],
+  ["attention", "Necesitan atención"],
+  ["closed", "Cerradas"],
 ];
 export default function ApplicationsTab({
   jobs,
@@ -47,6 +43,7 @@ export default function ApplicationsTab({
     [comparing, setComparing] = useState(false),
     [planning, setPlanning] = useState(false),
     [memoryOpen, setMemoryOpen] = useState(false),
+    [filtersExpanded, setFiltersExpanded] = useState(false),
     [memoryFocus, setMemoryFocus] = useState(0),
     [statusFilter, setStatusFilter] = useState("all"),
     [modeFilter, setModeFilter] = useState("all"),
@@ -116,6 +113,17 @@ export default function ApplicationsTab({
   useEffect(() => { setSelected([]); setComparing(false); }, [filter, statusFilter, modeFilter, labelFilter, query, context.id]);
   useEffect(() => { if (selected.length < 2) setComparing(false); }, [selected.length]);
   useEffect(() => { if (!selected.length) setPlanning(false); }, [selected.length]);
+  useEffect(() => {
+    const openMemory = (event) => {
+      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey
+        || event.key.toLowerCase() !== "k" || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      setMemoryOpen(true);
+      setMemoryFocus((value) => value + 1);
+    };
+    window.addEventListener("keydown", openMemory);
+    return () => window.removeEventListener("keydown", openMemory);
+  }, []);
   const language = familyLanguage();
   const selectedJobs = visible.filter((j) => selected.includes(j.id));
   // What the Faustus copilot sees: the filters in use, the rows ticked, and the sheet being pasted.
@@ -138,7 +146,7 @@ export default function ApplicationsTab({
       catch { failed.push(job.id); }
     }
     try { await refresh(); }
-    catch { notify(familyCopy("Está hecho, pero la lista no se ha podido actualizar. Recarga la página.", "It is done, but the list could not be updated. Refresh the page.")); }
+    catch { notify("Cambios enviados. No se pudo recargar la lista; vuelve a cargar la página."); }
     setSelected(failed);
     setBulkBusy(false);
     notify(failed.length ? `${changed} actualizadas; ${failed.length} no se pudieron guardar. Puedes reintentarlo.` : `${changed} candidaturas actualizadas.`, failed.length ? "error" : "info");
@@ -151,7 +159,7 @@ export default function ApplicationsTab({
       await refresh();
       notify(`${job.company || job.title}: ${statusLabel(status)}`, "info");
     } catch (error) {
-      notify(familyCopy("No se ha podido cambiar el estado. ", "The status could not be changed. ") + error.message);
+      notify(`No se pudo actualizar el estado. ${error.message}`);
     } finally {
       setSaving((current) => ({ ...current, [job.id]: false }));
     }
@@ -181,101 +189,354 @@ export default function ApplicationsTab({
       setBusy(false);
     }
   };
-  const [chosenId, setChosenId] = useState(null), [more, setMore] = useState(false);
-  const chosen = visible.find((j) => j.id === chosenId) ?? visible[0], painted = useRef(null);
-  const narrowed = filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || labelFilter || query;
-  const pick = (j) => (matchMedia("(max-width:760px)").matches ? openDetail(j.id) : setChosenId(j.id));
-  const tick = (id, on) => setSelected((ids) => (on ? [...ids, id] : ids.filter((x) => x !== id)));
-  const keys = (e, at) => {
-    if (e.target !== e.currentTarget) return;
-    if (e.key === "Enter") { openDetail(visible[at].id); return; }
-    if (e.key.toLowerCase() === "x" && !e.ctrlKey && !e.metaKey) { tick(visible[at].id, !selected.includes(visible[at].id)); return; }
-    const next = visible[{ ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: visible.length - 1 }[e.key] ?? -1];
-    if (next) { e.preventDefault(); setChosenId(next.id); painted.current?.show(visible.indexOf(next)); requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("job-" + next.id)?.focus({ preventScroll: true }))); }
-  };
-  const head = (field, label, className) => <th className={className} aria-sort={sort.startsWith(field) ? (sort.endsWith("desc") ? "descending" : "ascending") : undefined}>
-    <button type="button" onClick={() => (field === "applied" ? setSort(sort === "applied-desc" ? "applied-asc" : "applied-desc") : toggleSort(field))}>{label}{sort.startsWith(field) ? (sort.endsWith("desc") ? " ↓" : " ↑") : ""}</button></th>;
   return (
-    <div className="flex-col lleno">
-      <div className="h-herr">
-        <label className="buscar"><Icon name="search" /><input id="buscar-candidaturas" className="h-campo" type="search" aria-label={familyCopy("Buscar candidaturas", "Search applications")} placeholder={familyCopy("Puesto o empresa", "Role or company")} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-        <div className="h-seg" role="group" aria-label={familyCopy("Filtrar candidaturas", "Filter applications")}>
-          {filters.filter(([id]) => ["all", "inbox", "prepared", "sent", "closed", filter].includes(id) || (jobs.some((j) => match(j, id)) && ["pinned", "attention"].includes(id))).map(([id, es, en]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setStatusFilter("all"); }}>{familyCopy(es, en)}<small>{jobs.filter((j) => match(j, id)).length}</small></button>
-          ))}
+    <div className="workspace-page">
+      <div className="page-heading">
+        <div>
+          <h1>Candidaturas</h1>
+          <p>Todo lo que exploras, preparas y envías, en un solo lugar.</p>
         </div>
-        <button type="button" className={"h-btn h-btn-0" + (extraFilters ? " aviso" : "")} aria-expanded={more} aria-controls="mas-filtros" onClick={() => setMore(!more)}>{familyCopy("Filtros", "Filters")}</button>
-        <span className="h-crece" />
-        <span className="tenue solo-ancho" role="status">{narrowed ? familyCopy(`${visible.length} de ${jobs.length}`, `${visible.length} of ${jobs.length}`) : ""}</span>
-        {(narrowed || sort !== "recent") && <button type="button" className="h-btn h-btn-0" onClick={clearFilters}>{familyCopy("Quitar filtros", "Clear filters")}</button>}
-        <MenuButton label={familyCopy("Más acciones", "More actions")} items={[
-          { label: familyCopy("Importar una hoja", "Import a sheet"), onSelect: () => setImporting(true) },
-          { label: memoryMessages[language].title, onSelect: () => { setMemoryOpen(true); setMemoryFocus((v) => v + 1); } },
-          { label: familyCopy("Exportar CSV", "Export CSV"), href: "/api/export.csv" }]} />
+        <div className="heading-actions">
+          <button type="button" className="btn-ghost min-h-11" aria-expanded={memoryOpen}
+            aria-keyshortcuts="Control+k Meta+k" onClick={() => {
+              setMemoryOpen(!memoryOpen);
+              if (!memoryOpen) setMemoryFocus((value) => value + 1);
+            }}>
+            <Icon name="search" />
+            {memoryMessages[language].title}
+          </button>
+          <button
+            className="btn-ghost"
+            onClick={() => setImporting(!importing)}
+          >
+            <Icon name="upload" />
+            Importar hoja
+          </button>
+          <button className="btn-primary" onClick={add}>
+            <Icon name="plus" />
+            Añadir oferta
+          </button>
+        </div>
       </div>
-      {more && <div id="mas-filtros" className="h-herr filtros">
-        <select className="h-sel" aria-label={familyCopy("Estado", "Status")} value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setFilter("all"); }}>
-          <option value="all">{familyCopy("Todos los estados", "Every status")}</option>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label} ({jobs.filter((j) => j.status === s.id).length})</option>)}</select>
-        <select className="h-sel" aria-label={familyCopy("Modalidad", "Work mode")} value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}>
-          <option value="all">{familyCopy("Todas las modalidades", "Every work mode")}</option>{["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}</select>
-        {!!labels.length && <select className="h-sel" aria-label={familyCopy("Etiqueta", "Label")} value={labelFilter ? labelKey(labelFilter) : ""} onChange={(event) => setLabelFilter(labels.find((value) => labelKey(value) === event.target.value) || "")}>
-          <option value="">{familyCopy("Todas las etiquetas", "All labels")}</option>{labels.map((value) => <option key={value} value={labelKey(value)}>{value}</option>)}</select>}
-        <SavedApplicationViews contextId={context.id} filters={appliedView} views={views} apply={applyView} refresh={refresh} />
-      </div>}
-      {memoryOpen && <section className="bloque"><div className="fila"><h2 className="h-crece">{memoryMessages[language].title}</h2><button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={familyCopy("Cerrar", "Close")} onClick={() => setMemoryOpen(false)}><Icon name="close" /></button></div>
-        <FamilyMemorySearch language={language} focusRequest={memoryFocus} /></section>}
+      {memoryOpen && <FamilyMemorySearch language={language} focusRequest={memoryFocus} />}
       {importing && (
         <section className="inline-panel">
-          <div className="fila"><h2 className="h-crece">{familyCopy("Importar una hoja", "Import a sheet")}</h2><button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={familyCopy("Cerrar", "Close")} title={familyCopy("Cerrar", "Close")} onClick={() => setImporting(false)}><Icon name="close" /></button></div>
-          <label className="field"><span>{familyCopy("Pega las celdas, con la fila de cabeceras", "Paste the cells, with the header row")}</span>
-            <textarea rows="5" value={raw} onChange={(e) => { setRaw(e.target.value); setPreview(null); }} placeholder="LINK&#9;EMPRESA&#9;PUESTO&#9;TIPO&#9;ESTADO" /></label>
-          {preview && <><p><b>{preview.filter((r) => !r.duplicate).length}</b> {familyCopy("nuevas", "new")}{preview.some((r) => r.duplicate) && familyCopy(`, ${preview.filter((r) => r.duplicate).length} ya están`, `, ${preview.filter((r) => r.duplicate).length} already here`)}</p>
-            <ul className="llana">{preview.slice(0, 6).map((r) => <li key={r.row}>{[r.item.title, r.item.company].filter(Boolean).join(", ")} <span className="tenue">{r.duplicate ? familyCopy("ya está", "already here") : statusLabel(r.item.status)}</span>{r.warnings.length > 0 && <small className="aviso"> {r.warnings.join(". ")}</small>}</li>)}
-              {preview.length > 6 && <li className="tenue">{familyCopy(`y ${preview.length - 6} más`, `and ${preview.length - 6} more`)}</li>}</ul></>}
-          <div className="fila">
-            {preview ? <button type="button" className="h-btn h-btn-1" disabled={busy || !preview.some((r) => !r.duplicate)} onClick={() => importAction(true)}>{familyCopy("Importar", "Import")}</button>
-              : <button type="button" className="h-btn h-btn-1" disabled={busy || !raw.trim()} onClick={() => importAction(false)}>{familyCopy("Comprobar", "Check")}</button>}
-            <label className="h-btn">{familyCopy("Elegir un CSV…", "Choose a CSV…")}<input type="file" className="hidden" accept=".csv,.tsv,.txt" onChange={async (e) => { try { if (e.target.files[0]) { setRaw(await e.target.files[0].text()); setPreview(null); } } catch (err) { notify(err.message); } }} /></label>
+          <div className="section-heading">
+            <h2>Trae tu registro de candidaturas</h2>
+            <button
+              className="icon-button"
+              aria-label="Cerrar importación"
+              onClick={() => setImporting(false)}
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <p>
+            Copia las celdas de Google Sheets con sus cabeceras, o carga un CSV.
+            Reconocemos LINK, EMPRESA, PUESTO, TIPO y ESTADO.
+          </p>
+          <label className="field">
+            <span>Contenido de la hoja</span>
+            <textarea
+              rows="5"
+              value={raw}
+              onChange={(e) => {
+                setRaw(e.target.value);
+                setPreview(null);
+              }}
+              placeholder="LINK&#9;EMPRESA&#9;PUESTO&#9;TIPO&#9;ESTADO"
+            />
+          </label>
+          <label className="file-input">
+            Cargar CSV o TSV
+            <input
+              type="file"
+              accept=".csv,.tsv,.txt"
+              onChange={async (e) => {
+                try {
+                  if (e.target.files[0]) {
+                    setRaw(await e.target.files[0].text());
+                    setPreview(null);
+                  }
+                } catch (err) {
+                  notify(err.message);
+                }
+              }}
+            />
+          </label>
+          {preview && (
+            <div className="import-preview">
+              <p>
+                <strong>{preview.filter((r) => !r.duplicate).length}</strong>{" "}
+                nuevas · {preview.filter((r) => r.duplicate).length} duplicadas
+              </p>
+              {preview.slice(0, 6).map((r) => (
+                <div key={r.row}>
+                  <span>
+                    {r.item.company} · {r.item.title}
+                  </span>
+                  <span>
+                    {r.duplicate ? "Ya registrada" : statusLabel(r.item.status)}
+                  </span>
+                  {r.warnings.length > 0 && (
+                    <small>{r.warnings.join(" · ")}</small>
+                  )}
+                </div>
+              ))}
+              {preview.length > 6 && (
+                <small>Y {preview.length - 6} filas más.</small>
+              )}
+            </div>
+          )}
+          <div className="form-actions">
+            <button
+              className="btn-ghost"
+              disabled={busy || !raw.trim()}
+              onClick={() => importAction(false)}
+            >
+              Comprobar filas
+            </button>
+            {preview && (
+              <button
+                className="btn-primary"
+                disabled={busy || !preview.some((r) => !r.duplicate)}
+                onClick={() => importAction(true)}
+              >
+                {busy ? "Importando…" : "Importar candidaturas"}
+              </button>
+            )}
           </div>
         </section>
       )}
-      {selectedJobs.length > 0 && <div className="h-aviso" role="status">
-        <span className="h-crece"><b>{selectedJobs.length}</b> {familyCopy(selectedJobs.length === 1 ? "elegida" : "elegidas", "selected")}</span>
-        <select className="h-sel h-sel-s" aria-label={familyCopy("Estado para las elegidas", "Status for the selected")} value={bulkStatus} disabled={bulkBusy} onChange={(e) => setBulkStatus(e.target.value)}>
-          <option value="">{familyCopy("Cambiar el estado", "Change the status")}</option>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
-        {bulkStatus && <button type="button" className="h-btn h-btn-s" disabled={bulkBusy} onClick={applyBulk}>{familyCopy("Aplicar", "Apply")}</button>}
-        <button type="button" className="h-btn h-btn-s" disabled={selectedJobs.length < 2} aria-expanded={comparing} onClick={() => setComparing(!comparing)}>{familyCopy("Comparar", "Compare")}</button>
-        <button type="button" className="h-btn h-btn-s" aria-expanded={planning} onClick={() => setPlanning(!planning)}>{familyCopy("Poner fecha", "Set a date")}</button>
-        <button type="button" className="h-btn h-btn-0 h-btn-s" disabled={bulkBusy} onClick={() => setSelected([])}>{familyCopy("Soltar", "Clear")}</button>
-      </div>}
-      {planning && selectedJobs.length > 0 && <PlanJobReviews key={JSON.stringify(selectedJobs.map((job) => job.id).sort())} jobs={selectedJobs} refresh={refresh} openAgenda={() => navigate("agenda")} />}
-      {comparing && selectedJobs.length >= 2 && <JobComparison jobs={selectedJobs} onClose={() => setComparing(false)} onOpen={openDetail} notify={notify} />}
-      <div className="con-ficha">
-        <div className="h-rueda">
-          {!jobs.length ? !importing && <div className="h-vacio"><b>{familyCopy("Ninguna candidatura todavía", "No applications yet")}</b><p>{familyCopy("Añade una oferta por su enlace, o trae las que ya tengas en una hoja.", "Add an offer by its link, or bring the ones you already have in a sheet.")}</p>
-            <div className="fila"><button type="button" className="h-btn h-btn-1" onClick={add}>{familyCopy("Añadir oferta", "Add an offer")}</button><button type="button" className="h-btn" onClick={() => setImporting(true)}>{familyCopy("Importar una hoja", "Import a sheet")}</button><button type="button" className="h-btn" onClick={() => navigate("context")}>{familyCopy("Contar quién eres", "Say who you are")}</button></div></div>
-          : !visible.length ? <div className="h-vacio"><b>{familyCopy("Ninguna con esos filtros", "None with those filters")}</b><button type="button" className="h-btn" onClick={clearFilters}>{familyCopy("Ver todas", "See all")}</button></div>
-          : <table className="h-tabla tabla-fija candidaturas">
-            <colgroup><col style={{ width: 34 }} /><col /><col className="solo-ancho" style={{ width: 132 }} /><col style={{ width: 112 }} /><col className="solo-ancho" style={{ width: 86 }} /><col className="solo-ancho" style={{ width: 58 }} /><col style={{ width: 160 }} /><col className="solo-ancho" style={{ width: 90 }} /></colgroup>
-            <thead><tr><th><input type="checkbox" className="h-cas" aria-label={familyCopy("Elegir todas", "Select all")} checked={selectedJobs.length === visible.length} disabled={bulkBusy} onChange={(e) => setSelected(e.target.checked ? visible.map((j) => j.id) : [])} /></th>
-              <th>{familyCopy("Puesto", "Role")}</th><th className="solo-ancho">{familyCopy("Empresa", "Company")}</th>{head("status", familyCopy("Estado", "Status"))}{head("mode", familyCopy("Modalidad", "Work mode"), "solo-ancho")}<th className="h-num solo-ancho">{familyCopy("Encaje", "Fit")}</th><th>{familyCopy("Próximo", "Next")}</th>{head("applied", familyCopy("Enviada", "Sent"), "solo-ancho")}</tr></thead>
-            <Long as="tbody" items={visible} list={painted}>{(j, at) => {
-              const next = nextDate(j), open = ["unknown", "blocked", "in_progress"].includes(j.application?.state);
-              return <tr key={j.id} id={"job-" + j.id} tabIndex={0} aria-selected={chosen?.id === j.id} data-hoard-thing={jobUri(j.id)} data-hoard-type="task" data-hoard-title={[j.title, j.company].filter(Boolean).join(", ")}
-                onClick={() => pick(j)} onDoubleClick={() => openDetail(j.id)} onKeyDown={(e) => keys(e, at)}>
-                <td onClick={(e) => e.stopPropagation()}><input type="checkbox" className="h-cas" aria-label={familyCopy("Elegir", "Select") + ` ${j.title}, ${j.company}`} disabled={bulkBusy || saving[j.id]} checked={selected.includes(j.id)} onChange={(e) => tick(j.id, e.target.checked)} /></td>
-                <td><button type="button" className="enlace" title={j.title} onClick={(e) => { e.stopPropagation(); openDetail(j.id); }}><b>{j.title}</b></button>{j.pinned && <Icon name="pin" size={12} className="tenue" />}<span className="solo-movil tenue">{j.company}</span></td>
-                <td className="solo-ancho">{j.company || <span className="tenue">{familyCopy("Sin empresa", "No company")}</span>}</td>
-                <td onClick={(e) => e.stopPropagation()}><select className="h-sel h-sel-s sin-caja" data-estado={j.status} aria-label={familyCopy("Estado de", "Status of") + ` ${j.title}, ${j.company}`} value={j.status} disabled={bulkBusy || saving[j.id]} onChange={(e) => changeStatus(j, e.target.value)}>{STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select></td>
-                <td className="solo-ancho tenue">{modeLabel(j.workMode)}</td>
-                <td className="h-num solo-ancho">{j.fit?.score ?? j.score ?? ""}</td>
-                <td>{open ? <span className="aviso">{{ unknown: familyCopy("Comprobar envío", "Check the sending"), blocked: familyCopy("Envío parado", "Sending stopped"), in_progress: familyCopy("Enviándose", "Sending") }[j.application.state]}</span> : next && <span className={next.late ? "mal" : next.soon ? "aviso" : ""}><span className="solo-ancho">{next.label} </span>{next.day}</span>}</td>
-                <td className="solo-ancho tenue">{validDate(j.appliedAt) ? shortDay(j.appliedAt) : ""}</td>
-              </tr>;
-            }}</Long>
-          </table>}
+      <div className="list-summary">
+        <span>{jobs.length} candidaturas</span>
+        <span>{jobs.filter(wasSubmitted).length} envíos registrados</span>
+        <span className="summary-context">{context.name}</span>
+      </div>
+      <div className="application-filters" data-expanded={filtersExpanded}>
+        <div className="table-toolbar">
+          <div className="filter-tabs" aria-label="Filtrar candidaturas">
+            {filters.map(([id, label]) => (
+              <button
+                key={id}
+                className={[filter === id && "selected", !["all", "pinned"].includes(id) && "application-secondary-filter"]
+                  .filter(Boolean).join(" ")}
+                aria-pressed={filter === id}
+                onClick={() => { setFilter(id); setStatusFilter("all"); }}
+              >
+                {id === "pinned" && language === "en" ? "Pinned" : label}
+                <span>{jobs.filter((j) => match(j, id)).length}</span>
+              </button>
+            ))}
+          </div>
+          <label className="search-field">
+            <Icon name="search" />
+            <input
+              aria-label="Buscar candidaturas"
+              placeholder="Buscar puesto o empresa"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <button type="button" className="btn-ghost min-h-11 application-filter-toggle"
+            aria-expanded={filtersExpanded} aria-controls="application-filter-details"
+            onClick={() => setFiltersExpanded(!filtersExpanded)}>
+            {familyCopy("Filtros y vistas", "Filters and views")}{extraFilters > 0 && <span>({extraFilters})</span>}
+          </button>
         </div>
-        {chosen && <JobCard job={chosen} openDetail={openDetail} replaceJob={replaceJob} notify={notify} onStatus={(status) => changeStatus(chosen, status)} busy={saving[chosen.id]} onLabel={setLabelFilter} />}
+        <div id="application-filter-details" className="application-filter-details">
+          <SavedApplicationViews contextId={context.id} filters={appliedView} views={views}
+            apply={applyView} refresh={refresh} />
+          <div className="list-controls">
+            <label className="list-control">
+              <span>Estado</span>
+              <select value={statusFilter} onChange={(e) => { setStatusFilter(e.target.value); setFilter("all"); }}>
+                <option value="all">Todos los estados</option>
+                {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label} ({jobs.filter((j) => j.status === s.id).length})</option>)}
+              </select>
+            </label>
+            <label className="list-control">
+              <span>Modalidad</span>
+              <select value={modeFilter} onChange={(e) => setModeFilter(e.target.value)}>
+                <option value="all">Todas las modalidades</option>
+                {["remote", "hybrid", "onsite", "unknown"].map((mode) => <option key={mode} value={mode}>{modeLabel(mode)}</option>)}
+              </select>
+            </label>
+            {!!labels.length && <label className="list-control">
+              <span>{familyCopy("Etiqueta", "Label")}</span>
+              <select value={labelFilter ? labelKey(labelFilter) : ""} onChange={(event) => {
+                setLabelFilter(labels.find((value) => labelKey(value) === event.target.value) || "");
+              }}>
+                <option value="">{familyCopy("Todas las etiquetas", "All labels")}</option>
+                {labels.map((value) => <option key={value} value={labelKey(value)}>{value}</option>)}
+              </select>
+            </label>}
+            <label className="list-control">
+              <span>Ordenar por</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="recent">Última actualización</option>
+                <option value="applied-desc">Fecha de envío: recientes primero</option>
+                <option value="applied-asc">Fecha de envío: antiguas primero</option>
+                <option value="mode-asc">Modalidad: remoto primero</option>
+                <option value="mode-desc">Modalidad: orden inverso</option>
+                <option value="status-asc">Estado: iniciales primero</option>
+                <option value="status-desc">Estado: finales primero</option>
+              </select>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div className="application-filter-summary">
+        {(filter !== "all" || statusFilter !== "all" || modeFilter !== "all" || labelFilter || sort !== "recent" || query) &&
+          <button type="button" className="btn-ghost min-h-11" onClick={clearFilters}>
+            {language === "en" ? "Clear filters" : "Limpiar filtros"}
+          </button>}
+        <span className="list-result-count" role="status">{visible.length} de {jobs.length} candidaturas</span>
+      </div>
+      {visible.length > 0 && <div className="selection-toolbar">
+        <label className="selection-toggle"><input type="checkbox" checked={selectedJobs.length === visible.length} disabled={bulkBusy} onChange={(e) => setSelected(e.target.checked ? visible.map((j) => j.id) : [])} />Seleccionar visibles</label>
+        {selectedJobs.length > 0 && <>
+          <strong>{selectedJobs.length} seleccionadas</strong>
+          <button className="btn-ghost" disabled={selectedJobs.length < 2} aria-expanded={comparing} onClick={() => setComparing(!comparing)}>Comparar ofertas</button>
+          <button type="button" className="btn-ghost min-h-11" aria-expanded={planning} onClick={() => setPlanning(!planning)}>Programar revisiones</button>
+          <select aria-label="Estado para las seleccionadas" value={bulkStatus} disabled={bulkBusy} onChange={(e) => setBulkStatus(e.target.value)}>
+            <option value="">Cambiar estado a…</option>
+            {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+          </select>
+          <button className="btn-primary" disabled={bulkBusy || !bulkStatus} onClick={applyBulk}>{bulkBusy ? "Guardando…" : "Aplicar a seleccionadas"}</button>
+          <button className="text-action" disabled={bulkBusy} onClick={() => setSelected([])}>Cancelar selección</button>
+        </>}
+      </div>}
+      {planning && selectedJobs.length > 0 && <PlanJobReviews
+        key={JSON.stringify(selectedJobs.map(job => job.id).sort())}
+        jobs={selectedJobs} refresh={refresh} openAgenda={() => navigate("agenda")} />}
+      {comparing && selectedJobs.length >= 2 && <JobComparison jobs={selectedJobs} onClose={() => setComparing(false)} onOpen={openDetail} notify={notify} />}
+      {!jobs.length && !importing ? (
+        <div className="empty-workspace">
+          <div className="empty-intro">
+            <div className="dossier-symbol">
+              <Icon name="briefcase" width="31" height="31" />
+            </div>
+            <h2>
+              Tu próximo paso,
+              <br />
+              con todo a mano.
+            </h2>
+            <p>
+              Una buena candidatura empieza por conocerte. Reúne tu trayectoria
+              una vez y deja que tu asistente la use en cada solicitud.
+            </p>
+            <button className="text-action" onClick={() => navigate("context")}>
+              Preparar mi contexto <Icon name="arrow" />
+            </button>
+          </div>
+          <div className="setup-list">
+            <button onClick={() => navigate("context")}>
+              <span className="setup-number">1</span>
+              <div>
+                <strong>Cuéntale quién eres</strong>
+                <p>CVs, proyectos, experiencia y lo que buscas.</p>
+              </div>
+              <Icon name="arrow" />
+            </button>
+            <button onClick={() => navigate("connection")}>
+              <span className="setup-number">2</span>
+              <div>
+                <strong>Conecta tu asistente</strong>
+                <p>La IA consulta tu contexto y registra sus avances.</p>
+              </div>
+              <Icon name="arrow" />
+            </button>
+            <button onClick={add}>
+              <span className="setup-number">3</span>
+              <div>
+                <strong>Empieza por una oferta</strong>
+                <p>Prepara, revisa y sigue cada candidatura.</p>
+              </div>
+              <Icon name="arrow" />
+            </button>
+          </div>
+        </div>
+      ) : visible.length ? (
+        <div className="jobs-table selectable-jobs">
+          <div className="jobs-table-head">
+            <span />
+            <span>Puesto y empresa</span>
+            <button onClick={() => toggleSort("mode")} aria-label={`Ordenar por modalidad${sort.startsWith("mode") ? ", invertir orden" : ""}`}>Modalidad {sort.startsWith("mode") && (sort.endsWith("asc") ? "↑" : "↓")}</button>
+            <button onClick={() => toggleSort("status")} aria-label={`Ordenar por estado${sort.startsWith("status") ? ", invertir orden" : ""}`}>Estado {sort.startsWith("status") && (sort.endsWith("asc") ? "↑" : "↓")}</button>
+            <button onClick={() => setSort(sort === "applied-desc" ? "applied-asc" : "applied-desc")}>Fecha de envío {sort.startsWith("applied") && (sort.endsWith("asc") ? "↑" : "↓")}</button>
+            <span />
+          </div>
+          {visible.map((j) => (
+            <div
+              className="job-row"
+              key={j.id}
+            >
+              <input type="checkbox" className="job-checkbox" aria-label={`Seleccionar ${j.title} en ${j.company || "empresa por confirmar"}`} disabled={bulkBusy || saving[j.id]} checked={selected.includes(j.id)} onChange={(e) => setSelected((ids) => e.target.checked ? [...ids, j.id] : ids.filter((id) => id !== j.id))} />
+              <div className="job-main-row">
+                <button className="job-identity job-open" onClick={() => openDetail(j.id)}>
+                  <span className="company-monogram">
+                    {(j.company || j.title).slice(0, 2).toUpperCase()}
+                  </span>
+                  <span>
+                    <strong>{j.title}</strong>
+                    <small>
+                      {j.company || "Empresa por confirmar"}
+                      {j.location ? ` · ${j.location}` : ""}
+                    </small>
+                    {hasOpenDeadline(j) && <small>{language === "en" ? "Deadline " : "Plazo "} {deadlineLabel(j.deadlineAt, language)}</small>}
+                  </span>
+                </button>
+                <PinApplication job={j} replaceJob={replaceJob} notify={notify} />
+                {!!j.labels?.length && <div className="application-labels application-row-labels">
+                  {j.labels.map((label) => <button type="button" className="application-label min-h-11" key={label}
+                    aria-label={familyCopy("Filtrar por etiqueta", "Filter by label") + " " + label}
+                    onClick={() => setLabelFilter(label)}>{label}</button>)}
+                </div>}
+              </div>
+              <span className="job-mode">{modeLabel(j.workMode)}</span>
+              <div className="job-status-control">
+                <select className={`status-badge status-select ${j.status}`} aria-label={`Estado de ${j.title} en ${j.company || "empresa por confirmar"}`} value={j.status} disabled={bulkBusy || saving[j.id]} onChange={(e) => changeStatus(j, e.target.value)}>
+                  {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+                </select>
+                {saving[j.id] && <small role="status">Guardando…</small>}
+                {["unknown", "blocked", "in_progress"].includes(j.application?.state) && <small>
+                  {["unknown", "blocked", "in_progress"].includes(
+                    j.application?.state,
+                  )
+                    ? {
+                        unknown: "Comprobar envío",
+                        blocked: "Bloqueada",
+                        in_progress: "En curso",
+                      }[j.application.state]
+                    : statusLabel(j.status)}
+                </small>}
+              </div>
+              <time className="job-applied-date" dateTime={validDate(j.appliedAt) ? j.appliedAt : undefined}>
+                <span className="mobile-date-label">Envío: </span>{validDate(j.appliedAt) ? new Date(j.appliedAt).toLocaleDateString("es-ES", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                }) : "Sin fecha"}
+              </time>
+              <button className="job-detail-link" aria-label={`Abrir ${j.title} en ${j.company || "empresa por confirmar"}`} onClick={() => openDetail(j.id)}><Icon name="arrow" /></button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-filter">
+          <h2>No hay candidaturas en esta vista</h2>
+          <p>Prueba otro estado o cambia los términos de búsqueda.</p>
+          <button className="btn-ghost" onClick={clearFilters}>
+            Ver todas
+          </button>
+        </div>
+      )}
+      <div className="table-footer">
+        <span>El registro se actualiza cuando trabaja tu asistente.</span>
+        <a href="/api/export.csv">
+          Exportar CSV <Icon name="external" width="14" height="14" />
+        </a>
       </div>
     </div>
   );

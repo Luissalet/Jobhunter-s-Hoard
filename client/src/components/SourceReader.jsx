@@ -1,4 +1,4 @@
-import { FamilyLinks, familyCopy as t, familyLanguage, useFamilyArrival } from "../family.js";
+import { FamilyLinks, useFamilyArrival } from "../family.js";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import Icon from "./Icon.jsx";
@@ -39,32 +39,38 @@ export default function SourceReader({ contextId, contextName, source, onClose, 
   function backToFiles() {
     request.current++; setFile(null); setPage(null); setFailure(null); setBusy(false);
   }
-  const n = value => value.toLocaleString(familyLanguage() === "en" ? "en-GB" : "es-ES");
-  return <section className="source-preview" ref={arrived.ref} {...arrived.props} aria-label={source.label + ", " + contextName}>
+  return <section className="source-preview" ref={arrived.ref} {...arrived.props} aria-label="Lectura de fuente">
     <span className="sr-only" role="status">{arrived.message || fragment.message}</span>
-    <div className="fila">
-      {source.kind === "folder" && file !== null && <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={t("Volver a los archivos", "Back to the files")} title={t("Volver a los archivos", "Back to the files")} onClick={backToFiles}><Icon name="back" /></button>}
-      <h3 className="h-crece romper">{file || source.label}</h3>
-      <button type="button" className="h-btn h-btn-0 h-btn-i" aria-label={t("Cerrar", "Close")} title={t("Cerrar", "Close")} onClick={onClose}><Icon name="close" /></button>
+    <div className="section-heading">
+      <h3>{source.label}</h3>
+      <button className="icon-button" aria-label="Cerrar vista previa" onClick={onClose}><Icon name="close" /></button>
     </div>
-    {busy && <p role="status" className="tenue">{t("Leyendo", "Reading")}</p>}
+    <p className="supporting-copy" style={{ overflowWrap: "anywhere" }}>{contextName}{file ? ` · ${file}` : ""}</p>
+    {source.kind === "folder" && file !== null && <button type="button" className="text-action" onClick={backToFiles}>Volver a los archivos</button>}
+    {busy && <p role="status">{file === null ? "Leyendo lista de archivos…" : "Leyendo fragmento…"}</p>}
     {failure && <div role="alert">
-      <p>{failure.message}{page ? t(" Se conserva el fragmento anterior.", " The earlier passage stays.") : ""}</p>
-      <button type="button" className="h-btn h-btn-s" disabled={busy} onClick={() => void load(failure.target)}>{t("Reintentar", "Retry")}</button>
+      <p>{failure.message}{page ? " Se conserva el fragmento anterior." : ""}</p>
+      <button type="button" className="btn-ghost" disabled={busy} onClick={() => void load(failure.target)}>Reintentar lectura</button>
     </div>}
     {file === null && listing && <>
-      <ul className="llana">{listing.files.map(name => <li key={name}><button type="button" className="enlace" onClick={() => choose(name)}>{name}</button></li>)}</ul>
-      {listing.truncated && <p className="tenue">{t("Hay más archivos de los que caben en la lista", "There are more files than fit in the list")}</p>}
-      {!!listing.errors?.length && <p className="aviso">{t("No se han podido leer: ", "Could not be read: ")}{listing.errors.join(", ")}</p>}
+      <p>{listing.files.length} archivos disponibles{listing.truncated ? " · listado parcial" : ""}</p>
+      <ul>{listing.files.map(name => <li key={name}><button type="button" className="text-action" onClick={() => choose(name)}>{name}</button></li>)}</ul>
+      {!!listing.errors?.length && <p className="supporting-copy">No se pudieron leer estas carpetas: {listing.errors.join(", ")}</p>}
     </>}
     {page && <>
-      <p className="tenue romper">{[page.file || page.url, page.modifiedAt && new Date(page.modifiedAt).toLocaleString(familyLanguage() === "en" ? "en-GB" : "es-ES", { dateStyle: "medium", timeStyle: "short" }), page.extractedBy, page.notice, ...(page.extractionNotes || [])].filter(Boolean).join(". ")}</p>
-      <div ref={fragment.ref} {...fragment.props}><pre data-look="content">{page.content?.includes("hoard://") ? <FamilyLinks as="span">{page.content}</FamilyLinks> : page.content || t("Aquí no hay texto.", "There is no text here.")}</pre></div>
-      <div className="fila">
-        <span className="h-crece tenue">{t(`Del carácter ${n(page.offset)}, de ${n(page.totalChars)}`, `From character ${n(page.offset)} of ${n(page.totalChars)}`)}</span>
-        <button type="button" className="h-btn h-btn-s" disabled={busy || !page.history.length} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.history.at(-1), history: page.history.slice(0, -1) })}>{t("Anterior", "Previous")}</button>
-        <button type="button" className="h-btn h-btn-s" disabled={busy || page.nextOffset === null} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.nextOffset, history: [...page.history, page.offset] })}>{t("Siguiente", "Next")}</button>
+      <h4>Fragmento de texto</h4>
+      <p className="supporting-copy">Desde la posición {page.offset.toLocaleString("es-ES")} de {page.totalChars.toLocaleString("es-ES")}{page.nextOffset === null ? " · Fin del texto extraído" : " · Lectura parcial"}</p>
+      <p className="supporting-copy" style={{ overflowWrap: "anywhere" }}>{page.file || page.url || "Texto guardado en la fuente"}</p>
+      {page.modifiedAt && <p className="supporting-copy">Modificado: <time dateTime={page.modifiedAt}>{new Date(page.modifiedAt).toLocaleString("es-ES")}</time></p>}
+      {page.notice && <p className="supporting-copy">{page.notice}</p>}
+      {page.extractedBy && <p className="supporting-copy">Extracción: {page.extractedBy}</p>}
+      {!!page.extractionNotes?.length && <ul>{page.extractionNotes.map((note, index) => <li key={index}>{note}</li>)}</ul>}
+      <div ref={fragment.ref} {...fragment.props}><pre>{page.content?.includes("hoard://") ? <FamilyLinks as="span">{page.content}</FamilyLinks> : page.content || "Este fragmento no contiene texto."}</pre></div>
+      <div className="form-actions">
+        <button type="button" className="btn-ghost" disabled={busy || !page.history.length} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.history.at(-1), history: page.history.slice(0, -1) })}>Anterior</button>
+        <button type="button" className="btn-primary" disabled={busy || page.nextOffset === null} onClick={() => void load({ kind: "read", file: page.fileSelected, offset: page.nextOffset, history: [...page.history, page.offset] })}>Siguiente fragmento</button>
       </div>
+      <p className="supporting-copy">Posiciones del texto extraído en unidades UTF-16, no páginas del documento. Cada fragmento lee el contenido actual; el archivo puede cambiar entre lecturas.</p>
     </>}
   </section>;
 }

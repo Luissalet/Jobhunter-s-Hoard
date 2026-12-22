@@ -46,11 +46,11 @@ export default function SavedApplicationViews({ contextId, filters, views, apply
       </select>
     </label>}
     {name === null ? <>
-      <button type="button" className="h-btn" disabled={busy}
+      <button type="button" className="btn-ghost min-h-11" disabled={busy}
         onClick={() => { setName(active?.name || filters.query.trim()); setStatus(""); }}>
         {familyCopy("Guardar vista", "Save view")}
       </button>
-      {active && <button type="button" className="h-btn h-btn-0" disabled={busy} onClick={() => void change("remove", active.name)}>
+      {active && <button type="button" className="text-action min-h-11" disabled={busy} onClick={() => void change("remove", active.name)}>
         {familyCopy("Quitar esta vista", "Remove this view")}
       </button>}
     </> : <form className="flex items-end gap-2 flex-wrap" onSubmit={(event) => {
@@ -61,8 +61,8 @@ export default function SavedApplicationViews({ contextId, filters, views, apply
         <span>{familyCopy("Nombre de la vista", "View name")}</span>
         <input value={name} onChange={(event) => setName(event.target.value)} />
       </label>
-      <button type="submit" className="h-btn h-btn-1" disabled={busy}>{familyCopy("Guardar", "Save")}</button>
-      <button type="button" className="h-btn h-btn-0" onClick={() => setName(null)}>{familyCopy("Cancelar", "Cancel")}</button>
+      <button type="submit" className="btn-primary min-h-11" disabled={busy}>{familyCopy("Guardar", "Save")}</button>
+      <button type="button" className="text-action min-h-11" onClick={() => setName(null)}>{familyCopy("Cancelar", "Cancel")}</button>
     </form>}
     {status === "save" && <span role="status">{familyCopy("Vista guardada.", "View saved.")}</span>}
     {status === "remove" && <span role="status">{familyCopy("Vista eliminada.", "View removed.")}</span>}

@@ -84,14 +84,14 @@ export default function FamilyMemorySearch({ language, application, onLinked, fo
         <span>{text.field}</span>
         <input ref={input} type="search" value={query} onChange={(event) => setQuery(event.target.value)} required />
       </label>
-      <button type="submit" className="h-btn h-btn-1" disabled={!query.trim()}>{text.search}</button>
+      <button type="submit" className="btn-primary min-h-11" disabled={!query.trim()}>{text.search}</button>
     </form>
     {state?.reply?.hubSearch && <a className="text-action inline-flex min-h-11 items-center"
       href={state.reply.hubSearch} target="_blank" rel="noopener">{text.openHub}</a>}
     {state?.status === "loading" && <p role="status">{text.loading}</p>}
     {failure && <div>
       <p role="alert">{text[state.status]}</p>
-      <button type="button" className="h-btn" onClick={() => void search(state.term)}>{text.retry}</button>
+      <button type="button" className="btn-ghost min-h-11" onClick={() => void search(state.term)}>{text.retry}</button>
     </div>}
     {state?.status === "ready" && <>
       {state.reply.cached && <p role="status">{text.cached}</p>}
@@ -111,7 +111,7 @@ export default function FamilyMemorySearch({ language, application, onLinked, fo
             {application.familyRecords?.some(({ document }) => document.uri === uri
               && (document.locator || null) === locator) || (delivery?.address === address && delivery.status === "linked") ? (
               <span role="status">{language === "en" ? "Linked" : "Vinculado"}</span>
-            ) : <button type="button" className="h-btn" disabled={delivery?.status === "loading"}
+            ) : <button type="button" className="btn-ghost min-h-11" disabled={delivery?.status === "loading"}
               onClick={() => void attach(item, address)}>
               {delivery?.address === address && delivery.status === "loading"
                 ? language === "en" ? "Linking…" : "Vinculando…"

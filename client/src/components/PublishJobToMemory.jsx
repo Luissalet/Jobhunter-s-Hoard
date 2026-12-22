@@ -1,4 +1,4 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { api } from "../api.js";
 import { isPrivateJob } from "../family-address.js";
 import { familyCopy } from "../family.js";
@@ -18,10 +18,13 @@ export default function PublishJobToMemory({ job }) {
   };
 
   const saving = state === "saving";
-  return <section aria-label={familyCopy("Memoria", "Memory")}>
-    <div className="fila"><button className="h-btn h-btn-s" type="button" disabled={saving} title={familyCopy("Guarda el puesto y la empresa en la memoria de todas las apps", "Keeps the role and the company in the memory of every app")} onClick={publish}>{familyCopy("Guardar en la memoria", "Save to the memory")}</button>
-      {state === "published" && <span role="status" className="tenue">{familyCopy("Guardado", "Saved")}</span>}
-      {state === "queued" && <span role="status" className="tenue">{familyCopy("Se guardará cuando conteste.", "It will be saved when it answers.")}</span>}
-      {["error", "missing", "private"].includes(state) && <span role="alert">{familyCopy("No se ha podido guardar.", "It could not be saved.")}</span>}</div>
+  return <section aria-label={familyCopy("Memoria central", "Central memory")}>
+    <p>{familyCopy("Comparte el puesto y la empresa en la memoria central.", "Share the job title and company in central memory.")}</p>
+    <button className="btn-ghost min-h-11" type="button" disabled={saving} onClick={publish}>
+      {saving ? familyCopy("Guardando…", "Saving…") : familyCopy("Guardar oferta en la memoria central", "Save job to central memory")}
+    </button>
+    {state === "published" && <p role="status">{familyCopy("Oferta guardada en la memoria central.", "Job saved to central memory.")}</p>}
+    {state === "queued" && <p role="status">{familyCopy("Envío pendiente. Puedes reintentarlo desde aquí.", "Delivery pending. You can retry here.")}</p>}
+    {["error", "missing", "private"].includes(state) && <p role="alert">{familyCopy("No se pudo guardar la oferta.", "The job could not be saved.")}</p>}
   </section>;
 }

@@ -42,7 +42,7 @@ export default function TaskCommitment({ jobId, task, contacts, refresh }) {
             <option value="owed_to_me">{familyCopy("El contacto", "The contact")}</option>
           </select>
         </label>
-        <button type="submit" className="h-btn h-btn-1" disabled={result?.state === "sending"}>
+        <button type="submit" className="btn-primary min-h-11" disabled={result?.state === "sending"}>
           {result?.state === "sending" ? familyCopy("Compartiendo…", "Sharing…") : familyCopy("Guardar compromiso", "Save commitment")}
         </button>
       </form>
