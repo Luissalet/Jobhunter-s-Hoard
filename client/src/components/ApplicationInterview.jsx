@@ -57,6 +57,7 @@ export default function ApplicationInterview({ job, refresh, notify, arrival, ch
       <button type="button" className="h-btn h-btn-0" disabled={!!busy || outside} onClick={onModel}>{familyCopy("Más con el modelo", "More with the model")}</button>
       <span className="h-crece" />
       {practice && <span className="tenue solo-ancho">{familyCopy(`${practice.questions} en Hypatia, ${practice.dueToday} para hoy`, `${practice.questions} in Hypatia, ${practice.dueToday} due today`)}{practice.accuracy != null && familyCopy(`, ${Math.round(practice.accuracy * 100)} % de acierto`, `, ${Math.round(practice.accuracy * 100)}% right`)}</span>}
+      {job.interviewPrep && <a className="h-btn h-btn-0" href={"/api/jobs/" + encodeURIComponent(job.id) + "/prep.html"} target="_blank" rel="noopener">{familyCopy("Guía para imprimir", "Guide to print")}</a>}
       {uri && <a className="h-btn h-btn-0" href={uri} data-hoard-thing={uri} data-hoard-title={job.interviewPractice.name} onClick={(e) => { e.preventDefault(); window.hoardGestures?.openThing?.({ uri }); }}>{familyCopy("Abrir en Hypatia", "Open in Hypatia")}</a>}
       {cards > 0 && <button type="button" className="h-btn h-btn-1" disabled={!!busy || outside} onClick={practise}>{uri ? familyCopy("Poner al día", "Bring up to date") : familyCopy(`Practicar ${cards}`, `Practise ${cards}`)}</button>}
     </div>
