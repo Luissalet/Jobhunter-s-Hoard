@@ -10,7 +10,6 @@ const agent = (app, token) => (name, args = {}, extra = {}, headers = {}) =>
 
 test("the questions come from the offer, with the line of the profile that answers each one", async (t) => {
   const data = await scratch(), calls = [];
-  t.after(() => fs.rm(data, { recursive: true, force: true }));
   let drifted = false;
   const hub = await serve(async (req, res) => {
     let raw = ""; for await (const chunk of req) raw += chunk;
@@ -25,7 +24,7 @@ test("the questions come from the offer, with the line of the profile that answe
   });
   t.after(() => hub.close());
   const app = await startServer({ data, env: { HOARD_HUB_URL: hub.base } });
-  t.after(() => app.stop());
+  t.after(async () => { await app.stop(); await fs.rm(data, { recursive: true, force: true }); });
   const call = agent(app, (await fs.readFile(path.join(data, "mcp-token"), "utf8")).trim());
   await json(app.base + "/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ markdown: "# Perfil\n\n- Cuatro años con masa madre en el obrador de Tahona Nueva.\n- Hornos de solera." }) });
   const job = (await post(app.base + "/api/jobs", { title: "Panadera", company: "Horno Sol", description: OFFER, workMode: "onsite" })).body;
@@ -61,9 +60,8 @@ test("the questions come from the offer, with the line of the profile that answe
 
 test("an agent's draft and questions wait as changes, and each one is kept or discarded", async (t) => {
   const data = await scratch();
-  t.after(() => fs.rm(data, { recursive: true, force: true }));
   const app = await startServer({ data });
-  t.after(() => app.stop());
+  t.after(async () => { await app.stop(); await fs.rm(data, { recursive: true, force: true }); });
   const call = agent(app, (await fs.readFile(path.join(data, "mcp-token"), "utf8")).trim());
   const job = (await post(app.base + "/api/jobs", { title: "Panadera", company: "Horno Sol", description: OFFER })).body;
   const uri = "hoard://jobhunter/job/" + job.id;
@@ -95,9 +93,8 @@ test("an agent's draft and questions wait as changes, and each one is kept or di
 
 test("applications, their documents and their questions can be seen and taken by the other apps", async (t) => {
   const data = await scratch();
-  t.after(() => fs.rm(data, { recursive: true, force: true }));
   const app = await startServer({ data });
-  t.after(() => app.stop());
+  t.after(async () => { await app.stop(); await fs.rm(data, { recursive: true, force: true }); });
   const call = agent(app, (await fs.readFile(path.join(data, "mcp-token"), "utf8")).trim());
   const token = (await fs.readFile(path.join(data, "mcp-token"), "utf8")).trim(), headers = { Authorization: "Bearer " + token };
   const added = (await call("import_applications", { text: "EMPRESA,PUESTO,ESTADO,LINK\nHorno Sol,Panadera,enviada,https://pan.example/1\n" })).body;
