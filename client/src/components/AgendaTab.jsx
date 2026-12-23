@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api, statusLabel } from "../api.js";
 import { agendaGroups, localDateValue } from "../job-insights.js";
 import { followupToday } from "../followup-today.js";
-import { agendaAddress, interviewNotesLocator } from "../family-address.js";
+import { agendaAddress, interviewNotesLocator, jobUri } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import Icon from "./Icon.jsx";
 import { familyCopy } from "../family.js";
@@ -67,7 +67,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
       : view === "responses" ? <EmployerResponseInbox jobs={jobs} responses={groups.responses} reads={reads} />
       : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} refresh={refresh} /> : <>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
-    {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id}>
+    {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id} tabIndex={0} data-hoard-thing={jobUri(job.id)} data-hoard-type="task" data-hoard-title={[job.title, job.company].filter(Boolean).join(", ")}>
       <button className="agenda-identity job-open" onClick={() => openDetail(job.id, "activity")}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
       {view === "interviews" ? (
         <InterviewSchedule job={job} busy={busy[job.id]} onSave={(interviewAt) => patch(job.id, { interviewAt })} />

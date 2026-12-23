@@ -19,7 +19,7 @@ import FitComparison from "./FitComparison.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import InterviewQuestions from "./InterviewQuestions.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
-import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress } from "../family-address.js";
+import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress, jobUri } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
 import ApplicationContacts from "./ApplicationContacts.jsx";
 import LinkedApplicationDocuments from "./LinkedApplicationDocuments.jsx";
@@ -173,7 +173,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
         requestClose();
       }}
     >
-      <div className="detail-header">
+      <div className="detail-header" data-hoard-thing={jobUri(job.id)} data-hoard-type="task" data-hoard-title={[job.title, job.company].filter(Boolean).join(", ")}>
         <div className="section-heading">
           <span className={`status-badge ${job.status}`}>
             {statusLabel(job.status)}

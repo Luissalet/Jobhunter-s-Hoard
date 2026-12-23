@@ -12,6 +12,7 @@ import FamilyMemorySearch, { memoryMessages } from "./FamilyMemorySearch.jsx";
 import { hasJobLabel, labelKey, labelsInJobs } from "../application-labels.js";
 import { jobSearchTerms, matchesJobSearch } from "../job-search.js";
 import { familyCopy, familyLanguage } from "../family.js";
+import { jobUri } from "../family-address.js";
 export const modeLabel = (m) =>
   ({
     remote: "Remoto",
@@ -471,6 +472,7 @@ export default function ApplicationsTab({
             <div
               className="job-row"
               key={j.id}
+              tabIndex={0} data-hoard-thing={jobUri(j.id)} data-hoard-type="task" data-hoard-title={[j.title, j.company].filter(Boolean).join(", ")}
             >
               <input type="checkbox" className="job-checkbox" aria-label={`Seleccionar ${j.title} en ${j.company || "empresa por confirmar"}`} disabled={bulkBusy || saving[j.id]} checked={selected.includes(j.id)} onChange={(e) => setSelected((ids) => e.target.checked ? [...ids, j.id] : ids.filter((id) => id !== j.id))} />
               <div className="job-main-row">
