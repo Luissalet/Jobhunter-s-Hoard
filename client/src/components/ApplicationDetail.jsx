@@ -17,6 +17,7 @@ import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
 import FitComparison from "./FitComparison.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
+import InterviewQuestions from "./InterviewQuestions.jsx";
 import AgendaMilestoneAction from "./AgendaMilestoneAction.jsx";
 import { documentLocator, familyReferenceAddress, jobAddress, jobResponseAddress } from "../family-address.js";
 import CopyFamilyAddress from "./CopyFamilyAddress.jsx";
@@ -603,6 +604,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
               </div>
             </section>}
             <ApplicationTasks job={job} refresh={refresh} arrival={arrival} />
+            <InterviewQuestions key={"questions-" + job.id} job={job} refresh={refresh} />
             <InterviewNotes key={job.id} job={job} refresh={refresh} arrival={arrival} />
             <h3>Intentos del asistente</h3>
             {!job.application?.attempts?.length ? (
