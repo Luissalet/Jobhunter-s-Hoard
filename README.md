@@ -10,19 +10,18 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 
 ## What it does
 
-**Today and follow-up**
-- **Today** joins the interviews, this week's deadlines, tasks, unread responses and the applications due for another look. Each row is settled right there: done, tomorrow, read.
-- **Interviews**, **Responses**, **Deadlines**, **To review**, **Later** and **No date** are the same applications by what comes next. Those without a date can be spread over the next days at once.
+**Follow-up**
+- **Today** joins the interviews, this week's deadlines, tasks and unread responses. A response is marked as read and a task is done or put off to tomorrow right there.
+- **Today and overdue**, **Interviews**, **Responses**, **Deadlines**, **Scheduled** and **No next action** are the same applications by what comes next. Those without a date can be spread over the next days at once.
 - Dates go to the family agenda, or to another calendar as an ICS file. A change made in the agenda comes back to the application.
 
 **Applications**
-- A table with status, work mode, fit, what is next and the sending date, and the card of the chosen one on the right. Search takes words in any order and without accents; filters can be kept as views; several can be changed, dated or compared at once.
-- **Offer**: what the posting says, the confirmed salary and the **fit**, requirement by requirement: how much it weighs, which line of the CV supports it and what is missing. The app computes the score from the weights. A second analysis is compared with the first.
-- **CV and letter**: both texts on paper, what is still unknown and the questions of the form. They can be printed, archived in the documents app and approved before sending.
-- **Interview**: the questions that come from the offer, each with the line of your profile that answers it. Those with nothing to support them stay blank, on top. They are edited in place, you add the ones you expect, and there are some for you to ask. One button takes them to Hypatia to practise, with the interview date as the exam; if you change an answer later, the correction shows up there. It needs no model.
-- **Activity**: tasks, employer responses with their text, follow-up message, sendings by the assistant and history.
-- Always at hand beside it: dates, notes, contacts from the people app, linked documents and labels.
-- **Add an offer** reads a page, or a link kept in another app, and fills in role, company, place, work mode, salary, deadline and description. **Import a sheet** brings the ones you had, without repeating them.
+- A table with status, work mode and sending date; the sheet of an application opens at the side. Search takes words in any order and without accents, filters can be kept as views, and the selected rows can be scored, drafted, marked as applied, discarded or compared.
+- **Offer**: what the posting says, the confirmed salary and the **fit**, requirement by requirement: how much it weighs, which line of the CV supports it and what is missing. The app computes the score from the weights, and a second analysis is compared with the first. Also here: notes, labels, linked documents and contacts.
+- **Preparation**: the CV and the letter for this offer and what is still unknown. The CV can be printed to PDF, both can be archived in the documents app, and they are approved before sending.
+- **Activity**: next action and interview dates, tasks, interview questions and notes, the assistant's sendings, employer responses, follow-up message and history.
+- **Interview questions** come from the offer, each with the line of your profile that answers it; those with nothing to support them stay blank, on top. You edit them, add the ones you expect, and there are some for you to ask. One button takes them to the study app to practise, with the interview date as the exam. It needs no model.
+- **Add offer** reads a page, or a link kept in another app, and fills in role, company, place, work mode, salary, deadline and description. **Import sheet** brings the ones you had, without repeating them.
 
 **What an assistant suggests**
 - A connected assistant can change an application without touching it: the CV, the letter, the details and the questions are marked where they go, and each change is kept, discarded or undone.

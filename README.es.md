@@ -10,19 +10,18 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 
 ## Qué hace
 
-**Hoy y seguimiento**
-- **Hoy** junta las entrevistas, los plazos de la semana, las tareas, las respuestas sin leer y las candidaturas que toca volver a mirar. Cada fila se resuelve ahí mismo: hecha, mañana, leída.
-- **Entrevistas**, **Respuestas**, **Plazos**, **Por revisar**, **Más adelante** y **Sin fecha** son las mismas candidaturas por lo que viene. Las que no tienen fecha se pueden repartir en los próximos días de una vez.
+**Seguimiento**
+- **Hoy** junta las entrevistas, los plazos de la semana, las tareas y las respuestas sin leer. Ahí mismo se marca una respuesta como leída y una tarea se da por hecha o se pospone a mañana.
+- **Hoy y atrasadas**, **Entrevistas**, **Respuestas**, **Plazos**, **Programadas** y **Sin próxima acción** son las mismas candidaturas por lo que viene. Las que no tienen fecha se pueden repartir en los próximos días de una vez.
 - Las fechas van a la agenda de la familia, o a otro calendario en un archivo ICS. Un cambio hecho en la agenda vuelve a la candidatura.
 
 **Candidaturas**
-- Una tabla con estado, modalidad, encaje, lo próximo y la fecha de envío, y a la derecha la ficha de la elegida. Se busca por palabras en cualquier orden y sin tildes, se filtra, se guardan vistas y se cambian, fechan o comparan varias a la vez.
-- **Oferta**: lo que dice el anuncio, el salario confirmado y el **encaje**, requisito por requisito: cuánto pesa, qué línea del CV lo sostiene y qué falta. La app calcula la puntuación con los pesos. Un segundo análisis se compara con el anterior.
-- **CV y carta**: los dos textos sobre papel, lo que falta por saber y las preguntas del formulario. Se imprimen, se archivan en la app de documentos y se dan por buenos antes de enviar.
-- **Entrevista**: las preguntas que salen de la oferta, cada una con la línea de tu perfil que la responde. Las que no tienen respaldo quedan en blanco y arriba. Se corrigen en su sitio, se añaden las que esperas, y las que conviene preguntar tú. Con un botón se practican en Hypatia, con la fecha de la entrevista como examen; si luego cambias una respuesta, allí aparece la corrección. No necesita modelo.
-- **Actividad**: tareas, respuestas de la empresa con su texto, mensaje de seguimiento, envíos del asistente y recorrido.
-- Al lado, siempre a la vista: fechas, notas, contactos de la agenda de personas, documentos enlazados y etiquetas.
-- **Añadir oferta** lee una página, o un enlace guardado en otra app, y rellena puesto, empresa, lugar, modalidad, salario, plazo y descripción. **Importar una hoja** trae las que ya tenías, sin repetir.
+- Una tabla con estado, modalidad y fecha de envío; la ficha de cada candidatura se abre al lado. Se busca por palabras en cualquier orden y sin tildes, los filtros se guardan como vistas y las filas marcadas se puntúan, se redactan, se dan por aplicadas, se descartan o se comparan.
+- **Oferta**: lo que dice el anuncio, el salario confirmado y el **encaje**, requisito por requisito: cuánto pesa, qué línea del CV lo sostiene y qué falta. La app calcula la puntuación con los pesos y compara un segundo análisis con el anterior. Aquí están también las notas, las etiquetas, los documentos vinculados y los contactos.
+- **Preparación**: el CV y la carta para esta oferta y lo que falta por saber. El CV se imprime a PDF, los dos se archivan en la app de documentos y se aprueban antes de enviar.
+- **Actividad**: próxima acción y entrevista, tareas, preguntas y notas de la entrevista, envíos del asistente, respuestas de la empresa, mensaje de seguimiento e historial.
+- Las **preguntas de la entrevista** salen de la oferta, cada una con la línea de tu perfil que la responde; las que no tienen respaldo quedan en blanco y arriba. Se corrigen, se añaden las que esperas y las que conviene preguntar tú. Con un botón se practican en la app de estudio, con la fecha de la entrevista como examen. No necesita modelo.
+- **Añadir oferta** lee una página, o un enlace guardado en otra app, y rellena puesto, empresa, lugar, modalidad, salario, plazo y descripción. **Importar hoja** trae las que ya tenías, sin repetir.
 
 **Lo que propone un asistente**
 - Un asistente conectado puede cambiar una candidatura sin tocarla: el CV, la carta, los datos y las preguntas aparecen marcados en su sitio, y cada cambio se conserva, se descarta o se deshace.
