@@ -263,7 +263,7 @@ export default function SearchTab({ settings, sources, addJobs, notify, saveSear
         <div className="mx-auto mt-16 max-w-md text-center text-sm text-slate-500">
           <p className="text-4xl"></p>
           <p className="mt-3">
-            Busca en las fuentes gratuitas, o usa <b>＋ Pegar oferta</b> (arriba a la derecha) para meter cualquier
+            Busca en las fuentes gratuitas, o usa <b>Añadir oferta</b>, en Candidaturas, para meter cualquier
             oferta de LinkedIn/InfoJobs pegando su URL o su texto — el LLM la estructura solo.
           </p>
         </div>
