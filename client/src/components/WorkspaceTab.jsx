@@ -6,6 +6,8 @@ import Icon from "./Icon.jsx";
 import LettersLibrary from "./LettersLibrary.jsx";
 import SourceSearch from "./SourceSearch.jsx";
 import SourceReader from "./SourceReader.jsx";
+import Proposals from "./Proposals.jsx";
+import { itemUri } from "../family-address.js";
 import { useCopilotContext, useCopilotRefresh } from "../copilot-hooks.js";
 import { changedFields, rebaseForm, rebaseContext, contextToSave, clip, clipFields } from "../copilot-context.js";
 export function Field({ label, children, hint, ...props }) {
@@ -523,6 +525,7 @@ export default function WorkspaceTab({
           fuentes y preferencias pertenecen a este contexto.
         </p>
       </div>
+      <Proposals uri={itemUri("context", context.id)} refresh={async () => { await refresh(); await loadAnswers(); }} />
       <div
         className="section-tabs"
         role="tablist"

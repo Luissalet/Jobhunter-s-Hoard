@@ -47,6 +47,8 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
     const date = new Date(); date.setDate(date.getDate() + days);
     return patch(id, { nextActionAt: localDateValue(date) + "T09:00:00" });
   };
+  // four a day from tomorrow on, in the order of the list
+  const spread = async () => { for (const [n, job] of groups.unplanned.entries()) if (!await postpone(job.id, 1 + Math.floor(n / 4))) return; };
   return <div className="agenda-workspace">
     <div className="form-actions">
       <a className="btn-ghost inline-flex min-h-11 items-center gap-2" href="/api/agenda/open-family" target="_blank" rel="noopener">
@@ -67,6 +69,7 @@ export default function AgendaTab({ view, setView, jobs, contextId, replaceJob, 
       : view === "responses" ? <EmployerResponseInbox jobs={jobs} responses={groups.responses} reads={reads} />
       : view === "deadlines" ? <ApplicationDeadlines jobs={groups.deadlines} openDetail={openDetail} refresh={refresh} /> : <>
     <p className="supporting-copy">{view === "interviews" ? `Entrevistas de hoy y de los próximos 14 días. Horas mostradas en la zona del ordenador: ${Intl.DateTimeFormat().resolvedOptions().timeZone}.` : view === "unplanned" ? "Elige una fecha para volver a revisar cada candidatura." : "El recordatorio organiza tu trabajo; redactar un mensaje no lo envía."}</p>
+    {view === "unplanned" && groups.unplanned.length > 1 && <div className="form-actions"><button type="button" className="btn-ghost" onClick={spread}>{familyCopy("Repartir en los próximos días", "Spread over the next days")}</button></div>}
     {groups[view].length ? <div className="agenda-list">{groups[view].map((job) => <article className="agenda-row" key={job.id} tabIndex={0} data-hoard-thing={jobUri(job.id)} data-hoard-type="task" data-hoard-title={[job.title, job.company].filter(Boolean).join(", ")}>
       <button className="agenda-identity job-open" onClick={() => openDetail(job.id, "activity")}><strong>{job.title}</strong><span>{job.company || "Empresa por confirmar"} · {statusLabel(job.status)}</span></button>
       {view === "interviews" ? (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, statusLabel, STATUSES } from "../api.js";
 import Icon from "./Icon.jsx";
-import { deadlineLabel, hasOpenDeadline, wasSubmitted, validDate } from "../job-insights.js";
+import { deadlineLabel, hasOpenDeadline, nextDate, wasSubmitted, validDate } from "../job-insights.js";
 import { useCopilotContext } from "../copilot-hooks.js";
 import { clip } from "../copilot-context.js";
 import JobComparison from './JobComparison.jsx';
@@ -486,6 +486,8 @@ export default function ApplicationsTab({
                       {j.company || "Empresa por confirmar"}
                       {j.location ? ` · ${j.location}` : ""}
                     </small>
+                    {nextDate(j, language) && <small>{nextDate(j, language).label}</small>}
+                    {(j.fit?.score ?? j.score) != null && <small>{familyCopy("Encaje", "Fit")} {j.fit?.score ?? j.score}/100</small>}
                     {hasOpenDeadline(j) && <small>{language === "en" ? "Deadline " : "Plazo "} {deadlineLabel(j.deadlineAt, language)}</small>}
                   </span>
                 </button>

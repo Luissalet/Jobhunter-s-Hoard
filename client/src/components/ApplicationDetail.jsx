@@ -15,6 +15,7 @@ import ApplicationLabels from "./ApplicationLabels.jsx";
 import ArchiveApplicationDraft from "./ArchiveApplicationDraft.jsx";
 import PinApplication from "./PinApplication.jsx";
 import ApplicationTasks from "./ApplicationTasks.jsx";
+import Proposals from "./Proposals.jsx";
 import FitComparison from "./FitComparison.jsx";
 import InterviewNotes from "./InterviewNotes.jsx";
 import InterviewQuestions from "./InterviewQuestions.jsx";
@@ -250,6 +251,7 @@ export default function ApplicationDetail({ job, close, notify, refresh, replace
         ))}
       </div>
       <div className="detail-body">
+        <Proposals uri={jobUri(job.id)} refresh={refresh} />
         <div hidden={tab !== 'offer'}><SalaryRange key={job.id} job={job} refresh={refresh} onPending={setSalaryPending} /></div>
         {tab === "offer" && (
           <>

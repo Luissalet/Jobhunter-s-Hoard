@@ -16,7 +16,8 @@ Jobhunter's Hoard keeps the record of your job search on your computer. You desc
 - Dates go to the family agenda, or to another calendar as an ICS file. A change made in the agenda comes back to the application.
 
 **Applications**
-- A table with status, work mode and sending date; the sheet of an application opens at the side. Search takes words in any order and without accents, filters can be kept as views, and the selected rows can be scored, drafted, marked as applied, discarded or compared.
+- A table with status, work mode, sending date, fit and what comes next for each one (interview, deadline or review); the sheet of an application opens at the side. Search takes words in any order and without accents, filters can be kept as views, and the selected rows can be scored, drafted, marked as applied, discarded or compared.
+- **Proposals**: what an assistant proposes for an application or for your context shows on its sheet, and is kept or discarded change by change.
 - **Offer**: what the posting says, the confirmed salary and the **fit**, requirement by requirement: how much it weighs, which line of the CV supports it and what is missing. The app computes the score from the weights, and a second analysis is compared with the first. Also here: notes, labels, linked documents and contacts.
 - **Preparation**: the CV and the letter for this offer and what is still unknown. The CV can be printed to PDF, both can be archived in the documents app, and they are approved before sending.
 - **Activity**: next action and interview dates, tasks, interview questions and notes, the assistant's sendings, employer responses, follow-up message and history.

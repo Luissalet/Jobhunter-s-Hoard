@@ -16,7 +16,8 @@ Jobhunter's Hoard guarda en tu ordenador el registro de tu búsqueda de empleo. 
 - Las fechas van a la agenda de la familia, o a otro calendario en un archivo ICS. Un cambio hecho en la agenda vuelve a la candidatura.
 
 **Candidaturas**
-- Una tabla con estado, modalidad y fecha de envío; la ficha de cada candidatura se abre al lado. Se busca por palabras en cualquier orden y sin tildes, los filtros se guardan como vistas y las filas marcadas se puntúan, se redactan, se dan por aplicadas, se descartan o se comparan.
+- Una tabla con estado, modalidad, fecha de envío, encaje y lo próximo de cada una (entrevista, plazo o revisión); la ficha de cada candidatura se abre al lado. Se busca por palabras en cualquier orden y sin tildes, los filtros se guardan como vistas y las filas marcadas se puntúan, se redactan, se dan por aplicadas, se descartan o se comparan.
+- **Propuestas**: lo que un asistente propone para una candidatura o para tu contexto aparece en su ficha, y se conserva o se descarta cambio a cambio.
 - **Oferta**: lo que dice el anuncio, el salario confirmado y el **encaje**, requisito por requisito: cuánto pesa, qué línea del CV lo sostiene y qué falta. La app calcula la puntuación con los pesos y compara un segundo análisis con el anterior. Aquí están también las notas, las etiquetas, los documentos vinculados y los contactos.
 - **Preparación**: el CV y la carta para esta oferta y lo que falta por saber. El CV se imprime a PDF, los dos se archivan en la app de documentos y se aprueban antes de enviar.
 - **Actividad**: próxima acción y entrevista, tareas, preguntas y notas de la entrevista, envíos del asistente, respuestas de la empresa, mensaje de seguimiento e historial.

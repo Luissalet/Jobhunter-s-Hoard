@@ -58,3 +58,16 @@ export function localDateTimeValue(value) {
   const time = [date.getHours(), date.getMinutes()].map((part) => String(part).padStart(2, "0")).join(":");
   return localDateValue(date) + "T" + time;
 }
+
+/** What comes next in an application, its interview or its review, whichever is first: { kind, days, label }. Deadlines are said apart. */
+export function nextDate(job, language, now = new Date()) {
+  if (["rejected", "discarded"].includes(job.status)) return null;
+  const today = localDateValue(now), found = [];
+  if (validDate(job.interviewAt) && localDateValue(job.interviewAt) >= today) found.push(["interview", localDateValue(job.interviewAt)]);
+  if (validDate(job.nextActionAt)) found.push(["review", localDateValue(job.nextActionAt)]);
+  const [first] = found.sort((a, b) => a[1].localeCompare(b[1]));
+  if (!first) return null;
+  const days = Math.round((new Date(first[1] + "T12:00:00") - new Date(today + "T12:00:00")) / 86400000), en = language === "en";
+  const day = days === 0 ? (en ? "today" : "hoy") : days === 1 ? (en ? "tomorrow" : "mañana") : deadlineLabel(first[1], language);
+  return { kind: first[0], days, label: `${first[0] === "interview" ? (en ? "Interview" : "Entrevista") : (en ? "Review" : "Revisar")} ${day}` };
+}
