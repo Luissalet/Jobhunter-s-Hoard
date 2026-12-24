@@ -47,6 +47,7 @@ export function captureJob(input) {
   const data = jobSchema.parse(input),
     duplicate = store.findDuplicate(data);
   if (duplicate) return { job: duplicate, duplicate: true };
+  store.checkSalaryRange(data);
   return {
     job: store.addJob({
       ...data,

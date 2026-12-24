@@ -268,12 +268,18 @@ export function addJob(data, fields) {
   return job;
 }
 
+const SALARY_ORDER = "El salario mínimo no puede superar el máximo.";
+export function checkSalaryRange({ salaryMin, salaryMax }) {
+  if (salaryMin != null && salaryMax != null && salaryMin > salaryMax) throw new Error(SALARY_ORDER);
+}
+
 export function updateJob(id, patch, { rollbackOnFailure = false } = {}) {
   ensureLoaded();
   const job = getJob(id);
   if (!job) return null;
   patch = { ...patch };
   if (patch.workMode) patch.remote = patch.workMode === "unknown" ? null : patch.workMode === "remote";
+  if ("salaryMin" in patch || "salaryMax" in patch) checkSalaryRange({ ...job, ...patch });
   for (const key of [
     "id",
     "createdAt",

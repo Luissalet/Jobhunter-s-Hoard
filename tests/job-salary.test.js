@@ -34,3 +34,14 @@ test('salary edits preserve zero/null, partial fields and later draft; native fa
     assert.equal(context.view.editor.fields.salaryMax,'3300');assert.equal(context.view.editor.fields.salaryMin,'');
   } finally {await fs.rm(directory,{recursive:true,force:true});}
 });
+
+test('a minimum salary above the maximum is refused, on capture and on edit',async()=>{
+  process.env.JOBHUNT_DATA_DIR ||= await fs.mkdtemp(path.join(os.tmpdir(),'job-salary-order-'));
+  process.env.HOARD_EVENTS='0';process.env.HOARD_HUB_URL='http://127.0.0.1:9';
+  const store=await import('../server/store.js');const apps=await import('../server/applications.js');
+  assert.throws(()=>apps.captureJob({title:'Al revés',salaryMin:900,salaryMax:100}),/mínimo/);
+  const job=store.addJob({title:'Al derecho',salaryMin:100,salaryMax:900});
+  assert.throws(()=>store.updateJob(job.id,{salaryMin:1000}),/mínimo/);
+  assert.equal(store.getJob(job.id).salaryMin,100);
+  assert.equal(store.updateJob(job.id,{salaryMin:900}).salaryMin,900);
+});
